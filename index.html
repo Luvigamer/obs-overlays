@@ -792,7 +792,7 @@ function authUI() {
 const SP = { at: '', exp: 0, rt: '', track: null };
 const mCard = musicEl.querySelector('.card');
 const M = { cover: mCard.querySelector('.cover'), t: mCard.querySelector('.t'), s: mCard.querySelector('.s'), bar: mCard.querySelector('.bar i') };
-let curTrack = null;
+let curTrack = null, curImg = '', coverGen = 0;
 const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 
 function initSpotify() {
@@ -855,20 +855,53 @@ async function handleSpotifyAuth() {
   if (j) { spStore(j); save(); toast('Spotify connecté'); }
   else toast('Connexion Spotify impossible');
 }
+function coverUrl(raw) {
+  let u = String(raw || '').trim();
+  if (!u) return '';
+  if (/^file:|^[a-z]:[\\/]/i.test(u)) return ''; // chemin disque : inchargeable depuis une page web
+  if (u.startsWith('//')) u = 'https:' + u;
+  if (!/^https?:\/\//i.test(u)) { try { u = new URL(u, cfg.local.url || 'http://localhost:1608/').href; } catch { return ''; } }
+  // Cover servie par Tuna (même URL à chaque titre) : on casse le cache, sinon OBS garde l'ancienne image
+  try {
+    const h = new URL(u).hostname;
+    if (h === 'localhost' || h === '127.0.0.1') u += (u.includes('?') ? '&' : '?') + 't=' + Date.now();
+  } catch {}
+  return u;
+}
+function setCover(raw, tries = 0) {
+  const id = ++coverGen, u = coverUrl(raw);
+  const none = () => { if (id === coverGen) { M.cover.style.backgroundImage = 'none'; M.cover.textContent = '🎵'; } };
+  const show = src => { if (id === coverGen) { M.cover.style.backgroundImage = 'url("' + src + '")'; M.cover.textContent = ''; } };
+  if (!u) return none();
+  const retry = () => {
+    none();
+    if (tries < 3) setTimeout(() => { if (id === coverGen) setCover(raw, tries + 1); }, 1500 * (tries + 1));
+  };
+  const im = new Image();
+  im.onload = () => show(u);
+  im.onerror = async () => {
+    try { const r = await fetch(u, { cache: 'no-store' }); if (!r.ok) throw 0; show(URL.createObjectURL(await r.blob())); }
+    catch { retry(); }
+  };
+  im.src = u;
+}
 function renderTrack(tr) {
   if (!tr && (MODE === 'edit' || TEST)) tr = { id: 'demo', name: 'Titre du morceau', artist: 'Nom de l’artiste', img: '', dur: 100, prog: 40, at: Date.now(), playing: false };
   SP.track = tr;
-  if (!tr) { mCard.classList.remove('on'); curTrack = null; return; }
-  if (curTrack === tr.id) { mCard.classList.add('on'); return; }
-  curTrack = tr.id;
+  if (!tr) { mCard.classList.remove('on'); curTrack = null; curImg = ''; return; }
+  if (curTrack === tr.id) {
+    mCard.classList.add('on');
+    if ((tr.img || '') !== curImg) { curImg = tr.img || ''; setCover(curImg); } // la pochette arrive souvent après le titre
+    return;
+  }
+  curTrack = tr.id; curImg = tr.img || '';
   mCard.classList.add('chg');
   setTimeout(() => {
     M.t.textContent = tr.name;
     M.s.textContent = tr.artist;
     M.bar.parentElement.style.display = tr.dur ? '' : 'none';
     M.bar.style.width = '0%';
-    if (/^https?:\/\//i.test(tr.img || '')) { M.cover.style.backgroundImage = 'url("' + tr.img.replace(/"/g, '%22') + '")'; M.cover.textContent = ''; }
-    else { M.cover.style.backgroundImage = 'none'; M.cover.textContent = '🎵'; }
+    setCover(tr.img);
     mCard.classList.remove('chg');
     mCard.classList.add('on');
   }, 180);
