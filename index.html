@@ -69,13 +69,20 @@ code{background:var(--field);padding:2px 6px;border-radius:6px;font-size:12px;wo
     linear-gradient(90deg,rgba(255,255,255,.07) 2px,transparent 2px) 0 0/640px 360px,
     linear-gradient(160deg,#5a637b,#3a4155)}
 
+body.vert #stage{background:
+    linear-gradient(rgba(255,255,255,.07) 2px,transparent 2px) 0 0/360px 640px,
+    linear-gradient(90deg,rgba(255,255,255,.07) 2px,transparent 2px) 0 0/360px 640px,
+    linear-gradient(160deg,#5a637b,#3a4155)}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.seg button.on{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+
 /* ---------- Mode overlay (OBS) ---------- */
 body.overlay{background:transparent;overflow:hidden}
 body.overlay .side{display:none}
 body.overlay .app{display:block;height:100vh}
 body.overlay #main{position:fixed;inset:0;padding:0;display:block}
 body.overlay #stageWrap{position:absolute;left:0;top:0;box-shadow:none;border-radius:0;overflow:visible}
-body.overlay #stage{background:none;overflow:visible}
+body.overlay #stage,body.overlay.vert #stage{background:none;overflow:visible}
 body.overlay:not(.test) .ghost,body.overlay:not(.test) .tag{display:none!important}
 body.overlay .rz,body.overlay #guide{display:none!important}
 
@@ -143,6 +150,9 @@ body.test .widget{outline:2px dashed rgba(255,255,255,.4);outline-offset:4px}
 /* ---------- Zones floutées ---------- */
 .widget.blur{border-radius:22px;background:linear-gradient(135deg,#2a2c35,#1a1b20);box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}
 body.edit .widget.blur{background:linear-gradient(135deg,rgba(42,44,53,.92),rgba(26,27,32,.92))}
+.bv{position:absolute;inset:0;border-radius:inherit;overflow:hidden;display:none}
+.widget.blur.live .bv{display:block}
+.bv video{position:absolute;width:var(--sw,1920px);height:var(--sh,1080px);max-width:none;object-fit:fill;filter:blur(var(--fx,18px))}
 
 /* ---------- Musique ---------- */
 #music{width:520px;height:112px;transform-origin:top center}
@@ -308,28 +318,36 @@ body.edit .widget.blur{background:linear-gradient(135deg,rgba(42,44,53,.92),rgba
 
     <section>
       <h2>Zones floutées</h2>
-      <p class="hint" style="margin-top:0">Pose un cache opaque sur ce que tu veux masquer (carte du jeu, pseudo, notifications…). Il couvre la zone en direct dans OBS, mais ce n’est pas un flou : pour un vrai flou, suis la méthode ci-dessous.</p>
+      <p class="hint" style="margin-top:0">Pose un flou sur ce que tu veux masquer (carte du jeu, pseudo, notifications…). Dans OBS, la zone affiche ton jeu flouté en direct grâce à la caméra virtuelle (voir la méthode ci-dessous). Tant qu’elle n’est pas active, la zone reste opaque, donc rien ne fuite.</p>
       <div class="row wrap">
         <button id="addBlur" class="primary">Ajouter une zone</button>
         <button id="delBlur" class="quiet">Supprimer la zone choisie</button>
       </div>
       <p class="hint" id="blurInfo"></p>
-      <details>
-        <summary>Obtenir un vrai flou (méthode OBS)</summary>
-        <p>Une source Navigateur ne voit que sa propre page : elle ne peut pas flouter ton jeu, seulement le recouvrir. Le flou doit donc se faire dans OBS :</p>
+      <div class="rng"><span>Intensité du flou</span><output data-u=" px"></output><input id="fxPx" type="range" min="4" max="60" step="1"></div>
+      <label>Nom de la caméra virtuelle (laisser vide : OBS Virtual Camera)
+        <input id="fxCam" type="text" placeholder="OBS Virtual Camera" autocomplete="off" spellcheck="false">
+      </label>
+      <details open>
+        <summary>Activer le flou dans OBS (une seule fois)</summary>
         <ol>
-          <li>Duplique ta source de jeu (clic droit, Dupliquer) et place la copie au-dessus du jeu, sous l’overlay.</li>
-          <li>Ajoute-lui le filtre « Rogner/Remplir » avec les valeurs Gauche / Haut / Droite / Bas affichées ci-dessus (pour un canevas 1920 × 1080).</li>
-          <li>Ajoute un filtre de flou : « Flou » du plugin StreamFX, ou « Composite Blur ». Le filtre « Flou » de base n’existe pas dans OBS seul.</li>
-          <li>Supprime la zone de l’overlay, ou laisse-la désactivée : sinon elle cache le flou.</li>
+          <li>Dans OBS, clique sur « Configurer la caméra virtuelle » (sous « Démarrer la caméra virtuelle »), choisis le type de sortie « Source » et sélectionne ta capture de jeu (sans l’overlay). OBS 28 ou plus récent.</li>
+          <li>Clique sur « Démarrer la caméra virtuelle » et laisse-la active pendant le live.</li>
+          <li>Ajoute les zones ici, puis recopie le lien OBS dans ta source Navigateur. Ta capture de jeu doit remplir tout le canevas 1920 × 1080 pour que les zones tombent au bon endroit.</li>
+          <li>Avec le lien de test, la ligne « Flou » en haut à gauche indique si la caméra est bien trouvée.</li>
         </ol>
+        <p>Dans l’éditeur de cette page, les zones restent des aplats gris : le flou ne se voit que dans OBS.</p>
       </details>
     </section>
 
     <section>
       <h2>Disposition</h2>
-      <p class="hint" style="margin-top:0">Glisse les blocs sur l’aperçu. Le rond violet agrandit le chat, la carte musique ou une zone. Les flèches du clavier ajustent d’un pixel (Maj : dix).</p>
-      <button id="reset">Remettre les positions par défaut</button>
+      <div class="seg" role="group" aria-label="Format de l’aperçu">
+        <button id="oriH">Horizontal 16:9</button>
+        <button id="oriV">Vertical 9:16</button>
+      </div>
+      <p class="hint" style="margin-top:0">Chaque format a sa propre disposition (blocs et zones floutées). Glisse les blocs sur l’aperçu. Le rond violet agrandit le chat, la carte musique ou une zone. Les flèches du clavier ajustent d’un pixel (Maj : dix).</p>
+      <button id="reset">Remettre les positions par défaut (format affiché)</button>
     </section>
 
     <section style="border-bottom:0">
@@ -337,7 +355,7 @@ body.edit .widget.blur{background:linear-gradient(135deg,rgba(42,44,53,.92),rgba
       <ol style="padding-left:18px;margin:0 0 12px;color:var(--mut);font-size:13px">
         <li>Ajoute une source « Navigateur ».</li>
         <li>Colle le lien ci-dessous.</li>
-        <li>Largeur 1920, hauteur 1080.</li>
+        <li>Format horizontal : largeur 1920, hauteur 1080.</li>
       </ol>
       <div class="linkrow">
         <input id="obsLink" type="password" readonly aria-label="Lien OBS">
@@ -346,6 +364,14 @@ body.edit .widget.blur{background:linear-gradient(135deg,rgba(42,44,53,.92),rgba
       </div>
       <p class="hint">Ce lien contient ton jeton Twitch et ta disposition. Ne le montre à personne et recopie-le dans OBS après chaque changement de disposition.</p>
       <div class="row wrap"><button id="copyTest">Copier le lien de test</button></div>
+
+      <h2 style="margin-top:22px">Lien vertical (9:16)</h2>
+      <p class="hint" style="margin-top:0">Pour un canevas vertical dans OBS : source « Navigateur », largeur 1080, hauteur 1920. Il utilise la disposition « Vertical » réglée plus haut. Pour le flou, la caméra virtuelle doit alors envoyer une source de 1080 × 1920.</p>
+      <div class="linkrow">
+        <input id="obsLinkV" type="password" readonly aria-label="Lien OBS vertical">
+        <button id="copyLinkV" class="primary">Copier</button>
+      </div>
+      <div class="row wrap"><button id="copyTestV">Copier le lien de test vertical</button></div>
       <p class="hint">Dans OBS, rien ne s’affiche tant qu’aucun événement n’arrive, et les boutons de test de l’éditeur n’agissent que sur cette page. Le lien de test montre les zones, l’état des connexions et lance une démo. Utilise-le pour vérifier, puis remets le lien normal.</p>
     </section>
   </aside>
@@ -409,6 +435,13 @@ const DEF = {
   local: { url: 'http://localhost:1608/' },
   spotify: { clientId: '', rt: '' },
   blurs: [],
+  fx: { px: 18, cam: '' },
+  vert: {
+    alert: { x: 280, y: 60, s: 1 },
+    chat: { x: 40, y: 1020, w: 1000, h: 840, s: 1 },
+    music: { x: 280, y: 200, s: 1 },
+    blurs: []
+  },
   hideCmd: true, fade: 0,
   types: { follow: true, sub: true, prime: true, gift: true, raid: true, bits: true, reward: true }
 };
@@ -432,30 +465,45 @@ try {
   else { merge(cfg, dec(decodeURIComponent(location.hash.slice(1)))); linkOk = true; }
 } catch {}
 
+let ORI = MODE === 'overlay' ? (/[?&]vertical/.test(location.search) ? 'v' : 'h') : (ls.get('ovl.ori') === 'v' ? 'v' : 'h');
+const lay = () => ORI === 'v' ? cfg.vert : cfg;
+const SZ = () => ORI === 'v' ? { w: 1080, h: 1920 } : { w: 1920, h: 1080 };
 function save() { if (MODE === 'edit') { ls.set(KEY, JSON.stringify(cfg)); refreshLink(); } }
 function baseUrl() { return location.href.split(/[?#]/)[0]; }
-function obsLink(test) {
-  const { channel, clientId, token, uid, sound, hold, alert, chat, hideCmd, fade, types, music, spotify, lastfm, local, blurs } = cfg;
-  return baseUrl() + '?overlay=1' + (test ? '&test=1' : '') + '#' + enc({ channel, clientId, token, uid, sound, hold, alert, chat, hideCmd, fade, types, music, spotify, lastfm, local, blurs });
+function obsLink(test, vertical) {
+  const { channel, clientId, token, uid, sound, hold, alert, chat, hideCmd, fade, types, music, spotify, lastfm, local, blurs, fx, vert } = cfg;
+  return baseUrl() + '?overlay=1' + (vertical ? '&vertical=1' : '') + (test ? '&test=1' : '') + '#' + enc({ channel, clientId, token, uid, sound, hold, alert, chat, hideCmd, fade, types, music, spotify, lastfm, local, blurs, fx, vert });
 }
-function refreshLink() { const el = $('#obsLink'); if (el) el.value = obsLink(); }
+function refreshLink() {
+  const el = $('#obsLink'); if (el) el.value = obsLink();
+  const ev = $('#obsLinkV'); if (ev) ev.value = obsLink(false, true);
+}
 
 /* ================= Mise à l’échelle et disposition ================= */
 const stage = $('#stage'), wrap = $('#stageWrap');
+function setSize() {
+  const { w: W, h: H } = SZ();
+  document.body.classList.toggle('vert', ORI === 'v');
+  stage.style.width = W + 'px'; stage.style.height = H + 'px';
+  stage.style.setProperty('--sw', W + 'px'); stage.style.setProperty('--sh', H + 'px');
+  const g = $('#guide'); g.style.left = (W / 2 - 1) + 'px'; g.style.height = H + 'px';
+}
+setSize();
 let k = 1;
 function fit() {
-  if (MODE === 'overlay') k = Math.min(innerWidth / 1920, innerHeight / 1080);
+  const { w: W, h: H } = SZ();
+  if (MODE === 'overlay') k = Math.min(innerWidth / W, innerHeight / H);
   else {
     const m = $('#main');
-    k = Math.max(.1, Math.min((m.clientWidth - 48) / 1920, (m.clientHeight - 48) / 1080));
-    wrap.style.width = 1920 * k + 'px';
-    wrap.style.height = 1080 * k + 'px';
+    k = Math.max(.1, Math.min((m.clientWidth - 48) / W, (m.clientHeight - 48) / H));
+    wrap.style.width = W * k + 'px';
+    wrap.style.height = H * k + 'px';
   }
   stage.style.transform = `scale(${k})`;
 }
 const alertEl = $('#alert'), chatEl = $('#chat'), musicEl = $('#music');
 function applyLayout() {
-  const a = cfg.alert, c = cfg.chat;
+  const L = lay(), a = L.alert, c = L.chat;
   alertEl.style.left = a.x + 'px';
   alertEl.style.top = a.y + 'px';
   alertEl.style.transform = `scale(${a.s})`;
@@ -464,22 +512,25 @@ function applyLayout() {
   chatEl.style.width = c.w + 'px';
   chatEl.style.height = c.h + 'px';
   chatEl.style.setProperty('--cs', c.s);
-  const m = cfg.music;
+  const m = L.music;
   musicEl.style.left = m.x + 'px';
   musicEl.style.top = m.y + 'px';
   musicEl.style.transform = `scale(${m.s})`;
   stage.querySelectorAll('.widget.blur').forEach((el, i) => {
-    const b = cfg.blurs[i]; if (!b) return;
+    const b = L.blurs[i]; if (!b) return;
     el.style.left = b.x + 'px'; el.style.top = b.y + 'px';
     el.style.width = b.w + 'px'; el.style.height = b.h + 'px';
+    const v = el.querySelector('.bv video');
+    if (v) { v.style.left = -b.x + 'px'; v.style.top = -b.y + 'px'; }
   });
+  stage.style.setProperty('--fx', (cfg.fx.px || 18) + 'px');
   blurInfo();
 }
 function blurInfo() {
   const el = $('#blurInfo'); if (!el) return;
-  const b = selKey && selKey.startsWith('blur:') ? cfg.blurs[+selKey.slice(5)] : null;
+  const b = selKey && selKey.startsWith('blur:') ? lay().blurs[+selKey.slice(5)] : null;
   el.textContent = b
-    ? `Zone choisie : x ${b.x}, y ${b.y}, taille ${b.w} × ${b.h} px. Rognage OBS (1920 × 1080) : Gauche ${Math.max(0, b.x)}, Haut ${Math.max(0, b.y)}, Droite ${Math.max(0, 1920 - b.x - b.w)}, Bas ${Math.max(0, 1080 - b.y - b.h)}`
+    ? `Zone choisie : x ${b.x}, y ${b.y}, taille ${b.w} × ${b.h} px`
     : 'Choisis une zone sur l’aperçu pour voir ses coordonnées.';
 }
 
@@ -1009,7 +1060,7 @@ function testChat() { addChat({ name: rnd(NAMES), color: rnd(COLORS), text: rnd(
 
 /* ================= Mode test dans OBS ================= */
 let DBG = null;
-const DBG_LABEL = { irc: 'Chat', es: 'Follows', sp: 'Musique' };
+const DBG_LABEL = { irc: 'Chat', es: 'Follows', sp: 'Musique', fx: 'Flou' };
 function dbgLine(id, state, text) {
   if (!DBG) return;
   let l = DBG.querySelector('[data-id="' + id + '"]');
@@ -1031,9 +1082,42 @@ function initDebug() {
 }
 function runDemo() { [0, 1, 2].forEach(testChat); ['follow', 'prime', 'raid'].forEach(t => push(TESTS[t](), true)); }
 
+/* ================= Flou réel (caméra virtuelle OBS) ================= */
+let fxStream = null, fxTimer = null;
+function attachFx() {
+  if (MODE !== 'overlay' || !fxStream) return;
+  stage.querySelectorAll('.widget.blur').forEach(w => {
+    const v = w.querySelector('.bv video'); if (!v) return;
+    if (v.srcObject !== fxStream) v.srcObject = fxStream;
+    v.onplaying = () => { w.classList.add('live'); dbgLine('fx', 'on', 'Flou réel actif'); };
+    v.play().catch(() => {});
+  });
+}
+async function startFx() {
+  if (MODE !== 'overlay' || !lay().blurs.length || fxStream) return;
+  try {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('caméra indisponible dans cette page');
+    const probe = await navigator.mediaDevices.getUserMedia({ video: true });
+    probe.getTracks().forEach(t => t.stop());
+    const want = (cfg.fx.cam || 'OBS Virtual Camera').toLowerCase();
+    const devs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput');
+    const dev = devs.find(d => d.label.toLowerCase().includes(want));
+    if (!dev) throw new Error('caméra « ' + (cfg.fx.cam || 'OBS Virtual Camera') + ' » introuvable (démarre la caméra virtuelle)');
+    fxStream = await navigator.mediaDevices.getUserMedia({ video: { deviceId: { exact: dev.deviceId }, width: { ideal: SZ().w }, height: { ideal: SZ().h } } });
+    fxStream.getVideoTracks()[0].addEventListener('ended', () => {
+      fxStream = null; stage.querySelectorAll('.widget.blur').forEach(w => w.classList.remove('live'));
+      fxTimer = setTimeout(startFx, 3000);
+    });
+    attachFx();
+  } catch (e) {
+    dbgLine('fx', 'off', 'Flou réel indisponible, zone opaque : ' + (e.message || e.name));
+    clearTimeout(fxTimer); fxTimer = setTimeout(startFx, 5000);
+  }
+}
+
 /* ================= Déplacement / redimensionnement ================= */
 let drag = null, selKey = null;
-function getObj(key) { return key && key.startsWith('blur:') ? cfg.blurs[+key.slice(5)] : cfg[key]; }
+function getObj(key) { return key && key.startsWith('blur:') ? lay().blurs[+key.slice(5)] : lay()[key]; }
 function select(key) {
   selKey = key;
   document.querySelectorAll('.widget').forEach(w => w.classList.toggle('sel', w.dataset.key === key));
@@ -1041,19 +1125,20 @@ function select(key) {
 }
 function renderBlurs() {
   stage.querySelectorAll('.widget.blur').forEach(e => e.remove());
-  cfg.blurs.forEach((b, i) => {
+  lay().blurs.forEach((b, i) => {
     const d = document.createElement('div');
     d.className = 'widget blur';
     d.dataset.key = 'blur:' + i;
-    d.innerHTML = '<span class="tag">Zone floutée</span><div class="rz" title="Redimensionner"></div>';
+    d.innerHTML = '<div class="bv"><video muted playsinline autoplay></video></div><span class="tag">Zone floutée</span><div class="rz" title="Redimensionner"></div>';
     stage.append(d);
   });
   applyLayout();
+  attachFx();
   select(selKey && getObj(selKey) ? selKey : null);
 }
 function removeBlur() {
   if (!selKey || !selKey.startsWith('blur:')) { toast('Choisis d’abord une zone sur l’aperçu'); return; }
-  cfg.blurs.splice(+selKey.slice(5), 1);
+  lay().blurs.splice(+selKey.slice(5), 1);
   selKey = null; save(); renderBlurs();
 }
 function setupDrag() {
@@ -1075,11 +1160,12 @@ function setupDrag() {
       c.w = Math.max(mn[0], Math.round(drag.o.w + dx));
       c.h = Math.max(mn[1], Math.round(drag.o.h + dy));
     } else {
-      c.x = Math.max(-300, Math.min(1900, Math.round(drag.o.x + dx)));
-      c.y = Math.max(0, Math.min(1040, Math.round(drag.o.y + dy)));
+      const { w: W, h: H } = SZ();
+      c.x = Math.max(-300, Math.min(W - 20, Math.round(drag.o.x + dx)));
+      c.y = Math.max(0, Math.min(H - 40, Math.round(drag.o.y + dy)));
       if (drag.key === 'alert') {
-        const snap = Math.abs(c.x + 260 - 960) < 12;
-        if (snap) c.x = 700;
+        const snap = Math.abs(c.x + 260 - W / 2) < 12;
+        if (snap) c.x = W / 2 - 260;
         $('#guide').style.display = snap ? 'block' : 'none';
       }
     }
@@ -1106,10 +1192,11 @@ function out(el) {
   const o = el.parentElement.querySelector('output');
   if (o) o.textContent = el.value + (o.dataset.u || '');
 }
+const UIPUTS = [];
 function bind(sel, get, set) {
   const el = $(sel), chk = el.type === 'checkbox';
   const put = () => { if (chk) el.checked = !!get(); else el.value = get(); out(el); };
-  put();
+  put(); UIPUTS.push(put);
   el.addEventListener(chk ? 'change' : 'input', () => {
     set(chk ? el.checked : (el.type === 'range' ? +el.value : el.value.trim()));
     save(); applyLayout(); out(el);
@@ -1128,16 +1215,16 @@ function setupUI() {
   };
 
   bind('#hold', () => cfg.hold, v => cfg.hold = v);
-  bind('#aScale', () => Math.round(cfg.alert.s * 100), v => cfg.alert.s = v / 100);
+  bind('#aScale', () => Math.round(lay().alert.s * 100), v => lay().alert.s = v / 100);
   bind('#sound', () => cfg.sound, v => cfg.sound = v);
-  bind('#cScale', () => Math.round(cfg.chat.s * 100), v => cfg.chat.s = v / 100);
+  bind('#cScale', () => Math.round(lay().chat.s * 100), v => lay().chat.s = v / 100);
   bind('#fade', () => cfg.fade, v => cfg.fade = v);
   bind('#hideCmd', () => cfg.hideCmd, v => cfg.hideCmd = v);
 
   $('#redirectSp').textContent = baseUrl();
   $('#copyRedirectSp').onclick = () => copy(baseUrl(), 'URL de redirection');
   bind('#spClient', () => cfg.spotify.clientId, v => cfg.spotify.clientId = v);
-  bind('#spScale', () => Math.round(cfg.music.s * 100), v => cfg.music.s = v / 100);
+  bind('#spScale', () => Math.round(lay().music.s * 100), v => lay().music.s = v / 100);
   bind('#musicSrc', () => cfg.music.source, v => cfg.music.source = v).addEventListener('input', () => { showSrc(); kick(); });
   bind('#lfUser', () => cfg.lastfm.user, v => cfg.lastfm.user = v).addEventListener('change', kick);
   bind('#lfKey', () => cfg.lastfm.key, v => cfg.lastfm.key = v).addEventListener('change', kick);
@@ -1145,9 +1232,12 @@ function setupUI() {
   showSrc();
   $('#spLogin').onclick = spLogin;
   $('#spLogout').onclick = () => { cfg.spotify.rt = ''; SP.rt = ''; SP.at = ''; save(); authUI(); renderTrack(null); };
+  bind('#fxPx', () => cfg.fx.px, v => cfg.fx.px = v);
+  bind('#fxCam', () => cfg.fx.cam, v => cfg.fx.cam = v);
   $('#addBlur').onclick = () => {
-    cfg.blurs.push({ x: 760, y: 380, w: 400, h: 220 });
-    save(); renderBlurs(); select('blur:' + (cfg.blurs.length - 1));
+    const { w: W, h: H } = SZ(), L = lay();
+    L.blurs.push({ x: Math.round((W - 400) / 2), y: Math.round((H - 220) / 2), w: 400, h: 220 });
+    save(); renderBlurs(); select('blur:' + (L.blurs.length - 1));
   };
   $('#delBlur').onclick = removeBlur;
   document.querySelectorAll('[data-type]').forEach(el => {
@@ -1161,19 +1251,31 @@ function setupUI() {
   $('#testChat').onclick = testChat;
   $('#clearChat').onclick = () => { msgs.innerHTML = ''; };
   $('#reset').onclick = () => {
-    cfg.alert.x = DEF.alert.x; cfg.alert.y = DEF.alert.y;
-    cfg.music.x = DEF.music.x; cfg.music.y = DEF.music.y;
-    Object.assign(cfg.chat, { x: DEF.chat.x, y: DEF.chat.y, w: DEF.chat.w, h: DEF.chat.h });
+    const L = lay(), D = ORI === 'v' ? DEF.vert : DEF;
+    L.alert.x = D.alert.x; L.alert.y = D.alert.y;
+    L.music.x = D.music.x; L.music.y = D.music.y;
+    Object.assign(L.chat, { x: D.chat.x, y: D.chat.y, w: D.chat.w, h: D.chat.h });
     applyLayout(); save();
   };
 
   $('#showLink').onclick = () => {
     const l = $('#obsLink'), show = l.type === 'password';
     l.type = show ? 'text' : 'password';
+    $('#obsLinkV').type = show ? 'text' : 'password';
     $('#showLink').textContent = show ? 'Masquer' : 'Afficher';
   };
   $('#copyLink').onclick = () => copy(obsLink(), 'Lien OBS');
   $('#copyTest').onclick = () => copy(obsLink(true), 'Lien de test');
+  $('#copyLinkV').onclick = () => copy(obsLink(false, true), 'Lien OBS vertical');
+  $('#copyTestV').onclick = () => copy(obsLink(true, true), 'Lien de test vertical');
+  const setOri = o => {
+    ORI = o; ls.set('ovl.ori', o);
+    $('#oriH').classList.toggle('on', o === 'h'); $('#oriV').classList.toggle('on', o === 'v');
+    selKey = null; setSize(); fit(); renderBlurs(); applyLayout(); UIPUTS.forEach(f => f());
+  };
+  $('#oriH').onclick = () => setOri('h');
+  $('#oriV').onclick = () => setOri('v');
+  $('#oriH').classList.toggle('on', ORI === 'h'); $('#oriV').classList.toggle('on', ORI === 'v');
   refreshLink();
   authUI();
 }
@@ -1190,7 +1292,7 @@ async function boot() {
     [0, 1, 2].forEach(testChat);
   }
   if (TEST) initDebug();
-  renderBlurs(); fit();
+  renderBlurs(); fit(); startFx();
   addEventListener('resize', fit);
   startIRC(); startES();
   spLoop(); setInterval(tickBar, 250);
