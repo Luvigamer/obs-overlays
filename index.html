@@ -79,7 +79,8 @@ body.overlay #stage{background:none;overflow:visible}
 body.overlay .ghost,body.overlay .tag,body.overlay .rz,body.overlay #guide{display:none!important}
 
 /* ---------- Widgets ---------- */
-.widget{position:absolute}
+.widget{position:absolute;z-index:2}
+.widget.blur{z-index:1}
 .ghost,.tag,.rz,#guide{display:none}
 body.edit .widget{outline:2px dashed rgba(255,255,255,.4);outline-offset:4px;cursor:grab;touch-action:none;user-select:none}
 body.edit .widget.sel{outline-color:var(--acc)}
@@ -110,7 +111,7 @@ body.edit .ghost{display:block;position:absolute;inset:0;border:2px dashed rgba(
   opacity:0;transition:opacity .15s ease;
 }
 #island.open .in{opacity:1;transition:opacity .3s ease .2s}
-#island .ico{width:66px;height:66px;border-radius:17px;display:grid;place-items:center;font-size:36px;flex:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
+#island .ico{width:56px;height:56px;display:grid;place-items:center;font-size:42px;line-height:1;flex:none}
 #island .txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
 #island .t{font-size:26px;font-weight:650;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.01em}
 #island .s{font-size:20px;color:rgba(255,255,255,.62);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -134,6 +135,26 @@ body.edit #chat{background:rgba(0,0,0,.14)}
 .msg.out{opacity:0;transform:translateY(-6px);transition:.5s}
 .emote{height:1.55em;vertical-align:middle;margin:-.25em .06em}
 @keyframes pop{from{opacity:0;transform:translateY(16px) scale(.96)}}
+
+/* ---------- Zones floutées ---------- */
+.widget.blur{border-radius:22px;background:rgba(26,27,32,.97);-webkit-backdrop-filter:blur(28px);backdrop-filter:blur(28px)}
+
+/* ---------- Musique ---------- */
+#music{width:520px;height:112px;transform-origin:top center}
+#music .card{
+  position:absolute;inset:0;display:flex;align-items:center;gap:18px;padding:12px;border-radius:40px;background:#000;
+  box-shadow:0 0 0 1px rgba(255,255,255,.09),0 22px 50px rgba(0,0,0,.45);
+  opacity:0;transform:translateY(-14px) scale(.96);
+  transition:opacity .4s ease,transform .55s cubic-bezier(.3,1.3,.5,1);
+}
+#music .card.on{opacity:1;transform:none}
+#music .cover{width:88px;height:88px;border-radius:26px;background:#2a2a30 center/cover no-repeat;display:grid;place-items:center;font-size:36px;flex:none;transition:opacity .18s}
+#music .txt{flex:1;min-width:0;padding-right:20px;display:flex;flex-direction:column;gap:2px;transition:opacity .18s}
+#music .card.chg .cover,#music .card.chg .txt{opacity:0}
+#music .t{font-size:25px;font-weight:650;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.01em}
+#music .s{font-size:19px;color:rgba(255,255,255,.62);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#music .bar{margin-top:9px;height:5px;border-radius:3px;background:rgba(255,255,255,.18);overflow:hidden}
+#music .bar i{display:block;height:100%;width:0;border-radius:3px;background:#fff;transition:width .3s linear}
 </style>
 </head>
 <body>
@@ -217,6 +238,42 @@ body.edit #chat{background:rgba(0,0,0,.14)}
     </section>
 
     <section>
+      <h2>Musique</h2>
+      <label>Client ID de ton application Spotify
+        <input id="spClient" type="text" placeholder="coller le Client ID" autocomplete="off" spellcheck="false">
+      </label>
+      <div class="row wrap">
+        <button id="spLogin" class="primary">Se connecter avec Spotify</button>
+        <button id="spLogout" class="quiet" hidden>Déconnecter</button>
+      </div>
+      <div class="row"><span class="dot" id="d-sp"></span><span id="s-sp">Spotify non connecté</span></div>
+      <div class="rng"><span>Taille de la carte</span><output data-u=" %"></output><input id="spScale" type="range" min="50" max="200" step="5"></div>
+      <details>
+        <summary>Comment obtenir le Client ID</summary>
+        <ol>
+          <li>Va sur <code>developer.spotify.com/dashboard</code> et crée une application avec « Web API » coché.</li>
+          <li>URL de redirection : <code id="redirectSp"></code> <button id="copyRedirectSp" class="quiet" style="padding:3px 10px;margin-left:4px">Copier</button> (en https)</li>
+          <li>Dans « User Management », ajoute le compte Spotify que tu écoutes, sinon Spotify répond « accès refusé ».</li>
+          <li>Colle l’ID client ici, puis clique sur « Se connecter avec Spotify ».</li>
+        </ol>
+      </details>
+    </section>
+
+    <section>
+      <h2>Zones floutées</h2>
+      <p class="hint" style="margin-top:0">Pose un cache dépoli sur ce que tu veux masquer (carte du jeu, pseudo, notifications…). Il couvre la zone en direct dans OBS.</p>
+      <div class="row wrap">
+        <button id="addBlur" class="primary">Ajouter une zone</button>
+        <button id="delBlur" class="quiet">Supprimer la zone choisie</button>
+      </div>
+      <p class="hint" id="blurInfo"></p>
+      <details>
+        <summary>Flouter vraiment l’image du jeu</summary>
+        <p>Une source Navigateur ne voit que sa propre page : elle ne peut pas flouter ton jeu, seulement le recouvrir. Pour un vrai flou, duplique ta source de jeu dans OBS, recadre-la sur les coordonnées affichées ci-dessus, puis ajoute un filtre de flou (par exemple avec le plugin Composite Blur).</p>
+      </details>
+    </section>
+
+    <section>
       <h2>Disposition</h2>
       <p class="hint" style="margin-top:0">Glisse les blocs sur l’aperçu. Le rond violet agrandit le chat. Les flèches du clavier ajustent d’un pixel (Maj : dix).</p>
       <button id="reset">Remettre les positions par défaut</button>
@@ -260,6 +317,14 @@ body.edit #chat{background:rgba(0,0,0,.14)}
           <div class="msgs"></div>
           <div class="rz" title="Redimensionner"></div>
         </div>
+
+        <div class="widget" id="music" data-key="music">
+          <span class="tag">Musique</span>
+          <div class="card">
+            <div class="cover"></div>
+            <div class="txt"><div class="t"></div><div class="s"></div><div class="bar"><i></i></div></div>
+          </div>
+        </div>
       </div>
     </div>
   </main>
@@ -281,6 +346,9 @@ const DEF = {
   sound: true, hold: 6,
   alert: { x: 700, y: 36, s: 1 },
   chat: { x: 40, y: 500, w: 560, h: 540, s: 1 },
+  music: { x: 1360, y: 36, s: 1 },
+  spotify: { clientId: '', rt: '' },
+  blurs: [],
   hideCmd: true, fade: 0,
   types: { follow: true, sub: true, prime: true, gift: true, raid: true, bits: true, reward: true }
 };
@@ -306,8 +374,8 @@ try {
 function save() { if (MODE === 'edit') { ls.set(KEY, JSON.stringify(cfg)); refreshLink(); } }
 function baseUrl() { return location.href.split(/[?#]/)[0]; }
 function obsLink() {
-  const { channel, clientId, token, uid, sound, hold, alert, chat, hideCmd, fade, types } = cfg;
-  return baseUrl() + '?overlay=1#' + enc({ channel, clientId, token, uid, sound, hold, alert, chat, hideCmd, fade, types });
+  const { channel, clientId, token, uid, sound, hold, alert, chat, hideCmd, fade, types, music, spotify, blurs } = cfg;
+  return baseUrl() + '?overlay=1#' + enc({ channel, clientId, token, uid, sound, hold, alert, chat, hideCmd, fade, types, music, spotify, blurs });
 }
 function refreshLink() { const el = $('#obsLink'); if (el) el.value = obsLink(); }
 
@@ -324,7 +392,7 @@ function fit() {
   }
   stage.style.transform = `scale(${k})`;
 }
-const alertEl = $('#alert'), chatEl = $('#chat');
+const alertEl = $('#alert'), chatEl = $('#chat'), musicEl = $('#music');
 function applyLayout() {
   const a = cfg.alert, c = cfg.chat;
   alertEl.style.left = a.x + 'px';
@@ -335,29 +403,42 @@ function applyLayout() {
   chatEl.style.width = c.w + 'px';
   chatEl.style.height = c.h + 'px';
   chatEl.style.setProperty('--cs', c.s);
+  const m = cfg.music;
+  musicEl.style.left = m.x + 'px';
+  musicEl.style.top = m.y + 'px';
+  musicEl.style.transform = `scale(${m.s})`;
+  stage.querySelectorAll('.widget.blur').forEach((el, i) => {
+    const b = cfg.blurs[i]; if (!b) return;
+    el.style.left = b.x + 'px'; el.style.top = b.y + 'px';
+    el.style.width = b.w + 'px'; el.style.height = b.h + 'px';
+  });
+  blurInfo();
+}
+function blurInfo() {
+  const el = $('#blurInfo'); if (!el) return;
+  const b = selKey && selKey.startsWith('blur:') ? cfg.blurs[+selKey.slice(5)] : null;
+  el.textContent = b
+    ? `Zone choisie : x ${b.x}, y ${b.y}, taille ${b.w} × ${b.h} px`
+    : 'Choisis une zone sur l’aperçu pour voir ses coordonnées.';
 }
 
 /* ================= Alertes ================= */
 const TIER = { '1000': 'Tier 1', '2000': 'Tier 2', '3000': 'Tier 3', Prime: 'Prime' };
-const G = {
-  follow: ['#b388ff', '#6d28d9'], sub: ['#ffb340', '#ff7a00'], prime: ['#4fc3ff', '#0a6cff'],
-  gift: ['#ff7eb6', '#ff2d6f'], raid: ['#ff8a4c', '#ff3b30'], bits: ['#4cd964', '#0a9b5c'], reward: ['#7d7aff', '#3a37b8']
-};
 const A = {
-  follow: n => ({ k: 'follow', icon: '💜', c: G.follow, title: n, sub: 'te suit maintenant', meta: 'maintenant' }),
+  follow: n => ({ k: 'follow', icon: '💜', title: n, sub: 'te suit maintenant', meta: 'maintenant' }),
   sub: (n, plan, months) => {
     const prime = plan === 'Prime', re = months != null;
     return {
-      k: prime ? 'prime' : 'sub', icon: prime ? '👑' : '⭐', c: prime ? G.prime : G.sub, title: n,
+      k: prime ? 'prime' : 'sub', icon: prime ? '👑' : '⭐', title: n,
       sub: re ? `se réabonne depuis ${months} mois` : (prime ? 's’abonne avec Prime' : 'vient de s’abonner'),
       meta: TIER[plan] || 'Tier 1'
     };
   },
-  gift: (g, r, plan) => ({ k: 'gift', icon: '🎁', c: G.gift, title: g, sub: `a offert un sub à ${r}`, meta: TIER[plan] || 'Tier 1' }),
-  giftN: (g, n) => ({ k: 'gift', icon: '🎉', c: G.gift, title: g, sub: `a offert ${n} subs à la commu`, meta: '×' + n }),
-  raid: (n, v) => ({ k: 'raid', icon: '🚀', c: G.raid, title: n, sub: 'débarque en raid', meta: `${v} viewers` }),
-  bits: (n, b, msg) => ({ k: 'bits', icon: '💎', c: G.bits, title: n, sub: msg || 'a envoyé des bits', meta: `${b} bits` }),
-  reward: (n, t, cost) => ({ k: 'reward', icon: '🎟️', c: G.reward, title: n, sub: t, meta: `${cost} pts` })
+  gift: (g, r, plan) => ({ k: 'gift', icon: '🎁', title: g, sub: `a offert un sub à ${r}`, meta: TIER[plan] || 'Tier 1' }),
+  giftN: (g, n) => ({ k: 'gift', icon: '🎉', title: g, sub: `a offert ${n} subs à la commu`, meta: '×' + n }),
+  raid: (n, v) => ({ k: 'raid', icon: '🚀', title: n, sub: 'débarque en raid', meta: `${v} viewers` }),
+  bits: (n, b, msg) => ({ k: 'bits', icon: '💎', title: n, sub: msg || 'a envoyé des bits', meta: `${b} bits` }),
+  reward: (n, t, cost) => ({ k: 'reward', icon: '🎟️', title: n, sub: t, meta: `${cost} pts` })
 };
 
 const island = $('#island');
@@ -382,7 +463,6 @@ async function next() {
 function show(a) {
   return new Promise(res => {
     I.ico.textContent = a.icon;
-    I.ico.style.background = `linear-gradient(145deg,${a.c[0]},${a.c[1]})`;
     I.t.textContent = a.title;
     I.s.textContent = a.sub;
     I.m.textContent = a.meta || '';
@@ -650,6 +730,123 @@ function authUI() {
   $('#logout').hidden = !cfg.token;
   if (!cfg.token) setStatus('es', 'off', 'Compte non connecté');
   else if (cfg.login) $('#s-es').textContent = 'Connecté : ' + cfg.login;
+  $('#spLogin').hidden = !!cfg.spotify.rt;
+  $('#spLogout').hidden = !cfg.spotify.rt;
+}
+
+/* ================= Spotify : musique en cours ================= */
+const SP = { at: '', exp: 0, rt: '', track: null };
+const mCard = musicEl.querySelector('.card');
+const M = { cover: mCard.querySelector('.cover'), t: mCard.querySelector('.t'), s: mCard.querySelector('.s'), bar: mCard.querySelector('.bar i') };
+let curTrack = null;
+const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+
+function initSpotify() {
+  SP.rt = cfg.spotify.rt;
+  if (MODE === 'overlay') {
+    try {
+      const st = JSON.parse(ls.get('ovl.sp') || 'null');
+      if (st && st.src === cfg.spotify.rt && st.rt) SP.rt = st.rt;
+    } catch {}
+  }
+}
+async function spPost(body) {
+  try {
+    const r = await fetch('https://accounts.spotify.com/api/token', {
+      method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(body)
+    });
+    return r.ok ? await r.json() : null;
+  } catch { return null; }
+}
+function spStore(j) {
+  SP.at = j.access_token;
+  SP.exp = Date.now() + (j.expires_in - 60) * 1000;
+  if (j.refresh_token) {
+    SP.rt = j.refresh_token;
+    if (MODE === 'edit') { cfg.spotify.rt = SP.rt; save(); }
+    else ls.set('ovl.sp', JSON.stringify({ src: cfg.spotify.rt, rt: SP.rt }));
+  }
+}
+async function spToken() {
+  if (SP.at && Date.now() < SP.exp) return SP.at;
+  if (!SP.rt || !cfg.spotify.clientId) return null;
+  const j = await spPost({ grant_type: 'refresh_token', refresh_token: SP.rt, client_id: cfg.spotify.clientId });
+  if (!j) return null;
+  spStore(j);
+  return SP.at;
+}
+async function spLogin() {
+  const id = cfg.spotify.clientId;
+  if (!id) { toast('Renseigne d’abord le Client ID Spotify'); return; }
+  const verifier = b64u(crypto.getRandomValues(new Uint8Array(48)));
+  const challenge = b64u(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)));
+  const st = 'sp' + crypto.randomUUID();
+  try { sessionStorage.setItem('ovl.spv', verifier); sessionStorage.setItem('ovl.spstate', st); } catch {}
+  location.href = 'https://accounts.spotify.com/authorize?' + new URLSearchParams({
+    client_id: id, response_type: 'code', redirect_uri: baseUrl(),
+    scope: 'user-read-currently-playing user-read-playback-state',
+    code_challenge_method: 'S256', code_challenge: challenge, state: st
+  });
+}
+async function handleSpotifyAuth() {
+  const p = new URLSearchParams(location.search);
+  const code = p.get('code'), err = p.get('error');
+  if (!code && !err) return;
+  let st = null, v = null;
+  try { st = sessionStorage.getItem('ovl.spstate'); v = sessionStorage.getItem('ovl.spv'); } catch {}
+  try { history.replaceState(null, '', location.pathname); } catch {}
+  if (err) { toast('Connexion Spotify refusée'); return; }
+  if (!st || p.get('state') !== st || !v) { toast('Connexion Spotify refusée (état invalide)'); return; }
+  const j = await spPost({ client_id: cfg.spotify.clientId, grant_type: 'authorization_code', code, redirect_uri: baseUrl(), code_verifier: v });
+  if (j) { spStore(j); save(); toast('Spotify connecté'); }
+  else toast('Connexion Spotify impossible');
+}
+function renderTrack(tr) {
+  if (!tr && MODE === 'edit') tr = { id: 'demo', name: 'Titre du morceau', artist: 'Nom de l’artiste', img: '', dur: 100, prog: 40, at: Date.now(), playing: false };
+  SP.track = tr;
+  if (!tr) { mCard.classList.remove('on'); curTrack = null; return; }
+  if (curTrack === tr.id) { mCard.classList.add('on'); return; }
+  curTrack = tr.id;
+  mCard.classList.add('chg');
+  setTimeout(() => {
+    M.t.textContent = tr.name;
+    M.s.textContent = tr.artist;
+    if (tr.img) { M.cover.style.backgroundImage = 'url("' + tr.img.replace(/"/g, '%22') + '")'; M.cover.textContent = ''; }
+    else { M.cover.style.backgroundImage = 'none'; M.cover.textContent = '🎵'; }
+    mCard.classList.remove('chg');
+    mCard.classList.add('on');
+  }, 180);
+}
+function tickBar() {
+  const t = SP.track;
+  if (!t || !t.dur) return;
+  const p = t.playing ? t.prog + (Date.now() - t.at) : t.prog;
+  M.bar.style.width = Math.max(0, Math.min(100, p / t.dur * 100)) + '%';
+}
+async function spPoll() {
+  if (!SP.rt) { setStatus('sp', 'off', 'Spotify non connecté'); renderTrack(null); return; }
+  const at = await spToken();
+  if (!at) { setStatus('sp', 'off', 'Connexion Spotify expirée : reconnecte-toi'); renderTrack(null); return 15000; }
+  const r = await fetch('https://api.spotify.com/v1/me/player/currently-playing?additional_types=episode', { headers: { Authorization: 'Bearer ' + at } });
+  if (r.status === 204) { setStatus('sp', 'on', 'Connecté, rien en lecture'); renderTrack(null); return; }
+  if (r.status === 401) { SP.at = ''; return 1000; }
+  if (r.status === 403) { setStatus('sp', 'off', 'Accès refusé : ajoute ton compte dans « User Management » sur le dashboard Spotify'); renderTrack(null); return 15000; }
+  if (r.status === 429) return (+r.headers.get('Retry-After') || 10) * 1000;
+  if (!r.ok) return 8000;
+  const j = await r.json(), it = j.item;
+  if (!it || !j.is_playing) { setStatus('sp', 'on', 'Connecté, rien en lecture'); renderTrack(null); return; }
+  const imgs = (it.album && it.album.images) || it.images || [];
+  renderTrack({
+    id: it.id || it.uri || it.name, name: it.name,
+    artist: it.artists ? it.artists.map(a => a.name).join(', ') : ((it.show && it.show.name) || ''),
+    img: (imgs[1] || imgs[0] || {}).url || '', dur: it.duration_ms, prog: j.progress_ms || 0, at: Date.now(), playing: true
+  });
+  setStatus('sp', 'on', 'Lecture en cours');
+}
+async function spLoop() {
+  let delay = 4000;
+  try { delay = (await spPoll()) || 4000; } catch {}
+  setTimeout(spLoop, delay);
 }
 
 /* ================= Tests ================= */
@@ -672,24 +869,44 @@ function testChat() { addChat({ name: rnd(NAMES), color: rnd(COLORS), text: rnd(
 
 /* ================= Déplacement / redimensionnement ================= */
 let drag = null, selKey = null;
+function getObj(key) { return key && key.startsWith('blur:') ? cfg.blurs[+key.slice(5)] : cfg[key]; }
 function select(key) {
   selKey = key;
   document.querySelectorAll('.widget').forEach(w => w.classList.toggle('sel', w.dataset.key === key));
+  blurInfo();
+}
+function renderBlurs() {
+  stage.querySelectorAll('.widget.blur').forEach(e => e.remove());
+  cfg.blurs.forEach((b, i) => {
+    const d = document.createElement('div');
+    d.className = 'widget blur';
+    d.dataset.key = 'blur:' + i;
+    d.innerHTML = '<span class="tag">Zone floutée</span><div class="rz" title="Redimensionner"></div>';
+    stage.append(d);
+  });
+  applyLayout();
+  select(selKey && getObj(selKey) ? selKey : null);
+}
+function removeBlur() {
+  if (!selKey || !selKey.startsWith('blur:')) { toast('Choisis d’abord une zone sur l’aperçu'); return; }
+  cfg.blurs.splice(+selKey.slice(5), 1);
+  selKey = null; save(); renderBlurs();
 }
 function setupDrag() {
   stage.addEventListener('pointerdown', e => {
-    const w = e.target.closest('.widget'); if (!w) return;
+    const w = e.target.closest('.widget'); if (!w) { select(null); return; }
     select(w.dataset.key);
-    drag = { w, key: w.dataset.key, rz: !!e.target.closest('.rz'), sx: e.clientX, sy: e.clientY, o: { ...cfg[w.dataset.key] } };
+    drag = { w, key: w.dataset.key, rz: !!e.target.closest('.rz'), sx: e.clientX, sy: e.clientY, o: { ...getObj(w.dataset.key) } };
     try { w.setPointerCapture(e.pointerId); } catch {}
     e.preventDefault();
   });
   addEventListener('pointermove', e => {
     if (!drag) return;
-    const dx = (e.clientX - drag.sx) / k, dy = (e.clientY - drag.sy) / k, c = cfg[drag.key];
+    const dx = (e.clientX - drag.sx) / k, dy = (e.clientY - drag.sy) / k, c = getObj(drag.key);
     if (drag.rz) {
-      c.w = Math.max(260, Math.round(drag.o.w + dx));
-      c.h = Math.max(160, Math.round(drag.o.h + dy));
+      const mn = drag.key === 'chat' ? [260, 160] : [40, 40];
+      c.w = Math.max(mn[0], Math.round(drag.o.w + dx));
+      c.h = Math.max(mn[1], Math.round(drag.o.h + dy));
     } else {
       c.x = Math.max(-300, Math.min(1900, Math.round(drag.o.x + dx)));
       c.y = Math.max(0, Math.min(1040, Math.round(drag.o.y + dy)));
@@ -707,11 +924,12 @@ function setupDrag() {
   });
   addEventListener('keydown', e => {
     if (!selKey || /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
+    if (e.key === 'Delete' && selKey.startsWith('blur:')) { removeBlur(); return; }
     const d = e.shiftKey ? 10 : 1;
     const v = { ArrowLeft: [-d, 0], ArrowRight: [d, 0], ArrowUp: [0, -d], ArrowDown: [0, d] }[e.key];
     if (!v) return;
     e.preventDefault();
-    cfg[selKey].x += v[0]; cfg[selKey].y += v[1];
+    const o = getObj(selKey); o.x += v[0]; o.y += v[1];
     applyLayout(); save();
   });
 }
@@ -748,6 +966,18 @@ function setupUI() {
   bind('#cScale', () => Math.round(cfg.chat.s * 100), v => cfg.chat.s = v / 100);
   bind('#fade', () => cfg.fade, v => cfg.fade = v);
   bind('#hideCmd', () => cfg.hideCmd, v => cfg.hideCmd = v);
+
+  $('#redirectSp').textContent = baseUrl();
+  $('#copyRedirectSp').onclick = () => copy(baseUrl(), 'URL de redirection');
+  bind('#spClient', () => cfg.spotify.clientId, v => cfg.spotify.clientId = v);
+  bind('#spScale', () => Math.round(cfg.music.s * 100), v => cfg.music.s = v / 100);
+  $('#spLogin').onclick = spLogin;
+  $('#spLogout').onclick = () => { cfg.spotify.rt = ''; SP.rt = ''; SP.at = ''; save(); authUI(); renderTrack(null); };
+  $('#addBlur').onclick = () => {
+    cfg.blurs.push({ x: 760, y: 380, w: 400, h: 220 });
+    save(); renderBlurs(); select('blur:' + (cfg.blurs.length - 1));
+  };
+  $('#delBlur').onclick = removeBlur;
   document.querySelectorAll('[data-type]').forEach(el => {
     const t = el.dataset.type;
     el.checked = cfg.types[t] !== false;
@@ -760,6 +990,7 @@ function setupUI() {
   $('#clearChat').onclick = () => { msgs.innerHTML = ''; };
   $('#reset').onclick = () => {
     cfg.alert.x = DEF.alert.x; cfg.alert.y = DEF.alert.y;
+    cfg.music.x = DEF.music.x; cfg.music.y = DEF.music.y;
     Object.assign(cfg.chat, { x: DEF.chat.x, y: DEF.chat.y, w: DEF.chat.w, h: DEF.chat.h });
     applyLayout(); save();
   };
@@ -776,16 +1007,19 @@ function setupUI() {
 
 /* ================= Démarrage ================= */
 async function boot() {
+  initSpotify();
   if (MODE === 'edit') {
     await handleAuth();
+    await handleSpotifyAuth();
     if (cfg.token) await validate();
     setupUI();
     setupDrag();
     [0, 1, 2].forEach(testChat);
   }
-  fit(); applyLayout();
+  renderBlurs(); fit();
   addEventListener('resize', fit);
   startIRC(); startES();
+  spLoop(); setInterval(tickBar, 250);
 }
 boot();
 })();
