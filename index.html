@@ -76,7 +76,8 @@ body.overlay .app{display:block;height:100vh}
 body.overlay #main{position:fixed;inset:0;padding:0;display:block}
 body.overlay #stageWrap{position:absolute;left:0;top:0;box-shadow:none;border-radius:0;overflow:visible}
 body.overlay #stage{background:none;overflow:visible}
-body.overlay .ghost,body.overlay .tag,body.overlay .rz,body.overlay #guide{display:none!important}
+body.overlay:not(.test) .ghost,body.overlay:not(.test) .tag{display:none!important}
+body.overlay .rz,body.overlay #guide{display:none!important}
 
 /* ---------- Widgets ---------- */
 .widget{position:absolute;z-index:2}
@@ -85,9 +86,9 @@ body.overlay .ghost,body.overlay .tag,body.overlay .rz,body.overlay #guide{displ
 body.edit .widget{outline:2px dashed rgba(255,255,255,.4);outline-offset:4px;cursor:grab;touch-action:none;user-select:none}
 body.edit .widget.sel{outline-color:var(--acc)}
 body.edit .widget:active{cursor:grabbing}
-body.edit .tag{display:block;position:absolute;left:0;top:-48px;padding:2px 12px;border-radius:8px;background:rgba(0,0,0,.6);font-size:24px;font-weight:600;white-space:nowrap}
+body.edit .tag,body.test .tag{display:block;position:absolute;left:0;top:-48px;padding:2px 12px;border-radius:8px;background:rgba(0,0,0,.6);font-size:24px;font-weight:600;white-space:nowrap}
 body.edit .rz{display:block;position:absolute;right:-18px;bottom:-18px;width:34px;height:34px;border-radius:50%;background:var(--acc);border:3px solid #fff;cursor:nwse-resize}
-body.edit .ghost{display:block;position:absolute;inset:0;border:2px dashed rgba(255,255,255,.28);border-radius:48px;background:rgba(0,0,0,.16)}
+body.edit .ghost,body.test .ghost{display:block;position:absolute;inset:0;border:2px dashed rgba(255,255,255,.28);border-radius:48px;background:rgba(0,0,0,.16)}
 #guide{position:absolute;left:959px;top:0;width:2px;height:1080px;background:#ff9f0a;z-index:5;pointer-events:none}
 
 /* ---------- Alertes : style Dynamic Island ---------- */
@@ -135,6 +136,9 @@ body.edit #chat{background:rgba(0,0,0,.14)}
 .msg.out{opacity:0;transform:translateY(-6px);transition:.5s}
 .emote{height:1.55em;vertical-align:middle;margin:-.25em .06em}
 @keyframes pop{from{opacity:0;transform:translateY(16px) scale(.96)}}
+
+body.test .widget{outline:2px dashed rgba(255,255,255,.4);outline-offset:4px}
+#dbg{position:fixed;left:12px;top:12px;z-index:99;max-width:600px;padding:10px 14px;border-radius:14px;background:rgba(0,0,0,.82);color:#fff;font-size:14px;line-height:1.55;pointer-events:none}
 
 /* ---------- Zones floutées ---------- */
 .widget.blur{border-radius:22px;background:rgba(26,27,32,.97);-webkit-backdrop-filter:blur(28px);backdrop-filter:blur(28px)}
@@ -292,6 +296,8 @@ body.edit #chat{background:rgba(0,0,0,.14)}
         <button id="copyLink" class="primary">Copier</button>
       </div>
       <p class="hint">Ce lien contient ton jeton Twitch et ta disposition. Ne le montre à personne et recopie-le dans OBS après chaque changement de disposition.</p>
+      <div class="row wrap"><button id="copyTest">Copier le lien de test</button></div>
+      <p class="hint">Dans OBS, rien ne s’affiche tant qu’aucun événement n’arrive, et les boutons de test de l’éditeur n’agissent que sur cette page. Le lien de test montre les zones, l’état des connexions et lance une démo. Utilise-le pour vérifier, puis remets le lien normal.</p>
     </section>
   </aside>
 
@@ -337,6 +343,8 @@ body.edit #chat{background:rgba(0,0,0,.14)}
 const $ = s => document.querySelector(s);
 const MODE = /[?&]overlay/.test(location.search) ? 'overlay' : 'edit';
 document.body.classList.add(MODE);
+const TEST = MODE === 'overlay' && /[?&]test/.test(location.search);
+if (TEST) document.body.classList.add('test');
 
 /* ================= Configuration ================= */
 const KEY = 'ovl.cfg.v1';
@@ -366,16 +374,17 @@ function merge(t, s) {
   return t;
 }
 const cfg = JSON.parse(JSON.stringify(DEF));
+let linkOk = MODE === 'edit';
 try {
   if (MODE === 'edit') { const raw = ls.get(KEY); if (raw) merge(cfg, JSON.parse(raw)); }
-  else merge(cfg, dec(location.hash.slice(1)));
+  else { merge(cfg, dec(decodeURIComponent(location.hash.slice(1)))); linkOk = true; }
 } catch {}
 
 function save() { if (MODE === 'edit') { ls.set(KEY, JSON.stringify(cfg)); refreshLink(); } }
 function baseUrl() { return location.href.split(/[?#]/)[0]; }
-function obsLink() {
+function obsLink(test) {
   const { channel, clientId, token, uid, sound, hold, alert, chat, hideCmd, fade, types, music, spotify, blurs } = cfg;
-  return baseUrl() + '?overlay=1#' + enc({ channel, clientId, token, uid, sound, hold, alert, chat, hideCmd, fade, types, music, spotify, blurs });
+  return baseUrl() + '?overlay=1' + (test ? '&test=1' : '') + '#' + enc({ channel, clientId, token, uid, sound, hold, alert, chat, hideCmd, fade, types, music, spotify, blurs });
 }
 function refreshLink() { const el = $('#obsLink'); if (el) el.value = obsLink(); }
 
@@ -547,6 +556,7 @@ function setStatus(id, state, text) {
   const d = $('#d-' + id), s = $('#s-' + id);
   if (d) d.className = 'dot ' + state;
   if (s) s.textContent = text;
+  dbgLine(id, state, text);
 }
 
 /* ================= Chat IRC : chat, subs, prime, cadeaux, raids, bits ================= */
@@ -802,7 +812,7 @@ async function handleSpotifyAuth() {
   else toast('Connexion Spotify impossible');
 }
 function renderTrack(tr) {
-  if (!tr && MODE === 'edit') tr = { id: 'demo', name: 'Titre du morceau', artist: 'Nom de l’artiste', img: '', dur: 100, prog: 40, at: Date.now(), playing: false };
+  if (!tr && (MODE === 'edit' || TEST)) tr = { id: 'demo', name: 'Titre du morceau', artist: 'Nom de l’artiste', img: '', dur: 100, prog: 40, at: Date.now(), playing: false };
   SP.track = tr;
   if (!tr) { mCard.classList.remove('on'); curTrack = null; return; }
   if (curTrack === tr.id) { mCard.classList.add('on'); return; }
@@ -866,6 +876,30 @@ const TESTS = {
   reward: () => A.reward(rnd(NAMES), 'Hydrate-toi', 500)
 };
 function testChat() { addChat({ name: rnd(NAMES), color: rnd(COLORS), text: rnd(SAMPLES) }); }
+
+/* ================= Mode test dans OBS ================= */
+let DBG = null;
+const DBG_LABEL = { irc: 'Chat', es: 'Follows', sp: 'Spotify' };
+function dbgLine(id, state, text) {
+  if (!DBG) return;
+  let l = DBG.querySelector('[data-id="' + id + '"]');
+  if (!l) { l = document.createElement('div'); l.dataset.id = id; DBG.append(l); }
+  l.textContent = (DBG_LABEL[id] ? DBG_LABEL[id] + ' : ' : '') + text;
+  l.style.color = state === 'on' ? '#7dff9a' : state === 'off' ? '#ff8a80' : '#ffd166';
+}
+function initDebug() {
+  DBG = document.createElement('div'); DBG.id = 'dbg'; document.body.append(DBG);
+  dbgLine('cfg', linkOk && cfg.channel ? 'on' : 'off',
+    linkOk ? (cfg.channel ? 'Lien lu, chaîne : ' + cfg.channel : 'Lien lu, mais aucune chaîne dedans') : 'Lien non lu : recopie-le depuis l’éditeur');
+  dbgLine('help', 'wait', 'Clic droit sur la source, Interagir, puis touches 1 à 9 pour tester (c : chat)');
+  addEventListener('error', e => dbgLine('err', 'off', 'Erreur : ' + e.message));
+  addEventListener('keydown', e => {
+    const keys = Object.keys(TESTS), i = +e.key - 1;
+    if (i >= 0 && i < keys.length) push(TESTS[keys[i]](), true);
+    else if (e.key === 'c') testChat();
+  });
+}
+function runDemo() { [0, 1, 2].forEach(testChat); ['follow', 'prime', 'raid'].forEach(t => push(TESTS[t](), true)); }
 
 /* ================= Déplacement / redimensionnement ================= */
 let drag = null, selKey = null;
@@ -1001,6 +1035,7 @@ function setupUI() {
     $('#showLink').textContent = show ? 'Masquer' : 'Afficher';
   };
   $('#copyLink').onclick = () => copy(obsLink(), 'Lien OBS');
+  $('#copyTest').onclick = () => copy(obsLink(true), 'Lien de test');
   refreshLink();
   authUI();
 }
@@ -1016,10 +1051,12 @@ async function boot() {
     setupDrag();
     [0, 1, 2].forEach(testChat);
   }
+  if (TEST) initDebug();
   renderBlurs(); fit();
   addEventListener('resize', fit);
   startIRC(); startES();
   spLoop(); setInterval(tickBar, 250);
+  if (TEST) setTimeout(runDemo, 1500);
 }
 boot();
 })();
