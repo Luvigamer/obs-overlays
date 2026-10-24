@@ -16,7 +16,7 @@
 *{box-sizing:border-box}
 html,body{margin:0;height:100%}
 body{background:var(--bg);color:var(--tx);font-size:14px;line-height:1.45}
-button,input{font:inherit;color:inherit}
+button,input,select{font:inherit;color:inherit}
 :focus-visible{outline:2px solid #b794ff;outline-offset:2px}
 
 /* ---------- Layout éditeur ---------- */
@@ -28,7 +28,7 @@ button,input{font:inherit;color:inherit}
 .side section{padding:20px 22px;border-bottom:1px solid var(--line)}
 .side h2{margin:0 0 12px;font-size:15px;font-weight:600}
 label{display:block;color:var(--mut);font-size:13px;margin-bottom:12px}
-label input[type=text],label input[type=password]{display:block;width:100%;margin-top:6px;padding:10px 12px;background:var(--field);border:1px solid var(--line);border-radius:10px;color:var(--tx)}
+label input[type=text],label input[type=password],label select{display:block;width:100%;margin-top:6px;padding:10px 12px;background:var(--field);border:1px solid var(--line);border-radius:10px;color:var(--tx)}
 .hint{color:var(--mut);font-size:12.5px;margin:8px 0 14px}
 .row{display:flex;align-items:center;gap:10px;margin:8px 0}
 .row.wrap{flex-wrap:wrap}
@@ -243,24 +243,66 @@ body.test .widget{outline:2px dashed rgba(255,255,255,.4);outline-offset:4px}
 
     <section>
       <h2>Musique</h2>
-      <label>Client ID de ton application Spotify
-        <input id="spClient" type="text" placeholder="coller le Client ID" autocomplete="off" spellcheck="false">
+      <label>Source
+        <select id="musicSrc">
+          <option value="spotify">Spotify (direct)</option>
+          <option value="lastfm">Last.fm : Deezer, Apple Music, YouTube Music, Tidal…</option>
+          <option value="local">Application sur mon PC (plugin Tuna)</option>
+        </select>
       </label>
-      <div class="row wrap">
-        <button id="spLogin" class="primary">Se connecter avec Spotify</button>
-        <button id="spLogout" class="quiet" hidden>Déconnecter</button>
+
+      <div id="src-spotify">
+        <label>Client ID de ton application Spotify
+          <input id="spClient" type="text" placeholder="coller le Client ID" autocomplete="off" spellcheck="false">
+        </label>
+        <div class="row wrap">
+          <button id="spLogin" class="primary">Se connecter avec Spotify</button>
+          <button id="spLogout" class="quiet" hidden>Déconnecter</button>
+        </div>
+        <details>
+          <summary>Comment obtenir le Client ID</summary>
+          <ol>
+            <li>Va sur <code>developer.spotify.com/dashboard</code> et crée une application avec « Web API » coché.</li>
+            <li>URL de redirection : <code id="redirectSp"></code> <button id="copyRedirectSp" class="quiet" style="padding:3px 10px;margin-left:4px">Copier</button> (en https)</li>
+            <li>Dans « User Management », ajoute le compte Spotify que tu écoutes, sinon Spotify répond « accès refusé ».</li>
+            <li>Colle l’ID client ici, puis clique sur « Se connecter avec Spotify ».</li>
+          </ol>
+        </details>
       </div>
-      <div class="row"><span class="dot" id="d-sp"></span><span id="s-sp">Spotify non connecté</span></div>
+
+      <div id="src-lastfm" hidden>
+        <label>Pseudo Last.fm
+          <input id="lfUser" type="text" placeholder="ton_pseudo_lastfm" autocomplete="off" spellcheck="false">
+        </label>
+        <label>Clé d’API Last.fm
+          <input id="lfKey" type="text" placeholder="coller la clé" autocomplete="off" spellcheck="false">
+        </label>
+        <details>
+          <summary>Comment faire marcher Deezer, Apple Music et les autres</summary>
+          <ol>
+            <li>Crée un compte sur last.fm, puis une clé d’API gratuite sur <code>last.fm/api/account/create</code>.</li>
+            <li>Connecte ton lecteur à Last.fm pour qu’il envoie ce que tu écoutes (le « scrobbling ») : l’application Last.fm Scrobbler pour les lecteurs de bureau comme Apple Music, l’extension Web Scrobbler pour Deezer, YouTube Music, Tidal ou un lecteur web.</li>
+            <li>Colle ton pseudo et la clé ici. Cette source n’a pas de barre de progression, et un petit délai est normal.</li>
+          </ol>
+        </details>
+      </div>
+
+      <div id="src-local" hidden>
+        <label>Adresse du serveur Tuna
+          <input id="localUrl" type="text" placeholder="http://localhost:1608/" autocomplete="off" spellcheck="false">
+        </label>
+        <details>
+          <summary>Comment faire</summary>
+          <ol>
+            <li>Installe le plugin Tuna dans OBS (Windows ou Linux).</li>
+            <li>Dans Tuna, active le serveur web local sur le port 1608 et choisis ta source : « Windows Media Control » pour la plupart des lecteurs, ou le script navigateur de Tuna pour Deezer.</li>
+            <li>Tuna ne gère pas Apple Music sur Mac : utilise Last.fm dans ce cas.</li>
+          </ol>
+        </details>
+      </div>
+
+      <div class="row"><span class="dot" id="d-sp"></span><span id="s-sp">Aucune lecture</span></div>
       <div class="rng"><span>Taille de la carte</span><output data-u=" %"></output><input id="spScale" type="range" min="50" max="200" step="5"></div>
-      <details>
-        <summary>Comment obtenir le Client ID</summary>
-        <ol>
-          <li>Va sur <code>developer.spotify.com/dashboard</code> et crée une application avec « Web API » coché.</li>
-          <li>URL de redirection : <code id="redirectSp"></code> <button id="copyRedirectSp" class="quiet" style="padding:3px 10px;margin-left:4px">Copier</button> (en https)</li>
-          <li>Dans « User Management », ajoute le compte Spotify que tu écoutes, sinon Spotify répond « accès refusé ».</li>
-          <li>Colle l’ID client ici, puis clique sur « Se connecter avec Spotify ».</li>
-        </ol>
-      </details>
     </section>
 
     <section>
@@ -354,7 +396,9 @@ const DEF = {
   sound: true, hold: 6,
   alert: { x: 700, y: 36, s: 1 },
   chat: { x: 40, y: 500, w: 560, h: 540, s: 1 },
-  music: { x: 1360, y: 36, s: 1 },
+  music: { x: 1360, y: 36, s: 1, source: 'spotify' },
+  lastfm: { user: '', key: '' },
+  local: { url: 'http://localhost:1608/' },
   spotify: { clientId: '', rt: '' },
   blurs: [],
   hideCmd: true, fade: 0,
@@ -383,8 +427,8 @@ try {
 function save() { if (MODE === 'edit') { ls.set(KEY, JSON.stringify(cfg)); refreshLink(); } }
 function baseUrl() { return location.href.split(/[?#]/)[0]; }
 function obsLink(test) {
-  const { channel, clientId, token, uid, sound, hold, alert, chat, hideCmd, fade, types, music, spotify, blurs } = cfg;
-  return baseUrl() + '?overlay=1' + (test ? '&test=1' : '') + '#' + enc({ channel, clientId, token, uid, sound, hold, alert, chat, hideCmd, fade, types, music, spotify, blurs });
+  const { channel, clientId, token, uid, sound, hold, alert, chat, hideCmd, fade, types, music, spotify, lastfm, local, blurs } = cfg;
+  return baseUrl() + '?overlay=1' + (test ? '&test=1' : '') + '#' + enc({ channel, clientId, token, uid, sound, hold, alert, chat, hideCmd, fade, types, music, spotify, lastfm, local, blurs });
 }
 function refreshLink() { const el = $('#obsLink'); if (el) el.value = obsLink(); }
 
@@ -821,7 +865,9 @@ function renderTrack(tr) {
   setTimeout(() => {
     M.t.textContent = tr.name;
     M.s.textContent = tr.artist;
-    if (tr.img) { M.cover.style.backgroundImage = 'url("' + tr.img.replace(/"/g, '%22') + '")'; M.cover.textContent = ''; }
+    M.bar.parentElement.style.display = tr.dur ? '' : 'none';
+    M.bar.style.width = '0%';
+    if (/^https?:\/\//i.test(tr.img || '')) { M.cover.style.backgroundImage = 'url("' + tr.img.replace(/"/g, '%22') + '")'; M.cover.textContent = ''; }
     else { M.cover.style.backgroundImage = 'none'; M.cover.textContent = '🎵'; }
     mCard.classList.remove('chg');
     mCard.classList.add('on');
@@ -853,10 +899,53 @@ async function spPoll() {
   });
   setStatus('sp', 'on', 'Lecture en cours');
 }
+async function lfPoll() {
+  const { user, key } = cfg.lastfm;
+  if (!user || !key) { setStatus('sp', 'off', 'Renseigne ton pseudo et ta clé d’API Last.fm'); renderTrack(null); return 10000; }
+  let r;
+  try {
+    r = await fetch('https://ws.audioscrobbler.com/2.0/?' + new URLSearchParams({ method: 'user.getrecenttracks', user, api_key: key, format: 'json', limit: '1' }));
+  } catch { setStatus('sp', 'off', 'Last.fm injoignable'); renderTrack(null); return 10000; }
+  const j = await r.json().catch(() => null);
+  if (!r.ok || !j || j.error) { setStatus('sp', 'off', 'Last.fm : ' + ((j && j.message) || 'erreur ' + r.status)); renderTrack(null); return 15000; }
+  const t = j.recenttracks && j.recenttracks.track, tr = Array.isArray(t) ? t[0] : t;
+  if (!tr || !(tr['@attr'] && tr['@attr'].nowplaying === 'true')) { setStatus('sp', 'on', 'Connecté, rien en lecture'); renderTrack(null); return 5000; }
+  const img = ((tr.image || []).filter(i => i['#text'] && !/2a96cbd8b46e442fc41c2b86b821562f/.test(i['#text'])).pop() || {})['#text'] || '';
+  renderTrack({
+    id: tr.url || tr.name, name: tr.name, artist: (tr.artist && (tr.artist['#text'] || tr.artist.name)) || '',
+    img, dur: 0, prog: 0, at: Date.now(), playing: true
+  });
+  setStatus('sp', 'on', 'Lecture en cours (Last.fm)');
+  return 5000;
+}
+async function localPoll() {
+  const url = cfg.local.url || 'http://localhost:1608/';
+  let d;
+  try { const r = await fetch(url, { cache: 'no-store' }); d = await r.json(); }
+  catch { setStatus('sp', 'off', 'Serveur Tuna injoignable (' + url + ')'); renderTrack(null); return 8000; }
+  const title = d.title || d.name || '';
+  const playing = d.status ? d.status === 'playing' : !!title;
+  if (!title || !playing) { setStatus('sp', 'on', 'Connecté, rien en lecture'); renderTrack(null); return 2000; }
+  const artist = Array.isArray(d.artists) ? d.artists.join(', ') : (d.artist || '');
+  const dur = +(d.duration_ms ?? d.duration) || 0, prog = +(d.progress_ms ?? d.progress) || 0;
+  renderTrack({ id: title + '|' + artist, name: title, artist, img: d.cover_url || d.cover || '', dur, prog, at: Date.now(), playing: true });
+  setStatus('sp', 'on', 'Lecture en cours (Tuna)');
+  return 2000;
+}
+function musicPoll() {
+  const src = cfg.music.source;
+  return src === 'lastfm' ? lfPoll() : src === 'local' ? localPoll() : spPoll();
+}
+let musicTimer = null, mGen = 0;
 async function spLoop() {
+  const g = ++mGen;
   let delay = 4000;
-  try { delay = (await spPoll()) || 4000; } catch {}
-  setTimeout(spLoop, delay);
+  try { delay = (await musicPoll()) || 4000; } catch {}
+  if (g === mGen) musicTimer = setTimeout(spLoop, delay);
+}
+function kick() { setStatus('sp', 'wait', 'Vérification…'); renderTrack(null); clearTimeout(musicTimer); spLoop(); }
+function showSrc() {
+  ['spotify', 'lastfm', 'local'].forEach(k => { const el = $('#src-' + k); if (el) el.hidden = k !== cfg.music.source; });
 }
 
 /* ================= Tests ================= */
@@ -879,7 +968,7 @@ function testChat() { addChat({ name: rnd(NAMES), color: rnd(COLORS), text: rnd(
 
 /* ================= Mode test dans OBS ================= */
 let DBG = null;
-const DBG_LABEL = { irc: 'Chat', es: 'Follows', sp: 'Spotify' };
+const DBG_LABEL = { irc: 'Chat', es: 'Follows', sp: 'Musique' };
 function dbgLine(id, state, text) {
   if (!DBG) return;
   let l = DBG.querySelector('[data-id="' + id + '"]');
@@ -1005,6 +1094,11 @@ function setupUI() {
   $('#copyRedirectSp').onclick = () => copy(baseUrl(), 'URL de redirection');
   bind('#spClient', () => cfg.spotify.clientId, v => cfg.spotify.clientId = v);
   bind('#spScale', () => Math.round(cfg.music.s * 100), v => cfg.music.s = v / 100);
+  bind('#musicSrc', () => cfg.music.source, v => cfg.music.source = v).addEventListener('input', () => { showSrc(); kick(); });
+  bind('#lfUser', () => cfg.lastfm.user, v => cfg.lastfm.user = v).addEventListener('change', kick);
+  bind('#lfKey', () => cfg.lastfm.key, v => cfg.lastfm.key = v).addEventListener('change', kick);
+  bind('#localUrl', () => cfg.local.url, v => cfg.local.url = v).addEventListener('change', kick);
+  showSrc();
   $('#spLogin').onclick = spLogin;
   $('#spLogout').onclick = () => { cfg.spotify.rt = ''; SP.rt = ''; SP.at = ''; save(); authUI(); renderTrack(null); };
   $('#addBlur').onclick = () => {
