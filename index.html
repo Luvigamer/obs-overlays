@@ -429,7 +429,7 @@ body.test .widget{outline:2px dashed rgba(255,255,255,.4);outline-offset:4px}
           <summary>Comment obtenir le Client ID</summary>
           <ol>
             <li>Va sur <code>developer.spotify.com/dashboard</code> et crée une application avec « Web API » coché.</li>
-            <li>URL de redirection : <code class="redirect"></code> <button class="btn mini copyRedirect">Copier</button> (en https)</li>
+            <li>URL de redirection : <code class="redirect" data-sp></code> <button class="btn mini copyRedirect" data-sp>Copier</button></li>
             <li>Dans « User Management », ajoute le compte Spotify que tu écoutes, sinon Spotify répond « accès refusé ».</li>
             <li>Colle l’ID client ici, puis clique sur « Se connecter avec Spotify ».</li>
           </ol>
@@ -486,6 +486,13 @@ body.test .widget{outline:2px dashed rgba(255,255,255,.4);outline-offset:4px}
     <section data-panel="ecrans" hidden>
       <h2>Écrans d’attente</h2>
       <p>Trois écrans complets, avec le chat et la musique par-dessus. Choisis-en un pour le voir sur l’aperçu.</p>
+      <div id="onAir" hidden>
+        <h3>À l’écran dans OBS</h3>
+        <div class="seg" role="group" aria-label="À l’écran dans OBS">
+          <button data-air="">En live</button><button data-air="debut">Début</button><button data-air="pause">Pause</button><button data-air="fin">Fin</button>
+        </div>
+        <p style="margin-top:8px">Change tout de suite ce que voient tes viewers. Les boutons au-dessus de l’aperçu, eux, ne changent que l’aperçu.</p>
+      </div>
       <div id="screens"></div>
       <div class="row"><button class="btn primary" id="obsScenes">Créer les 3 scènes dans OBS</button></div>
       <h3>Compte à rebours</h3>
@@ -495,7 +502,7 @@ body.test .widget{outline:2px dashed rgba(255,255,255,.4);outline-offset:4px}
         <button class="btn" id="cdGo">Lancer</button>
         <button class="btn quiet" id="cdStop">Arrêter</button>
       </div>
-      <details>
+      <details id="screenManual">
         <summary>Ajouter les écrans à la main</summary>
         <p style="margin-top:8px">Une source « Navigateur » par écran, avec son lien (1920 × 1080, ou 1080 × 1920 si l’aperçu est en vertical) :</p>
         <div class="row" id="screenLinks"></div>
@@ -504,6 +511,19 @@ body.test .widget{outline:2px dashed rgba(255,255,255,.4);outline-offset:4px}
 
     <section data-panel="obs" hidden>
       <h2>OBS</h2>
+      <div id="obsLocal" hidden>
+        <p>Une seule source suffit, de la taille de ton écran. Tout le reste se choisit et se place ici.</p>
+        <div class="linkrow"><input id="oneLink" type="text" readonly aria-label="Lien pour OBS"><button class="btn primary" id="copyOne">Copier</button></div>
+        <ol>
+          <li>Dans OBS, ajoute une source « Navigateur » et colle ce lien.</li>
+          <li>Largeur et hauteur : celles de ton écran, par exemple 1920 et 1080.</li>
+          <li>Mets-la tout en haut de la liste des sources.</li>
+        </ol>
+        <p>Le lien ne change jamais : chaque réglage s’affiche tout de suite dans OBS.</p>
+        <div class="row" id="s-vu"></div>
+      </div>
+      <details id="obsMore" hidden><summary>Autres liens : vertical et test</summary></details>
+      <div id="obsWs">
       <p>Relie cette page à OBS : elle installe l’overlay, puis chaque réglage s’y applique tout de suite. Plus besoin de recopier le lien.</p>
       <div class="row" id="s-obs">Non relié</div>
       <div class="duo">
@@ -528,8 +548,10 @@ body.test .widget{outline:2px dashed rgba(255,255,255,.4);outline-offset:4px}
         </ol>
       </details>
 
-      <h3>Sans relier OBS</h3>
-      <p>Ajoute une source « Navigateur » et colle le lien. Il contient ton jeton Twitch : ne le montre à personne, et recopie-le après chaque changement.</p>
+      </div>
+      <div id="obsLinks">
+      <h3 id="obsLinksT">Sans relier OBS</h3>
+      <p id="obsLinksP">Ajoute une source « Navigateur » et colle le lien. Il contient ton jeton Twitch : ne le montre à personne, et recopie-le après chaque changement.</p>
       <label style="margin-bottom:4px">Horizontal, 1920 × 1080</label>
       <div class="linkrow">
         <input id="obsLink" type="password" readonly aria-label="Lien OBS horizontal">
@@ -546,6 +568,7 @@ body.test .widget{outline:2px dashed rgba(255,255,255,.4);outline-offset:4px}
         <button id="copyTestV" class="btn mini quiet">Lien de test vertical</button>
       </div>
       <p>Le lien de test montre les zones, l’état des connexions et lance une démo. Remets ensuite le lien normal.</p>
+      </div>
     </section>
   </aside>
 
@@ -634,6 +657,7 @@ const THEMES = {
 const DEF = {
   rev: 0,
   channel: '', clientId: '', token: '', uid: '', login: '',
+  onAir: '', // version locale : écran affiché dans OBS ('' = en live)
   style: { theme: 'ilot', accent: '#9147ff' },
   sound: true, snd: 'carillon', sndUrl: '', vol: 60, hold: 6,
   alert: { x: 700, y: 36, s: 1, on: true },
@@ -705,11 +729,15 @@ function load(raw) {
     L.items = L.items.filter(i => isObj(i) && Object.keys(ITEM).includes(i.type)).map(i => merge({ ...ITEM[i.type] }, i));
     L.blurs = L.blurs.filter(b => isObj(b) && [b.x, b.y, b.w, b.h].every(Number.isFinite));
   }
+  if (!Object.keys(SCREENS).includes(cfg.onAir)) cfg.onAir = '';
   if (!Object.keys(THEMES).includes(cfg.style.theme)) cfg.style.theme = DEF.style.theme;
   if (!/^#[0-9a-f]{6}$/i.test(cfg.style.accent)) cfg.style.accent = DEF.style.accent;
 }
-let linkOk = MODE === 'edit';
-if (MODE === 'edit') load(json(ls.get(KEY)));
+// Servie par serveur.mjs : les réglages sont dans un fichier sur le PC, et le lien OBS ne change jamais
+const LOCAL = $('#local') && json($('#local').textContent);
+let linkOk = MODE === 'edit' || !!LOCAL;
+if (LOCAL) load(LOCAL.cfg);
+else if (MODE === 'edit') load(json(ls.get(KEY)));
 else {
   try { load(dec(decodeURIComponent(location.hash.slice(1)))); linkOk = true; } catch {}
   const live = json(ls.get('ovl.live')); // derniers réglages reçus en direct, plus récents que le lien
@@ -717,7 +745,7 @@ else {
 }
 
 let ORI = MODE === 'overlay' ? (/[?&]vertical/.test(location.search) ? 'v' : 'h') : (ls.get('ovl.ori') === 'v' ? 'v' : 'h');
-let VIEW = SCREEN;
+let VIEW = SCREEN || (LOCAL && MODE === 'overlay' ? cfg.onAir : '');
 const lay = () => ORI === 'v' ? cfg.vert : cfg;
 const SZ = () => ORI === 'v' ? { w: 1080, h: 1920 } : { w: 1920, h: 1080 };
 const pub = () => { const c = copyOf(cfg); SECRET.forEach(k => delete c[k]); return c; };
@@ -725,19 +753,24 @@ function save(bump = true) {
   if (MODE !== 'edit') return;
   if (bump) cfg.rev = Date.now();
   ls.set(KEY, JSON.stringify(cfg)); refreshLink();
-  clearTimeout(save.t); save.t = setTimeout(() => { snap(); obsPush(); }, 300);
+  clearTimeout(save.t); save.t = setTimeout(() => { snap(); LOCAL ? localPush() : obsPush(); }, 300);
 }
+async function post(path, body) {
+  try { if ((await fetch(path, { method: 'POST', body: JSON.stringify(body) })).ok) return; } catch {}
+  toast('Réglage non enregistré : relance « Overlay Twitch » sur ce PC');
+}
+const localPush = () => { save.t = 0; return post('/reglages', cfg); };
 const baseUrl = () => location.href.split(/[?#]/)[0];
 function obsLink({ test, v, screen } = {}) {
   const { login, ...c } = cfg;
-  return baseUrl() + '?overlay=1' + (v ? '&vertical=1' : '') + (screen ? '&screen=' + screen : '') + (test ? '&test=1' : '') + '#' + enc(c);
+  return baseUrl() + '?overlay=1' + (v ? '&vertical=1' : '') + (screen ? '&screen=' + screen : '') + (test ? '&test=1' : '') + (LOCAL ? '' : '#' + enc(c));
 }
 function refreshLink() { $('#obsLink').value = obsLink(); $('#obsLinkV').value = obsLink({ v: true }); }
 
 /* ---------- Annuler / rétablir ---------- */
 const past = [], future = [];
 let snapNow = '';
-const shot = () => { const c = pub(); delete c.rev; delete c.channel; return JSON.stringify(c); };
+const shot = () => { const c = pub(); delete c.rev; delete c.channel; delete c.onAir; return JSON.stringify(c); };
 function snap() {
   const s = shot(); if (s === snapNow) return;
   if (snapNow) { past.push(snapNow); if (past.length > 60) past.shift(); future.length = 0; }
@@ -1332,10 +1365,11 @@ async function handleAuth() {
   cfg.token = p.get('access_token');
   await validate();
 }
-function login() {
+async function login() {
   if (!cfg.clientId) { toast('Renseigne d’abord ton Client ID'); return; }
   const st = crypto.randomUUID();
   try { sessionStorage.setItem('ovl.state', st); } catch {}
+  if (LOCAL) await localPush();
   location.href = 'https://id.twitch.tv/oauth2/authorize?' + new URLSearchParams({
     client_id: cfg.clientId, redirect_uri: baseUrl(), response_type: 'token',
     scope: SCOPES.join(' '), state: st, force_verify: 'true'
@@ -1394,6 +1428,7 @@ async function spToken() {
   };
   return navigator.locks ? navigator.locks.request('ovl-sp', renew) : renew();
 }
+const spBack = () => LOCAL ? baseUrl().replace('localhost', '127.0.0.1') : baseUrl(); // Spotify refuse « localhost »
 async function spLogin() {
   const id = cfg.spotify.clientId;
   if (!id) { toast('Renseigne d’abord le Client ID Spotify'); return; }
@@ -1401,8 +1436,9 @@ async function spLogin() {
   const challenge = b64u(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)));
   const st = 'sp' + crypto.randomUUID();
   try { sessionStorage.setItem('ovl.spv', verifier); sessionStorage.setItem('ovl.spstate', st); } catch {}
+  if (LOCAL) await localPush();
   location.href = 'https://accounts.spotify.com/authorize?' + new URLSearchParams({
-    client_id: id, response_type: 'code', redirect_uri: baseUrl(),
+    client_id: id, response_type: 'code', redirect_uri: spBack(),
     scope: 'user-read-currently-playing user-read-playback-state',
     code_challenge_method: 'S256', code_challenge: challenge, state: st
   });
@@ -1416,7 +1452,7 @@ async function handleSpotifyAuth() {
   try { history.replaceState(null, '', location.pathname); } catch {}
   if (err) { toast('Connexion Spotify refusée'); return; }
   if (!st || p.get('state') !== st || !v) { toast('Connexion Spotify refusée (état invalide)'); return; }
-  const j = await spPost({ client_id: cfg.spotify.clientId, grant_type: 'authorization_code', code, redirect_uri: baseUrl(), code_verifier: v });
+  const j = await spPost({ client_id: cfg.spotify.clientId, grant_type: 'authorization_code', code, redirect_uri: spBack(), code_verifier: v });
   if (j) { spStore(j); save(); toast('Spotify connecté'); }
   else toast('Connexion Spotify impossible');
 }
@@ -1818,11 +1854,20 @@ function obsConnect(quiet) {
     if (was) setTimeout(() => { if (OB.auto && !OB.ok) obsConnect(true); }, 5000);
   };
 }
+function airUI() { $$('[data-air]').forEach(b => b.setAttribute('aria-pressed', b.dataset.air === cfg.onAir)); }
 function obsUI() {
   $('#obsGo').hidden = OB.ok; $('#obsBye').hidden = !OB.ok; $('#obsAdd').hidden = !OB.ok; $('#obsScenes').disabled = !OB.ok;
   const h = OB.src.some(s => !s.v && !s.screen), v = OB.src.some(s => s.v && !s.screen);
   $('#addH').hidden = h; $('#addV').hidden = v;
-  const p = $('#obsPill'); p.classList.toggle('primary', !OB.ok);
+  const p = $('#obsPill');
+  if (LOCAL) {
+    p.classList.toggle('primary', !sources);
+    p.firstElementChild.className = 'dot' + (sources ? ' on' : '');
+    p.lastElementChild.textContent = sources ? 'OBS à jour en direct' : 'Copier le lien OBS';
+    $('#s-vu').textContent = sources ? `Overlay affiché : ${sources} source${sources > 1 ? 's' : ''} à jour en direct` : 'Aucune source ouverte pour l’instant';
+    setStatus('obs', sources ? 'on' : '', '');
+    return;
+  } p.classList.toggle('primary', !OB.ok);
   p.firstElementChild.className = 'dot' + (OB.ok ? (OB.src.length ? ' on' : ' wait') : '');
   p.lastElementChild.textContent = !OB.ok ? 'Relier à OBS' : OB.src.length ? 'OBS à jour en direct' : 'Installer dans OBS';
   if (OB.ok) setStatus('obs', OB.src.length ? 'on' : 'wait', OB.src.length ? `Relié : ${OB.src.length} source${OB.src.length > 1 ? 's' : ''} à jour en direct` : 'Relié, mais l’overlay n’est pas encore dans OBS');
@@ -1857,7 +1902,7 @@ async function obsSync() {
 const obsEmit = (event_name, event_data) => obsReq('CallVendorRequest', { vendorName: 'obs-browser', requestType: 'emit_event', requestData: { event_name, event_data } });
 // Les réglages partent en direct, sans recharger la source. Le lien n’est réécrit que si un compte change.
 async function obsPush() {
-  if (!OB.ok || !OB.src.length) return;
+  if (LOCAL || !OB.ok || !OB.src.length) return;
   try {
     const sec = secretsOf(cfg);
     for (const s of OB.src) if (s.sec !== sec) {
@@ -1902,20 +1947,36 @@ const ACTIONS = {
 };
 function act(name, v) {
   const r = ACTIONS[name](v);
-  if (OB.ok && OB.src.length) obsEmit('ovl-do', { do: name, v }).catch(() => {});
+  if (LOCAL) post('/action', { do: name, v });
+  else if (OB.ok && OB.src.length) obsEmit('ovl-do', { do: name, v }).catch(() => {});
   return r;
 }
+// Lien direct avec serveur.mjs. L’éditeur ne s’en sert que pour savoir si OBS affiche l’overlay.
+let sources = 0;
+function listenLocal() {
+  const ws = new WebSocket(location.origin.replace('http', 'ws') + '/direct' + (MODE === 'overlay' ? '?overlay' : ''));
+  ws.onmessage = e => {
+    const m = JSON.parse(e.data);
+    if (MODE === 'edit') { if ('sources' in m) { sources = m.sources; obsUI(); } }
+    else if (m.action) doAction(m.action);
+    else if (m.cfg && secretsOf(m.cfg) !== secretsOf(LOCAL.cfg || DEF)) location.reload(); // un compte a changé
+    else if (m.cfg && m.cfg.rev !== cfg.rev) applyLive(m.cfg);
+  };
+  ws.onclose = () => { sources = 0; if (MODE === 'edit') obsUI(); setTimeout(listenLocal, 2000); };
+}
+const doAction = d => { if (Object.keys(ACTIONS).includes(d.do)) ACTIONS[d.do](d.v); };
+function applyLive(detail) {
+  const c = {}; for (const x in detail) if (!SECRET.includes(x)) c[x] = detail[x];
+  const chan = cfg.channel, src = cfg.music.source, url = cfg.local.url, em = cfg.chatOpt.emotes;
+  load(c); if (!LOCAL) ls.set('ovl.live', JSON.stringify(c));
+  if (LOCAL && !SCREEN && VIEW !== cfg.onAir) { VIEW = cfg.onAir; countdown(VIEW ? cfg.screens[VIEW].min : 0); }
+  renderAll();
+  if (cfg.channel !== chan) startIRC(); else if (cfg.chatOpt.emotes !== em) loadEmotes();
+  if (cfg.music.source !== src || cfg.local.url !== url) kick();
+}
 function listenObs() {
-  addEventListener('ovl-do', e => { const d = e.detail || {}; if (Object.keys(ACTIONS).includes(d.do)) ACTIONS[d.do](d.v); });
-  addEventListener('ovl-cfg', e => {
-    if (!isObj(e.detail)) return;
-    const c = {}; for (const x in e.detail) if (!SECRET.includes(x)) c[x] = e.detail[x];
-    const chan = cfg.channel, src = cfg.music.source, url = cfg.local.url, em = cfg.chatOpt.emotes;
-    load(c); ls.set('ovl.live', JSON.stringify(c));
-    renderAll();
-    if (cfg.channel !== chan) startIRC(); else if (cfg.chatOpt.emotes !== em) loadEmotes();
-    if (cfg.music.source !== src || cfg.local.url !== url) kick();
-  });
+  addEventListener('ovl-do', e => doAction(e.detail || {}));
+  addEventListener('ovl-cfg', e => { if (!LOCAL && isObj(e.detail)) applyLive(e.detail); });
   addEventListener('obsSourceActiveChanged', e => {
     srcOn = !!(e.detail && e.detail.active);
     if (srcOn && SCREEN) countdown(cfg.screens[SCREEN].min); // le rebours part quand la scène s’affiche
@@ -2006,8 +2067,8 @@ function setupUI() {
   tab(cfg.channel ? ls.get('ovl.tab') : 'connexion');
 
   // Connexions
-  $$('.redirect').forEach(e => e.textContent = baseUrl());
-  $$('.copyRedirect').forEach(e => e.onclick = () => copy(baseUrl(), 'URL de redirection'));
+  $$('.redirect').forEach(e => e.textContent = 'sp' in e.dataset ? spBack() : baseUrl());
+  $$('.copyRedirect').forEach(e => e.onclick = () => copy('sp' in e.dataset ? spBack() : baseUrl(), 'URL de redirection'));
   $('#channel').addEventListener('change', () => { startIRC(); startES(); });
   $('#login').onclick = login;
   $('#logout').onclick = () => { cfg.token = ''; cfg.uid = ''; cfg.login = ''; live.followers = null; save(); authUI(); startES(); renderGoal(); };
@@ -2046,7 +2107,7 @@ function setupUI() {
   // Style et partage
   $$('.th').forEach(b => b.onclick = () => { cfg.style.theme = b.dataset.theme; save(); renderAll(); });
   $('#export').onclick = () => {
-    const c = pub(); delete c.channel; delete c.rev;
+    const c = pub(); delete c.channel; delete c.rev; delete c.onAir;
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(c, null, 2)], { type: 'application/json' }));
     a.download = 'overlay-twitch.json'; a.click(); URL.revokeObjectURL(a.href);
   };
@@ -2055,7 +2116,7 @@ function setupUI() {
     const f = e.target.files[0]; e.target.value = ''; if (!f) return;
     const c = json(await f.text());
     if (!isObj(c) || !isObj(c.style)) { toast('Ce fichier n’est pas un style exporté d’ici'); return; }
-    [...SECRET, 'channel', 'rev'].forEach(x => delete c[x]);
+    [...SECRET, 'channel', 'rev', 'onAir'].forEach(x => delete c[x]);
     snap(); load(c); selKey = null; save(); renderAll(); toast('Style importé. « Annuler » revient en arrière.');
   };
 
@@ -2082,7 +2143,8 @@ function setupUI() {
   $('#obsBye').onclick = () => { OB.auto = false; obsKeep(); OB.ws.onclose = null; OB.ws.close(); OB.ok = false; OB.src = []; obsUI(); setStatus('obs', '', 'Non relié'); };
   $('#addH').onclick = () => obsAdd(false);
   $('#addV').onclick = () => obsAdd(true);
-  $('#obsPill').onclick = () => OB.ok && !OB.src.length ? obsAdd(false) : tab('obs');
+  $$('[data-air]').forEach(b => b.onclick = () => { cfg.onAir = b.dataset.air; save(); airUI(); });
+  $('#obsPill').onclick = () => LOCAL ? (tab('obs'), sources || $('#copyOne').click()) : OB.ok && !OB.src.length ? obsAdd(false) : tab('obs');
   $('#showLink').onclick = () => {
     const show = $('#obsLink').type === 'password';
     $('#obsLink').type = $('#obsLinkV').type = show ? 'text' : 'password';
@@ -2101,8 +2163,16 @@ function setupUI() {
   $('#bgBtn').onclick = () => $('#bgFile').click();
   $('#bgFile').onchange = e => { const f = e.target.files[0]; if (f) stage.style.backgroundImage = `url("${URL.createObjectURL(f)}")`; };
 
+  if (LOCAL) {
+    ['#obsLocal', '#obsMore', '#onAir'].forEach(x => $(x).hidden = false);
+    ['#obsWs', '#obsLinksT', '#obsLinksP', '#showLink', '#screenManual'].forEach(x => $(x).hidden = true);
+    $('#obsScenes').parentElement.hidden = true;
+    $('#obsMore').append($('#obsLinks')); $('#obsLink').type = $('#obsLinkV').type = 'text';
+    $('#oneLink').value = obsLink(); $('#copyOne').onclick = () => copy(obsLink(), 'Lien OBS'); airUI();
+    addEventListener('pagehide', () => { if (save.t) { clearTimeout(save.t); navigator.sendBeacon('/reglages', JSON.stringify(cfg)); } }); // réglage fait juste avant de fermer
+  }
   refreshLink(); authUI(); obsUI(); snap();
-  if (OB.auto) obsConnect(true);
+  if (OB.auto && !LOCAL) obsConnect(true);
 }
 
 /* ================= Démarrage ================= */
@@ -2119,7 +2189,8 @@ async function boot() {
   } else listenObs();
   if (TEST) initDebug();
   renderAll();
-  if (SCREEN) countdown(cfg.screens[SCREEN].min);
+  if (LOCAL) listenLocal();
+  if (MODE === 'overlay' && VIEW) countdown(cfg.screens[VIEW].min);
   if (MODE === 'edit') [0, 1, 2, 3].forEach(testChat);
   addEventListener('resize', fit);
   startIRC(); startES(); pollLive();

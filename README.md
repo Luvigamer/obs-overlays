@@ -2,15 +2,24 @@
 
 Une page web pour créer son overlay de stream et l'envoyer dans OBS : alertes, chat, musique, objectif, sondages, zones floutées et écrans d'attente. Rien à installer, tout tient dans `index.html`.
 
-## Démarrer
+## Version locale (conseillée)
 
-1. Ouvre la page et écris le nom de ta chaîne.
-2. Dans OBS : **Outils > Paramètres du serveur WebSocket**, active le serveur et copie le mot de passe.
-3. Dans la page, onglet **OBS** : colle le mot de passe, clique sur **Relier à OBS**, puis sur **Installer l'overlay**.
+Tout reste sur ton PC : pas d’hébergeur, et rien n’est accessible depuis un autre appareil.
 
-Ensuite, chaque réglage s'applique en direct dans OBS. Les anciens liens OBS marchent toujours.
+1. Double-clique sur **Overlay Twitch.bat** (Windows) ou **Overlay Twitch.command** (Mac, Linux). La page de réglages s’ouvre. Laisse la fenêtre noire ouverte pendant le live.
+2. Dans OBS, ajoute **une seule** source « Navigateur », de la taille de ton écran (1920 × 1080 par exemple), avec ce lien :
+   `http://localhost:17171/?overlay=1`
+3. Règle et place tout dans la page : OBS suit en direct, le lien ne change jamais.
 
-La connexion avec Twitch (follows, points de chaîne) et Spotify a besoin d'une adresse en `https` : elle ne marche pas en ouvrant le fichier par double-clic.
+- Lance le logiciel **avant** OBS. Sinon, clique sur « Actualiser » dans la source.
+- Si Node.js manque, le lanceur le télécharge au premier démarrage (environ 90 Mo), dans le dossier `moteur`.
+- Tes réglages et tes comptes sont dans `reglages.json` : ne partage pas ce fichier.
+- Pour reprendre ceux du site : onglet Style, **Exporter** sur le site, puis **Importer** ici.
+- Mac et Linux : si le double-clic ne marche pas, ouvre un terminal dans le dossier et tape `sh "Overlay Twitch.command"`.
+
+## Version site
+
+Mets `index.html` en ligne, écris le nom de ta chaîne, puis suis l’onglet **OBS**. Les anciens liens OBS marchent toujours.
 
 ## Ce qui a été ajouté
 
