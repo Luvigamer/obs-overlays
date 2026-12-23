@@ -1,0 +1,158 @@
+﻿// Même rôle que serveur.mjs, pour l’application Windows : la page et les réglages restent sur ce PC.
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Net;
+using System.Net.Sockets;
+using System.Security.Cryptography;
+using System.Text;
+using System.Threading;
+using System.Web.Script.Serialization;
+
+public class Serveur
+{
+    class Client { public NetworkStream Flux; public bool Source; }
+    class Demande { public string Methode, Url; public Dictionary<string, string> Tetes; public byte[] Corps; }
+
+    readonly int port; readonly string fichier, page, version, home;
+    readonly List<Client> clients = new List<Client>();
+    readonly List<TcpListener> ecoutes = new List<TcpListener>();
+    readonly object verrou = new object(), verrouFichier = new object();
+    volatile string cfg = "null";
+    public Action Desinstaller;
+
+    public Serveur(int port, string fichier, string page, string version)
+    {
+        this.port = port; this.fichier = fichier; this.page = page; this.version = version;
+        home = "http://localhost:" + port;
+        if (!File.Exists(fichier)) return;
+        string t = File.ReadAllText(fichier, Encoding.UTF8);
+        if (EstObjet(t)) cfg = t;
+        else { File.Delete(fichier + ".abime"); File.Move(fichier, fichier + ".abime"); }
+    }
+    public int Sources { get { lock (verrou) return clients.Count(c => c.Source); } }
+
+    // Uniquement les adresses de ce PC : injoignable depuis le réseau
+    public void Demarrer()
+    {
+        foreach (var ip in new[] { IPAddress.Loopback, IPAddress.IPv6Loopback })
+        {
+            var l = new TcpListener(ip, port) { ExclusiveAddressUse = true };
+            try { l.Start(); } catch (SocketException) { if (ip == IPAddress.Loopback) throw; continue; } // ::1 absent sur certains PC
+            ecoutes.Add(l);
+            new Thread(() =>
+            {
+                for (;;)
+                {
+                    TcpClient c;
+                    try { c = l.AcceptTcpClient(); } catch { return; }
+                    new Thread(() => { using (c) { try { Servir(c); } catch { } } }) { IsBackground = true }.Start();
+                }
+            }) { IsBackground = true }.Start();
+        }
+    }
+    public void Arreter() { foreach (var l in ecoutes) l.Stop(); }
+
+    static bool EstObjet(string t)
+    {
+        try { return new JavaScriptSerializer { MaxJsonLength = int.MaxValue }.DeserializeObject(t) is Dictionary<string, object>; }
+        catch { return false; }
+    }
+
+    void Servir(TcpClient c)
+    {
+        c.ReceiveTimeout = 15000; c.SendTimeout = 4000; c.NoDelay = true;
+        var f = c.GetStream(); var q = Lire(f);
+        if (q == null) return;
+        string hote = Tete(q, "host"), chemin = q.Url.Split('?')[0];
+        // Spotify n’accepte que 127.0.0.1 en retour de connexion, Twitch que localhost : on ramène tout sur localhost
+        if (hote == "127.0.0.1:" + port && q.Methode == "GET") { Repondre(f, "302 Found", "", "Location: " + home + "/" + q.Url.TrimStart('/') + "\r\n"); return; }
+        if (hote != "localhost:" + port) { Repondre(f, "403 Forbidden"); return; } // un site ne peut pas se faire passer pour ce PC
+        bool ici = Tete(q, "origin") == home;
+        if (Tete(q, "upgrade").ToLowerInvariant() == "websocket") { if (ici && Tete(q, "sec-websocket-key") != "") Direct(c, f, q); return; }
+        if (q.Methode == "GET" && chemin == "/")
+        {
+            string data = "{\"cfg\":" + cfg + ",\"app\":\"" + version + "\"}";
+            int i = page.IndexOf("<script>", StringComparison.Ordinal);
+            string html = page.Substring(0, i) + "<script type=\"application/json\" id=\"local\">" + data.Replace("<", "\\u003c") + "</script>\n" + page.Substring(i);
+            Repondre(f, "200 OK", html, "Content-Type: text/html; charset=utf-8\r\nX-Frame-Options: DENY\r\n"); return;
+        }
+        if (q.Methode != "POST" || (chemin != "/reglages" && chemin != "/action" && chemin != "/desinstaller")) { Repondre(f, "404 Not Found"); return; }
+        if (!ici) { Repondre(f, "403 Forbidden"); return; }
+        string corps = Encoding.UTF8.GetString(q.Corps);
+        if (!EstObjet(corps)) { Repondre(f, "400 Bad Request"); return; }
+        if (chemin == "/action") Envoyer("{\"action\":" + corps + "}");
+        else if (chemin == "/desinstaller") { if (Desinstaller != null) Desinstaller(); }
+        else
+        {
+            lock (verrouFichier)
+            {
+                File.WriteAllText(fichier + ".tmp", corps, new UTF8Encoding(false)); // jamais de fichier à moitié écrit
+                if (File.Exists(fichier)) File.Replace(fichier + ".tmp", fichier, null); else File.Move(fichier + ".tmp", fichier);
+                cfg = corps;
+            }
+            Envoyer("{\"cfg\":" + corps + "}");
+        }
+        Repondre(f, "204 No Content");
+    }
+
+    static string Tete(Demande q, string nom) { string v; return q.Tetes.TryGetValue(nom, out v) ? v : ""; }
+
+    static Demande Lire(Stream f)
+    {
+        var tete = new MemoryStream(); int b, fin = 0;
+        while (fin < 4)
+        {
+            if ((b = f.ReadByte()) < 0 || tete.Length > 65536) return null;
+            tete.WriteByte((byte)b);
+            fin = b == (fin % 2 == 0 ? '\r' : '\n') ? fin + 1 : b == '\r' ? 1 : 0;
+        }
+        var lignes = Encoding.ASCII.GetString(tete.ToArray()).Split(new[] { "\r\n" }, StringSplitOptions.RemoveEmptyEntries);
+        var p = lignes[0].Split(' ');
+        if (p.Length != 3) return null;
+        var q = new Demande { Methode = p[0], Url = p[1], Tetes = new Dictionary<string, string>() };
+        foreach (var l in lignes.Skip(1)) { int i = l.IndexOf(':'); if (i > 0) q.Tetes[l.Substring(0, i).ToLowerInvariant()] = l.Substring(i + 1).Trim(); }
+        int n; int.TryParse(Tete(q, "content-length"), out n);
+        if (n < 0 || n > 2000000) return null;
+        q.Corps = new byte[n];
+        return Remplir(f, q.Corps) ? q : null;
+    }
+    static bool Remplir(Stream f, byte[] t) { for (int i = 0, k; i < t.Length; i += k) if ((k = f.Read(t, i, t.Length - i)) <= 0) return false; return true; }
+
+    static void Repondre(Stream f, string code, string corps = "", string tetes = "")
+    {
+        var b = Encoding.UTF8.GetBytes(corps);
+        var h = Encoding.ASCII.GetBytes("HTTP/1.1 " + code + "\r\n" + tetes + "Cache-Control: no-store\r\nConnection: close\r\n" + (code.StartsWith("204") ? "" : "Content-Length: " + b.Length + "\r\n") + "\r\n");
+        f.Write(h, 0, h.Length); f.Write(b, 0, b.Length);
+    }
+
+    /* ---------- Direct vers OBS : WebSocket, on ne fait qu’envoyer ---------- */
+    void Direct(TcpClient c, NetworkStream f, Demande q)
+    {
+        string cle; using (var sha = SHA1.Create()) cle = Convert.ToBase64String(sha.ComputeHash(Encoding.ASCII.GetBytes(Tete(q, "sec-websocket-key") + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11")));
+        var h = Encoding.ASCII.GetBytes("HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: " + cle + "\r\n\r\n");
+        f.Write(h, 0, h.Length); c.ReceiveTimeout = 0;
+        var moi = new Client { Flux = f, Source = q.Url == "/direct?overlay" };
+        lock (verrou) { if (cfg != "null") Ecrire(f, Trame("{\"cfg\":" + cfg + "}")); clients.Add(moi); } // rattrape ce qui a changé pendant une coupure
+        Compter();
+        try { var t = new byte[512]; int n; while ((n = f.Read(t, 0, t.Length)) > 0 && (t[0] & 15) != 8) { } }
+        catch (IOException) { }
+        finally { lock (verrou) clients.Remove(moi); Compter(); }
+    }
+    void Compter() { Envoyer("{\"sources\":" + Sources + "}"); }
+    void Envoyer(string json)
+    {
+        var t = Trame(json);
+        lock (verrou) foreach (var c in clients.ToArray()) try { Ecrire(c.Flux, t); } catch { clients.Remove(c); c.Flux.Close(); }
+    }
+    static void Ecrire(Stream f, byte[] t) { f.Write(t, 0, t.Length); }
+    static byte[] Trame(string s)
+    {
+        var b = Encoding.UTF8.GetBytes(s); var m = new MemoryStream(); m.WriteByte(129);
+        int octets = b.Length < 126 ? 0 : b.Length < 65536 ? 2 : 8;
+        m.WriteByte((byte)(octets == 0 ? b.Length : octets == 2 ? 126 : 127));
+        for (int i = octets - 1; i >= 0; i--) m.WriteByte((byte)((long)b.Length >> (8 * i)));
+        m.Write(b, 0, b.Length); return m.ToArray();
+    }
+}

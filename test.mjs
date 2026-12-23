@@ -130,6 +130,49 @@ const cfgOf = p => p.js(`JSON.parse(localStorage.getItem('ovl.cfg.v1'))`);
 const say = (user, text, tags = '') => `@badges=${tags.includes('mod') ? 'moderator/1' : ''};display-name=${user};id=${user}1;color=#ff0000 :${user.toLowerCase()}!u@u PRIVMSG #ma_chaine :${text}`;
 const irc = (p, l) => p.js(`irc(${JSON.stringify(l)})`);
 
+async function local(kind) {
+  const port = 18000 + Math.floor(Math.random() * 9000), home = `http://localhost:${port}`, file = join(dir, kind + '-reglages.json');
+  const run = async () => {
+    const here = x => fileURLToPath(new URL(x, import.meta.url)), ps = `Add-Type -ReferencedAssemblies System.Web.Extensions -TypeDefinition ([IO.File]::ReadAllText('${here('./app/Serveur.cs')}')); $s = New-Object Serveur ${port}, '${file}', ([IO.File]::ReadAllText('${here('./index.html')}')), 'test'; $s.Demarrer(); 'pret'; [Threading.Thread]::Sleep(-1)`;
+    const s = spawn(...(kind === 'cs' ? ['powershell', ['-NoProfile', '-Command', ps]] : [process.execPath, [here('./serveur.mjs')]]), { env: { ...process.env, OVERLAY_PORT: port, OVERLAY_FICHIER: file, OVERLAY_SANS_PAGE: '1' }, stdio: ['ignore', 'pipe', 'inherit'] });
+    await new Promise((ok, ko) => { s.stdout.once('data', ok); s.once('exit', () => ko(new Error('serveur arrêté'))); }); return s;
+  };
+  let srv = await run();
+  try {
+    const open = await context(), e = await open(home + '/');
+    await e.type('#channel', 'ma_chaine'); await waitFor(() => existsSync(file), 'réglages enregistrés');
+    const link = await e.js(`document.querySelector('#obsLink').value`); assert.equal(link, home + '/?overlay=1');
+    const o = await open(link); await e.until(`document.querySelector('#obsPill').textContent.includes('à jour en direct')`);
+    await o.js('window.meme = 1');
+    await e.click('[data-theme=neon].th'); await o.until(`document.querySelector('#stage').dataset.theme === 'neon'`);
+    await e.click('[data-test=raid]'); await o.until(`document.querySelector('#island').classList.contains('on')`);
+    assert.equal(await o.js('window.meme'), 1, 'pas de rechargement pour un simple réglage');
+    // Les écrans d’attente passent par la même source ; l’aperçu seul ne change rien dans OBS
+    const shown = `getComputedStyle(document.querySelector('#screen')).display === 'block'`;
+    await e.click('[data-view=fin]'); await sleep(600); assert.equal(await o.js(shown), false);
+    await e.click('[data-air=pause]'); await o.until(shown); assert.match(await o.text('#screen time'), /^0[45]:\d\d$/);
+    await e.click('[data-air=""]'); await o.until('!(' + shown + ')');
+    await o.c('Emulation.setDeviceMetricsOverride', { width: 2560, height: 1440, deviceScaleFactor: 1, mobile: false });
+    await o.until(`Math.round(document.querySelector('#stage').getBoundingClientRect().width) === 2560`, 'remplit un écran 1440p');
+    await e.type('[data-b=clientId]', '</script><b>$&'); await o.until('!window.meme', 'rechargé quand un compte change');
+    // Le serveur redémarre : réglages gardés, sources reconnectées toutes seules
+    await sleep(500); srv.kill(); await new Promise(r => srv.once('exit', r)); srv = await run();
+    await e.until(`document.querySelector('#obsPill').textContent.includes('à jour en direct')`);
+    const c = JSON.parse(readFileSync(file, 'utf8')); assert.deepEqual([c.channel, c.style.theme, c.clientId], ['ma_chaine', 'neon', '</script><b>$&']);
+    const e2 = await open(home + '/'); assert.equal(await e2.js(`document.querySelector('[data-b=clientId]').value`), '</script><b>$&');
+    // Réglage changé juste avant de fermer la page
+    await e2.type('[data-b=hold]', '11'); await e2.c('Page.navigate', { url: HOME });
+    await waitFor(() => JSON.parse(readFileSync(file, 'utf8')).hold === 11, 'dernier réglage gardé');
+    // Sécurité : rien pour les autres sites ni les autres noms d’hôte ; retour de Spotify ramené sur localhost
+    const ask = (path, headers, method = 'GET') => new Promise(ok => http.request({ host: '127.0.0.1', port, path, method, headers }, r => { r.resume(); ok([r.statusCode, r.headers.location]); }).end('{}'));
+    assert.equal((await ask('/', { host: 'pirate.fr' }))[0], 403);
+    assert.equal((await ask('/reglages', { host: 'localhost:' + port, origin: 'https://pirate.fr' }, 'POST'))[0], 403);
+    assert.equal((await ask('/reglages.json', { host: 'localhost:' + port }))[0], 404);
+    assert.deepEqual(await ask('//pirate.fr/?code=1', { host: '127.0.0.1:' + port }), [302, home + '/pirate.fr/?code=1']);
+    await assert.rejects(new Promise((ok, ko) => { const w = new WebSocket(`ws://localhost:${port}/direct`); w.onopen = ok; w.onerror = () => ko(new Error('refusé')); }), /refusé/);
+  } finally { srv.kill(); }
+}
+
 /* ---------- Scénarios ---------- */
 const T = {
   // Lien créé avec la toute première version : il doit continuer à marcher
@@ -242,47 +285,8 @@ const T = {
     const c = await cfgOf(p); assert.deepEqual([c.channel, c.token, c.hold], ['ma_chaine', 'JETON', 12]); assert.equal(dec(obs.inputs.Mienne).hold, 12);
     obs.stop();
   },
-  async 'version locale : un lien fixe, réglé en direct'() {
-    const port = 18000 + Math.floor(Math.random() * 9000), home = `http://localhost:${port}`, file = join(dir, 'reglages.json');
-    const run = async () => {
-      const s = spawn(process.execPath, [fileURLToPath(new URL('./serveur.mjs', import.meta.url))], { env: { ...process.env, OVERLAY_PORT: port, OVERLAY_FICHIER: file, OVERLAY_SANS_PAGE: '1' }, stdio: ['ignore', 'pipe', 'inherit'] });
-      await new Promise((ok, ko) => { s.stdout.once('data', ok); s.once('exit', () => ko(new Error('serveur arrêté'))); }); return s;
-    };
-    let srv = await run();
-    try {
-      const open = await context(), e = await open(home + '/');
-      await e.type('#channel', 'ma_chaine'); await waitFor(() => existsSync(file), 'réglages enregistrés');
-      const link = await e.js(`document.querySelector('#obsLink').value`); assert.equal(link, home + '/?overlay=1');
-      const o = await open(link); await e.until(`document.querySelector('#obsPill').textContent.includes('à jour en direct')`);
-      await o.js('window.meme = 1');
-      await e.click('[data-theme=neon].th'); await o.until(`document.querySelector('#stage').dataset.theme === 'neon'`);
-      await e.click('[data-test=raid]'); await o.until(`document.querySelector('#island').classList.contains('on')`);
-      assert.equal(await o.js('window.meme'), 1, 'pas de rechargement pour un simple réglage');
-      // Les écrans d’attente passent par la même source ; l’aperçu seul ne change rien dans OBS
-      const shown = `getComputedStyle(document.querySelector('#screen')).display === 'block'`;
-      await e.click('[data-view=fin]'); await sleep(600); assert.equal(await o.js(shown), false);
-      await e.click('[data-air=pause]'); await o.until(shown); assert.match(await o.text('#screen time'), /^0[45]:\d\d$/);
-      await e.click('[data-air=""]'); await o.until('!(' + shown + ')');
-      await o.c('Emulation.setDeviceMetricsOverride', { width: 2560, height: 1440, deviceScaleFactor: 1, mobile: false });
-      await o.until(`Math.round(document.querySelector('#stage').getBoundingClientRect().width) === 2560`, 'remplit un écran 1440p');
-      await e.type('[data-b=clientId]', '</script><b>$&'); await o.until('!window.meme', 'rechargé quand un compte change');
-      // Le serveur redémarre : réglages gardés, sources reconnectées toutes seules
-      await sleep(500); srv.kill(); await new Promise(r => srv.once('exit', r)); srv = await run();
-      await e.until(`document.querySelector('#obsPill').textContent.includes('à jour en direct')`);
-      const c = JSON.parse(readFileSync(file, 'utf8')); assert.deepEqual([c.channel, c.style.theme, c.clientId], ['ma_chaine', 'neon', '</script><b>$&']);
-      const e2 = await open(home + '/'); assert.equal(await e2.js(`document.querySelector('[data-b=clientId]').value`), '</script><b>$&');
-      // Réglage changé juste avant de fermer la page
-      await e2.type('[data-b=hold]', '11'); await e2.c('Page.navigate', { url: HOME });
-      await waitFor(() => JSON.parse(readFileSync(file, 'utf8')).hold === 11, 'dernier réglage gardé');
-      // Sécurité : rien pour les autres sites ni les autres noms d’hôte ; retour de Spotify ramené sur localhost
-      const ask = (path, headers, method = 'GET') => new Promise(ok => http.request({ host: '127.0.0.1', port, path, method, headers }, r => { r.resume(); ok([r.statusCode, r.headers.location]); }).end('{}'));
-      assert.equal((await ask('/', { host: 'pirate.fr' }))[0], 403);
-      assert.equal((await ask('/reglages', { host: 'localhost:' + port, origin: 'https://pirate.fr' }, 'POST'))[0], 403);
-      assert.equal((await ask('/reglages.json', { host: 'localhost:' + port }))[0], 404);
-      assert.deepEqual(await ask('//pirate.fr/?code=1', { host: '127.0.0.1:' + port }), [302, home + '/pirate.fr/?code=1']);
-      await assert.rejects(new Promise((ok, ko) => { const w = new WebSocket(`ws://localhost:${port}/direct`); w.onopen = ok; w.onerror = () => ko(new Error('refusé')); }), /refusé/);
-    } finally { srv.kill(); }
-  },
+  'version locale : un lien fixe, réglé en direct': () => local('node'),
+  ...(process.platform === 'win32' && { 'application Windows : même serveur, en C#': () => local('cs') }),
   async 'un seul son avec deux sources ouvertes'() {
     const open = await context(), c = enc({ channel: 'ma_chaine' }), pages = [await open(HOME + '?overlay=1#' + c), await open(HOME + '?overlay=1&vertical=1#' + c)];
     for (const p of pages) await p.js(`window.sons = 0; window.AudioContext = function () { window.sons++; throw 0; }`);

@@ -2,20 +2,23 @@
 
 Une page web pour créer son overlay de stream et l'envoyer dans OBS : alertes, chat, musique, objectif, sondages, zones floutées et écrans d'attente. Rien à installer, tout tient dans `index.html`.
 
-## Version locale (conseillée)
+## Application Windows (conseillée)
 
-Tout reste sur ton PC : pas d’hébergeur, et rien n’est accessible depuis un autre appareil.
+Un seul fichier, **Overlay Twitch.exe**, sans installation. Tout reste sur ton PC et rien n’est accessible depuis un autre appareil.
 
-1. Double-clique sur **Overlay Twitch.bat** (Windows) ou **Overlay Twitch.command** (Mac, Linux). La page de réglages s’ouvre. Laisse la fenêtre noire ouverte pendant le live.
-2. Dans OBS, ajoute **une seule** source « Navigateur », de la taille de ton écran (1920 × 1080 par exemple), avec ce lien :
-   `http://localhost:17171/?overlay=1`
-3. Règle et place tout dans la page : OBS suit en direct, le lien ne change jamais.
+1. Lance **Overlay Twitch.exe** et laisse-le ouvert (ou réduit) pendant le live.
+2. Dans OBS, ajoute **une seule** source « Navigateur », de la taille de ton écran, avec ce lien : `http://localhost:17171/?overlay=1`
+3. Règle et place tout dans l’application : OBS suit en direct, le lien ne change jamais.
 
-- Lance le logiciel **avant** OBS. Sinon, clique sur « Actualiser » dans la source.
-- Si Node.js manque, le lanceur le télécharge au premier démarrage (environ 90 Mo), dans le dossier `moteur`.
-- Tes réglages et tes comptes sont dans `reglages.json` : ne partage pas ce fichier.
-- Pour reprendre ceux du site : onglet Style, **Exporter** sur le site, puis **Importer** ici.
-- Mac et Linux : si le double-clic ne marche pas, ouvre un terminal dans le dossier et tape `sh "Overlay Twitch.command"`.
+- Lance l’application **avant** OBS. Sinon, clique sur « Actualiser » dans la source.
+- Tes réglages et tes comptes sont dans `%LOCALAPPDATA%\Overlay Twitch` : ne partage pas ce dossier.
+- Désinstaller : onglet **Application**. Le programme et tous tes réglages sont supprimés.
+- L’exe n’est pas signé. Windows peut afficher « Windows a protégé votre ordinateur » : Informations complémentaires, puis Exécuter quand même. Si Smart App Control est activé, il le bloque complètement.
+- Fabriquer l’exe : `powershell -ExecutionPolicy Bypass -File app\construire.ps1` (aucun outil à installer).
+
+## Mac, Linux, ou Windows qui bloque l’exe
+
+Lance **Overlay Twitch.command** (Mac, Linux) ou **Overlay Twitch.bat** (Windows) : mêmes fonctions, dans le navigateur. Si Node.js manque, il est téléchargé dans le dossier `moteur` (environ 90 Mo). Les réglages sont dans `reglages.json`.
 
 ## Version site
 
