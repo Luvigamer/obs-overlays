@@ -6,275 +6,430 @@
 <title>Overlay Twitch</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{
-  --bg:#121317; --panel:#1a1c22; --field:#0f1014; --line:#2a2d36;
-  --tx:#f2f3f5; --mut:#9aa0ad; --acc:#9147ff; --ok:#34c759; --ko:#ff453a; --wait:#ffb340;
-  font-family:Inter,-apple-system,"SF Pro Display","Segoe UI",system-ui,sans-serif;
+  --nuit:#17141f; --regie:#211d2b; --puits:#120f18; --trait:#3a3348; --touche:#2d2739;
+  --tx:#f3f0f8; --mut:#b0a8c0; --acc:#9147ff; --ok:#3ddc97; --ko:#ff5964; --wait:#ffc53d;
+  font-family:"Bricolage Grotesque","Segoe UI",system-ui,sans-serif;
 }
 *{box-sizing:border-box}
+[hidden]{display:none!important}
+html,.panel,.rail,.deck,textarea{scrollbar-width:thin;scrollbar-color:#574d69 transparent}
 html,body{margin:0;height:100%}
-body{background:var(--bg);color:var(--tx);font-size:14px;line-height:1.45}
-button,input,select{font:inherit;color:inherit}
-:focus-visible{outline:2px solid #b794ff;outline-offset:2px}
+body{background:var(--nuit);color:var(--tx);font-size:15px;line-height:1.45}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid #c9a6ff;outline-offset:2px}
 
-/* ---------- Layout éditeur ---------- */
-.app{display:grid;grid-template-columns:380px 1fr;height:100vh}
-.side{overflow-y:auto;background:var(--panel);border-right:1px solid var(--line);padding:0 0 40px}
-.side header{padding:22px 22px 6px}
-.side h1{margin:0;font-size:20px;font-weight:700;letter-spacing:-.01em}
-.side header p{margin:2px 0 0;color:var(--mut)}
-.side section{padding:20px 22px;border-bottom:1px solid var(--line)}
-.side h2{margin:0 0 12px;font-size:15px;font-weight:600}
-label{display:block;color:var(--mut);font-size:13px;margin-bottom:12px}
-label input[type=text],label input[type=password],label select{display:block;width:100%;margin-top:6px;padding:10px 12px;background:var(--field);border:1px solid var(--line);border-radius:10px;color:var(--tx)}
-.hint{color:var(--mut);font-size:12.5px;margin:8px 0 14px}
-.row{display:flex;align-items:center;gap:10px;margin:8px 0}
-.row.wrap{flex-wrap:wrap}
-.dot{width:9px;height:9px;border-radius:50%;background:#555b68;flex:none}
-.dot.on{background:var(--ok);box-shadow:0 0 0 4px rgba(52,199,89,.18)}
-.dot.wait{background:var(--wait)}
-.dot.off{background:var(--ko)}
-button{cursor:pointer;border:1px solid var(--line);background:#23262e;border-radius:10px;padding:9px 14px;font-weight:500;transition:background .15s,transform .1s}
-button:hover{background:#2b2f39}
-button:active{transform:scale(.97)}
-button.primary{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
-button.primary:hover{background:#a066ff}
-button.quiet{background:transparent}
-.tests{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
-.tests button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 4px;font-size:12.5px}
-.tests i{font-style:normal;font-size:22px;line-height:1.2}
-#all{width:100%}
-.checks{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;margin-bottom:14px}
-.checks label,.chk{display:flex;align-items:center;gap:8px;margin:0;color:var(--tx);font-size:13.5px}
-input[type=checkbox]{accent-color:var(--acc);width:16px;height:16px}
-.rng{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;margin-bottom:12px;color:var(--mut);font-size:13px}
-.rng input{grid-column:1/3;width:100%;accent-color:var(--acc)}
+/* ---------- Régie (éditeur) ---------- */
+.app{display:grid;grid-template-columns:132px 348px minmax(0,1fr);height:100vh}
+.rail{background:var(--puits);padding:20px 10px;display:flex;flex-direction:column;gap:2px;overflow-y:auto}
+.rail h1{margin:0 10px 18px;font-size:21px;line-height:1.05;font-weight:700;letter-spacing:-.02em}
+.rail button{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;background:none;border:0;border-radius:8px;padding:9px 10px;color:var(--mut)}
+.rail button:hover{color:var(--tx);background:var(--regie)}
+.rail button[aria-current=true]{background:var(--regie);color:var(--tx);font-weight:600}
+.panel{overflow-y:auto;background:var(--regie);padding:22px 22px 48px}
+.panel h2{margin:0 0 6px;font-size:22px;font-weight:650;letter-spacing:-.015em}
+.panel h3{margin:28px 0 10px;font-size:16px;font-weight:600}
+.panel p{margin:0 0 14px;color:var(--mut)}
+.panel label{display:block;color:var(--mut);font-size:14px;margin-bottom:12px}
+.panel :is(input[type=text],input[type=password],input[type=number],input[type=url],select,textarea){display:block;width:100%;margin-top:5px;padding:9px 11px;background:var(--puits);border:1px solid var(--trait);border-radius:8px;color:var(--tx)}
+.panel textarea{resize:vertical;min-height:64px}
+input::placeholder,textarea::placeholder{color:#8a8299}
+.panel :is(input,select,textarea){color-scheme:dark}
+.panel .chk{display:flex;align-items:center;gap:9px;color:var(--tx);font-size:15px;margin-bottom:10px}
+input[type=checkbox]{accent-color:var(--acc);width:17px;height:17px;flex:none;margin:0}
+input[type=color]{width:52px;height:34px;padding:2px;border:1px solid var(--trait);border-radius:8px;background:var(--puits);cursor:pointer}
+.panel .rng{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;margin-bottom:14px}
+.rng input{grid-column:1/3;width:100%;accent-color:var(--acc);margin:0}
 .rng output{color:var(--tx);font-variant-numeric:tabular-nums}
-details{margin-top:10px;color:var(--mut);font-size:13px}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+.row{display:flex;align-items:center;gap:9px;margin:8px 0;flex-wrap:wrap}
+.dot{width:9px;height:9px;border-radius:50%;background:#5d5570;flex:none}
+.dot.on{background:var(--ok)} .dot.wait{background:var(--wait)} .dot.off{background:var(--ko)}
+.btn{cursor:pointer;border:1px solid var(--trait);background:var(--touche);border-radius:8px;padding:8px 13px;font-weight:500;color:var(--tx)}
+.btn:hover{background:#393248}
+.btn:active{transform:translateY(1px)}
+.btn:disabled{opacity:.4;cursor:default}
+.btn.primary{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+.btn.primary:hover{background:#7d33ea}
+.btn.quiet{background:none}
+.btn.mini{padding:4px 9px;font-size:13.5px}
+details{margin:12px 0;color:var(--mut);font-size:14px}
 summary{cursor:pointer;color:var(--tx)}
 details ol{padding-left:18px;margin:8px 0}
-code{background:var(--field);padding:2px 6px;border-radius:6px;font-size:12px;word-break:break-all}
-.linkrow{display:flex;gap:8px}
-.linkrow input{flex:1;min-width:0;padding:10px 12px;background:var(--field);border:1px solid var(--line);border-radius:10px;color:var(--tx)}
-#toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);opacity:0;background:#fff;color:#111;padding:10px 16px;border-radius:12px;font-weight:500;pointer-events:none;transition:.25s;z-index:99}
+details li{margin-bottom:6px}
+code{background:var(--puits);padding:2px 6px;border-radius:5px;font-size:13px;word-break:break-all}
+.linkrow{display:flex;gap:8px;margin-bottom:10px}
+.linkrow input{flex:1;min-width:0;margin:0!important}
+.list{list-style:none;margin:0 0 14px;padding:0;border-top:1px solid var(--trait)}
+.list li{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--trait);padding:7px 0;min-height:46px}
+.list .chk{margin:0;flex:1;min-width:0}
+.list .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left;background:none;border:0;padding:5px 0;cursor:pointer}
+.list li.sel .nm{color:#c9a6ff;font-weight:600}
+.list small{color:var(--mut)}
+.acc{border-bottom:1px solid var(--trait);margin:0;padding:10px 0}
+.acc summary{display:flex;align-items:center;gap:9px;font-size:15px}
+.acc[open] summary{margin-bottom:10px;font-weight:600}
+.acc summary::after{content:"";width:7px;height:7px;border:solid var(--mut);border-width:0 2px 2px 0;transform:rotate(45deg);margin:0 4px 4px auto;flex:none}
+.acc[open] summary::after{transform:rotate(225deg);margin-bottom:-4px}
+.acc .off{color:var(--mut);font-weight:400;font-size:13.5px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
+.themes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:18px}
+.th{cursor:pointer;padding:16px 8px 9px;border:2px solid transparent;border-radius:10px;background:linear-gradient(160deg,#6a7490,#454d66);color:#fff;font-weight:500}
+.th[aria-pressed=true]{border-color:#c9a6ff}
+.th span{display:block;margin-bottom:11px;padding:8px 6px;font-family:var(--w-font);background:var(--w-bg);color:var(--w-fg);border-radius:calc(var(--w-r)*.45);box-shadow:var(--w-line);font-size:14px;font-weight:600}
+#toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);opacity:0;background:#fff;color:#17141f;padding:10px 16px;border-radius:8px;font-weight:500;pointer-events:none;transition:.2s;z-index:99;max-width:90vw}
 #toast.show{opacity:1;transform:translate(-50%,0)}
 
-#main{display:grid;place-items:center;padding:24px;min-width:0;min-height:0;overflow:hidden}
-#stageWrap{position:relative;border-radius:10px;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.5)}
-#stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;overflow:hidden;
-  background:
-    linear-gradient(rgba(255,255,255,.07) 2px,transparent 2px) 0 0/640px 360px,
-    linear-gradient(90deg,rgba(255,255,255,.07) 2px,transparent 2px) 0 0/640px 360px,
-    linear-gradient(160deg,#5a637b,#3a4155)}
+.regie{display:grid;grid-template-rows:auto minmax(0,1fr) auto;min-width:0;min-height:0}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:14px 24px 0}
+.seg{display:flex;background:var(--puits);border-radius:9px;padding:3px}
+.seg button{cursor:pointer;border:0;background:none;border-radius:7px;padding:6px 12px;color:var(--mut)}
+.seg button:hover{color:var(--tx)}
+.seg button[aria-pressed=true]{background:var(--touche);color:var(--tx);font-weight:600}
+.top .end{margin-left:auto}
+#obsPill{display:flex;align-items:center;gap:8px}
+#main{display:grid;place-items:center;padding:18px 24px;min-width:0;min-height:0;overflow:hidden}
+#stageWrap{position:relative;border-radius:6px;overflow:hidden;box-shadow:0 0 0 1px var(--trait)}
+#stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;overflow:hidden;font-family:var(--w-font);background:#4b546d center/cover no-repeat}
 
-body.vert #stage{background:
-    linear-gradient(rgba(255,255,255,.07) 2px,transparent 2px) 0 0/360px 640px,
-    linear-gradient(90deg,rgba(255,255,255,.07) 2px,transparent 2px) 0 0/360px 640px,
-    linear-gradient(160deg,#5a637b,#3a4155)}
-.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
-.seg button.on{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+/* Les touches de test, comme un Stream Deck */
+.deck{display:grid;grid-template-columns:repeat(auto-fit,minmax(82px,1fr));gap:9px;padding:0 24px 20px}
+.pad{--c:#b0a8c0;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;height:76px;border:0;border-radius:12px;background:var(--touche);box-shadow:inset 0 -4px 0 var(--c);color:var(--tx);font-size:13.5px;font-weight:500;padding:0 4px 4px}
+.pad i{font-style:normal;font-size:23px;line-height:1.1}
+.pad:hover{background:#393248}
+.pad:active{transform:translateY(2px);box-shadow:inset 0 -2px 0 var(--c)}
+.pad.on{background:var(--c);color:#17141f}
+
+@media (max-width:1100px){
+  .app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto;height:auto}
+  .regie{order:-1;height:min(74vh,640px)}
+  .rail{flex-direction:row;overflow-x:auto;padding:10px;position:sticky;top:0;z-index:20}
+  .rail h1{display:none}
+  .rail button{flex:none}
+  .deck{display:flex;overflow-x:auto;padding-bottom:14px}
+  .pad{flex:0 0 84px}
+  .top{padding:12px 14px 0} .deck{padding-left:14px;padding-right:14px} #main{padding:12px 14px}
+}
 
 /* ---------- Mode overlay (OBS) ---------- */
 body.overlay{background:transparent;overflow:hidden}
-body.overlay .side{display:none}
-body.overlay .app{display:block;height:100vh}
+body.overlay :is(.rail,.panel,.top,.deck){display:none}
+body.overlay :is(.app,.regie){display:block;height:100vh}
 body.overlay #main{position:fixed;inset:0;padding:0;display:block}
 body.overlay #stageWrap{position:absolute;left:0;top:0;box-shadow:none;border-radius:0;overflow:visible}
-body.overlay #stage,body.overlay.vert #stage{background:none;overflow:visible}
+body.overlay #stage{background:none;overflow:visible}
+body.overlay.screen #stage{overflow:hidden}
 body.overlay:not(.test) .ghost,body.overlay:not(.test) .tag{display:none!important}
-body.overlay .rz,body.overlay #guide{display:none!important}
+body.overlay .rz,body.overlay .guide{display:none!important}
 
-/* ---------- Widgets ---------- */
-.widget{position:absolute;z-index:2}
+/* ---------- Styles (thèmes) ---------- */
+[data-theme]{
+  --w-bg:#000; --w-fg:#fff; --w-mut:rgba(255,255,255,.66); --w-track:rgba(255,255,255,.18); --w-fill:#fff;
+  --w-line:0 0 0 1px rgba(255,255,255,.09); --w-sh:0 22px 50px rgba(0,0,0,.45);
+  --w-r:44px; --w-r2:26px; --m-bg:rgba(24,24,28,.86); --m-r:1.05em;
+  --w-font:Inter,"Segoe UI",system-ui,sans-serif;
+}
+[data-theme=voile]{--w-bg:rgba(20,17,32,.6);--w-line:inset 0 0 0 1.5px rgba(255,255,255,.28);--w-sh:0 10px 30px rgba(0,0,0,.25);--w-r:22px;--w-r2:14px;--m-bg:rgba(20,17,32,.55);--m-r:.6em;--w-fill:var(--accent);--w-font:Figtree,"Segoe UI",sans-serif}
+[data-theme=neon]{--w-bg:#0d0718;--w-line:inset 0 0 0 3px var(--accent);--w-sh:0 0 34px var(--glow);--w-r:12px;--w-r2:6px;--m-bg:rgba(13,7,24,.88);--m-r:.35em;--w-fill:var(--accent);--w-font:"Chakra Petch","Segoe UI",sans-serif}
+[data-theme=bulle]{--w-bg:#fff;--w-fg:#2b2140;--w-mut:#6d6383;--w-track:#e6e0f0;--w-fill:var(--accent);--w-line:0 0 0 6px var(--soft);--w-sh:0 14px 0 -4px var(--glow);--w-r:48px;--w-r2:36px;--m-bg:#fff;--m-r:1.3em;--w-font:Fredoka,"Segoe UI",sans-serif}
+[data-theme=pixel]{--w-bg:#1b1430;--w-line:0 0 0 5px #000,inset 0 0 0 5px var(--accent);--w-sh:12px 12px 0 rgba(0,0,0,.5);--w-r:0px;--w-r2:0px;--m-bg:#1b1430;--m-r:0;--w-fill:var(--accent);--w-font:VT323,"Courier New",monospace}
+[data-theme=affiche]{--w-bg:var(--accent);--w-fg:var(--on-accent);--w-mut:var(--on-accent);--w-track:rgba(0,0,0,.28);--w-fill:var(--on-accent);--w-line:0 0 0 0 transparent;--w-sh:none;--w-r:0px;--w-r2:0px;--m-bg:rgba(10,8,16,.92);--m-r:0;--w-font:"Bricolage Grotesque","Segoe UI",sans-serif}
+
+/* ---------- Blocs ---------- */
+.widget{position:absolute;z-index:3}
+.widget.off{display:none}
 .widget.blur{z-index:1}
-.ghost,.tag,.rz,#guide{display:none}
-body.edit .widget{outline:2px dashed rgba(255,255,255,.4);outline-offset:4px;cursor:grab;touch-action:none;user-select:none}
-body.edit .widget.sel{outline-color:var(--acc)}
+.ghost,.tag,.rz,.guide{display:none}
+body.edit .widget{outline:2px dashed rgba(255,255,255,.45);outline-offset:4px;cursor:grab;touch-action:none;user-select:none}
+body.edit .widget.sel{outline:4px solid #c9a6ff}
 body.edit .widget:active{cursor:grabbing}
-body.edit .tag,body.test .tag{display:block;position:absolute;left:0;top:-48px;padding:2px 12px;border-radius:8px;background:rgba(0,0,0,.6);font-size:24px;font-weight:600;white-space:nowrap}
-body.edit .rz{display:block;position:absolute;right:-18px;bottom:-18px;width:34px;height:34px;border-radius:50%;background:var(--acc);border:3px solid #fff;cursor:nwse-resize}
-body.edit .ghost,body.test .ghost{display:block;position:absolute;inset:0;border:2px dashed rgba(255,255,255,.28);border-radius:48px;background:rgba(0,0,0,.16)}
-#guide{position:absolute;left:959px;top:0;width:2px;height:1080px;background:#ff9f0a;z-index:5;pointer-events:none}
+body.edit .tag,body.test .tag{display:block;position:absolute;left:0;top:-48px;padding:2px 12px;border-radius:8px;background:rgba(0,0,0,.72);color:#fff;font:600 24px/1.45 "Bricolage Grotesque",sans-serif;white-space:nowrap}
+body.edit .low>.tag,body.test .low>.tag{top:auto;bottom:-48px}
+body.edit .rz{display:block;position:absolute;right:-18px;bottom:-18px;width:34px;height:34px;border-radius:50%;background:var(--acc);border:3px solid #fff;cursor:nwse-resize;z-index:2}
+body.edit .ghost,body.test .ghost{display:block;position:absolute;inset:0;border-radius:var(--w-r);background:rgba(0,0,0,.2)}
+.guide{position:absolute;background:#ffc53d;z-index:9;pointer-events:none}
+#gx{top:0;width:3px;height:100%} #gy{left:0;height:3px;width:100%}
+.card{background:var(--w-bg);color:var(--w-fg);border-radius:var(--w-r);box-shadow:var(--w-line),var(--w-sh)}
+.cut{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
-/* ---------- Alertes : style Dynamic Island ---------- */
-#alert{width:520px;height:96px;transform-origin:top center}
+#alert,#music,#goal,#poll{width:520px;transform-origin:top center}
+#alert{height:96px}
 #island{
-  position:absolute;left:50%;top:0;width:140px;height:40px;border-radius:20px;background:#000;overflow:hidden;
-  opacity:0;transform:translate(-50%,-34px) scale(.45);
-  box-shadow:0 0 0 1px rgba(255,255,255,.09),0 22px 50px rgba(0,0,0,.5);
-  transition:
-    transform .55s cubic-bezier(.3,1.35,.5,1),
-    opacity .22s ease,
-    width .6s cubic-bezier(.3,1.25,.4,1),
-    height .6s cubic-bezier(.3,1.25,.4,1),
-    border-radius .6s ease;
+  position:absolute;left:50%;top:0;width:140px;height:40px;border-radius:min(20px,var(--w-r));background:var(--w-bg);color:var(--w-fg);overflow:hidden;
+  opacity:0;transform:translate(-50%,-34px) scale(.45);box-shadow:var(--w-line),var(--w-sh);
+  transition:transform .55s cubic-bezier(.3,1.35,.5,1),opacity .22s ease,width .6s cubic-bezier(.3,1.25,.4,1),height .6s cubic-bezier(.3,1.25,.4,1),border-radius .6s ease;
 }
 #island.on{opacity:1;transform:translate(-50%,0) scale(1)}
-#island.open{width:520px;height:96px;border-radius:44px}
-#island .in{
-  position:absolute;left:50%;top:0;width:520px;height:96px;transform:translateX(-50%);
-  display:flex;align-items:center;gap:16px;padding:0 28px 0 16px;
-  opacity:0;transition:opacity .15s ease;
-}
+#island.open{width:520px;height:96px;border-radius:var(--w-r)}
+#island .in{position:absolute;left:50%;top:0;width:520px;height:96px;transform:translateX(-50%);display:flex;align-items:center;gap:16px;padding:0 28px 0 18px;opacity:0;transition:opacity .15s ease}
 #island.open .in{opacity:1;transition:opacity .3s ease .2s}
 #island .ico{width:56px;height:56px;display:grid;place-items:center;font-size:42px;line-height:1;flex:none}
 #island .txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
-#island .t{font-size:26px;font-weight:650;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.01em}
-#island .s{font-size:20px;color:rgba(255,255,255,.62);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#island .m{align-self:flex-start;margin-top:17px;font-size:16px;font-weight:600;color:rgba(255,255,255,.5);white-space:nowrap;flex:none}
+#island .t{font-size:26px;line-height:1.3;font-weight:650;letter-spacing:-.01em}
+#island .s{font-size:20px;line-height:1.35;color:var(--w-mut)}
+#island .m{align-self:flex-start;margin-top:17px;font-size:16px;font-weight:600;color:var(--w-mut);white-space:nowrap;flex:none}
 
-/* ---------- Chat ---------- */
 #chat{--cs:1}
-#chat .msgs{
-  position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;gap:8px;overflow:hidden;
-  -webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 24%);mask-image:linear-gradient(to bottom,transparent 0,#000 24%);
-}
+#chat .msgs{position:absolute;inset:0;padding:6px;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;gap:8px;overflow:hidden;-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 24%);mask-image:linear-gradient(to bottom,transparent 0,#000 24%)}
 body.edit #chat{background:rgba(0,0,0,.14)}
-.msg{
-  max-width:100%;padding:.5em .85em;border-radius:1.05em;background:rgba(24,24,28,.86);
-  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 0 0 1px rgba(255,255,255,.07);
-  font-size:calc(22px * var(--cs));line-height:1.3;font-weight:500;color:#fff;word-break:break-word;
-  animation:pop .32s cubic-bezier(.2,1.2,.4,1) both;
-}
+.msg{max-width:100%;padding:.5em .85em;border-radius:var(--m-r);background:var(--m-bg);box-shadow:0 0 0 1px rgba(255,255,255,.07);font-size:calc(22px * var(--cs));line-height:1.3;font-weight:500;color:#fff;overflow-wrap:anywhere;animation:pop .32s cubic-bezier(.2,1.2,.4,1) both}
+[data-theme=bulle] .msg{color:var(--w-fg)}
 .msg b{margin-right:.5em;font-weight:700}
-.msg.act span{font-style:italic}
+.msg.act .x{font-style:italic}
 .msg.out{opacity:0;transform:translateY(-6px);transition:.5s}
+.role{display:inline-block;margin-right:.45em;padding:.05em .45em;border-radius:min(.4em,var(--w-r));font-size:.72em;font-weight:700;color:#17141f;vertical-align:.12em}
 .emote{height:1.55em;vertical-align:middle;margin:-.25em .06em}
 @keyframes pop{from{opacity:0;transform:translateY(16px) scale(.96)}}
 
-body.test .widget{outline:2px dashed rgba(255,255,255,.4);outline-offset:4px}
-#dbg{position:fixed;left:12px;top:12px;z-index:99;max-width:600px;padding:10px 14px;border-radius:14px;background:rgba(0,0,0,.82);color:#fff;font-size:14px;line-height:1.55;pointer-events:none}
-
-/* ---------- Zones floutées ---------- */
-.widget.blur{border-radius:22px;background:linear-gradient(135deg,#2a2c35,#1a1b20);box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}
-body.edit .widget.blur{background:linear-gradient(135deg,rgba(42,44,53,.92),rgba(26,27,32,.92))}
+.widget.blur{border-radius:22px;background:linear-gradient(135deg,#2a2c35,#1a1b20)}
 .bv{position:absolute;inset:0;border-radius:inherit;overflow:hidden;display:none}
 .widget.blur.live .bv{display:block}
 .bv video{position:absolute;width:var(--sw,1920px);height:var(--sh,1080px);max-width:none;object-fit:fill;filter:blur(var(--fx,18px))}
 
-/* ---------- Musique ---------- */
-#music{width:520px;height:112px;transform-origin:top center}
-#music .card{
-  position:absolute;inset:0;display:flex;align-items:center;gap:18px;padding:12px;border-radius:40px;background:#000;
-  box-shadow:0 0 0 1px rgba(255,255,255,.09),0 22px 50px rgba(0,0,0,.45);
-  opacity:0;transform:translateY(-14px) scale(.96);
-  transition:opacity .4s ease,transform .55s cubic-bezier(.3,1.3,.5,1);
-}
+#music{height:112px}
+#music .card{position:absolute;inset:0;display:flex;align-items:center;gap:18px;padding:12px;opacity:0;transform:translateY(-14px) scale(.96);transition:opacity .4s ease,transform .55s cubic-bezier(.3,1.3,.5,1)}
 #music .card.on{opacity:1;transform:none}
-#music .cover{width:88px;height:88px;border-radius:26px;background:#2a2a30 center/cover no-repeat;display:grid;place-items:center;font-size:36px;flex:none;transition:opacity .18s}
+#music .cover{width:88px;height:88px;border-radius:var(--w-r2);background:var(--w-track) center/cover no-repeat;display:grid;place-items:center;font-size:36px;flex:none;transition:opacity .18s}
 #music .txt{flex:1;min-width:0;padding-right:20px;display:flex;flex-direction:column;gap:2px;transition:opacity .18s}
-#music .card.chg .cover,#music .card.chg .txt{opacity:0}
-#music .t{font-size:25px;font-weight:650;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.01em}
-#music .s{font-size:19px;color:rgba(255,255,255,.62);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#music .bar{margin-top:9px;height:5px;border-radius:3px;background:rgba(255,255,255,.18);overflow:hidden}
-#music .bar i{display:block;height:100%;width:0;border-radius:3px;background:#fff;transition:width .3s linear}
+#music .card.chg :is(.cover,.txt){opacity:0}
+#music .t{font-size:25px;line-height:1.3;font-weight:650;letter-spacing:-.01em}
+#music .s{font-size:19px;line-height:1.35;color:var(--w-mut)}
+.bar{height:6px;border-radius:min(3px,var(--w-r));background:var(--w-track);overflow:hidden}
+.bar i{display:block;height:100%;width:0;border-radius:inherit;background:var(--w-fill);transition:width .3s linear}
+#music .bar{margin-top:9px}
+
+#goal .card{padding:18px 30px 24px;border-radius:min(34px,var(--w-r))}
+#goal .l{display:flex;justify-content:space-between;gap:16px;margin-bottom:10px;font-size:23px;font-weight:650}
+#goal .l span:last-child{font-variant-numeric:tabular-nums;flex:none}
+#goal .bar{height:14px;border-radius:min(7px,var(--w-r))}
+#goal .bar i{transition:width .8s cubic-bezier(.3,1,.4,1)}
+
+#poll .card{padding:22px 28px 26px;border-radius:min(34px,var(--w-r));opacity:0;transform:translateY(-14px);transition:opacity .35s,transform .45s}
+#poll .card.on{opacity:1;transform:none}
+#poll .q{font-size:25px;line-height:1.25;font-weight:650;margin-bottom:4px}
+#poll .h{font-size:17px;color:var(--w-mut);margin-bottom:14px}
+#poll .o{margin-top:12px;font-size:20px;font-weight:500}
+#poll .o div:first-child{display:flex;justify-content:space-between;gap:12px;margin-bottom:5px}
+#poll .o.win{font-weight:700}
+#poll .o:not(.win) .bar i{opacity:.72}
+
+.item .c{display:block}
+.item.text .c{white-space:pre;line-height:1.3;font-weight:650;font-variant-numeric:tabular-nums}
+.item.text.bg .c{padding:.32em .75em;background:var(--w-bg);border-radius:min(.8em,var(--w-r));box-shadow:var(--w-line),var(--w-sh)}
+.item.text:not(.bg) .c{text-shadow:0 2px 10px rgba(0,0,0,.6)}
+.item.image .c{width:100%;pointer-events:none}
+body.edit .item.image{min-height:80px}
+body.edit .item.image.bad{background:rgba(255,89,100,.35)}
+
+#rain{position:absolute;inset:0;overflow:hidden;z-index:2;pointer-events:none}
+#rain img{position:absolute;bottom:-120px;height:84px;animation:rise linear both}
+@keyframes rise{12%{opacity:1}80%{opacity:1}to{transform:translate(var(--dx),-1300px) rotate(var(--r));opacity:0}}
+body.vert #rain img{animation-name:riseV}
+@keyframes riseV{12%{opacity:1}80%{opacity:1}to{transform:translate(var(--dx),-2140px) rotate(var(--r));opacity:0}}
+
+/* Écrans d'attente : une mire de télé aux couleurs de la chaîne */
+#screen{display:none;position:absolute;inset:0;overflow:hidden;background:var(--a4);color:#fff}
+body.screen #screen{display:block}
+#screen .mire{position:absolute;inset:0 -960px 0 0;background:repeating-linear-gradient(90deg,var(--a1) 0 240px,var(--a2) 240px 480px,var(--a3) 480px 720px,var(--a4) 720px 960px);animation:mire 60s linear infinite}
+@keyframes mire{to{transform:translateX(-960px)}}
+#screen .st{position:absolute;left:680px;right:60px;top:49%}
+body.vert #screen .st{left:60px;top:29%}
+#screen h2{margin:0;font-size:124px;line-height:1;font-weight:700;letter-spacing:-.025em;text-wrap:balance}
+#screen p{margin:26px 0 0;font-size:42px;line-height:1.3}
+#screen time{display:block;margin-top:34px;font-size:104px;line-height:1;font-weight:700;font-variant-numeric:tabular-nums}
+
+body.test .widget{outline:2px dashed rgba(255,255,255,.4);outline-offset:4px}
+#dbg{position:fixed;left:12px;top:12px;z-index:99;max-width:600px;padding:10px 14px;border-radius:10px;background:rgba(0,0,0,.85);color:#fff;font-size:14px;line-height:1.55;pointer-events:none}
+@media (prefers-reduced-motion:reduce){body.edit #screen .mire,body.edit #rain img{animation:none}body.edit #rain{display:none}}
 </style>
 </head>
 <body>
 <div class="app">
 
-  <aside class="side">
-    <header>
-      <h1>Overlay Twitch</h1>
-      <p>Alertes et chat pour OBS</p>
-    </header>
+  <nav class="rail" aria-label="Réglages">
+    <h1>Overlay Twitch</h1>
+    <button data-tab="connexion">Connexion <span class="dot" id="d-irc"></span></button>
+    <button data-tab="blocs">Blocs</button>
+    <button data-tab="style">Style</button>
+    <button data-tab="alertes">Alertes</button>
+    <button data-tab="chat">Chat</button>
+    <button data-tab="musique">Musique <span class="dot" id="d-sp"></span></button>
+    <button data-tab="flou">Flou</button>
+    <button data-tab="ecrans">Écrans</button>
+    <button data-tab="obs">OBS <span class="dot" id="d-obs"></span></button>
+  </nav>
 
-    <section>
+  <aside class="panel">
+
+    <section data-panel="connexion">
       <h2>Connexion</h2>
+      <p>Le nom de ta chaîne suffit pour le chat, les subs, les raids et les bits.</p>
       <label>Ta chaîne Twitch
-        <input id="channel" type="text" placeholder="ton_pseudo" autocomplete="off" spellcheck="false">
+        <input id="channel" type="text" data-b="channel" placeholder="ton_pseudo" autocomplete="off" spellcheck="false">
       </label>
-      <div class="row"><span class="dot" id="d-irc"></span><span id="s-irc">Chaîne non renseignée</span></div>
-      <p class="hint">Avec juste le nom de ta chaîne : chat, subs, Prime, subs offerts, raids et bits. Les follows et les points de chaîne demandent de connecter ton compte Twitch.</p>
+      <div class="row" id="s-irc">Chaîne non renseignée</div>
 
+      <h3>Follows et points de chaîne</h3>
+      <p>Pour ceux-là, et pour les compteurs de followers et de viewers, Twitch demande de connecter ton compte.</p>
       <label>Client ID de ton application Twitch
-        <input id="clientId" type="text" placeholder="coller le Client ID" autocomplete="off" spellcheck="false">
+        <input type="text" data-b="clientId" placeholder="coller le Client ID" autocomplete="off" spellcheck="false">
       </label>
-      <div class="row wrap">
-        <button id="login" class="primary">Se connecter avec Twitch</button>
-        <button id="logout" class="quiet" hidden>Déconnecter</button>
+      <div class="row">
+        <button id="login" class="btn primary">Se connecter avec Twitch</button>
+        <button id="logout" class="btn quiet" hidden>Déconnecter</button>
       </div>
       <div class="row"><span class="dot" id="d-es"></span><span id="s-es">Compte non connecté</span></div>
-
       <details>
         <summary>Comment obtenir le Client ID</summary>
         <ol>
           <li>Va sur <code>dev.twitch.tv/console</code> et clique sur « Enregistrer votre application ».</li>
-          <li>URL de redirection OAuth : <code id="redirect"></code> <button id="copyRedirect" class="quiet" style="padding:3px 10px;margin-left:4px">Copier</button></li>
+          <li>URL de redirection OAuth : <code class="redirect"></code> <button class="btn mini copyRedirect">Copier</button></li>
           <li>Type de client : Public. Catégorie : Broadcaster Suite ou Other.</li>
           <li>Copie l’ID client ici, puis clique sur « Se connecter avec Twitch » avec le compte de ta chaîne.</li>
         </ol>
       </details>
     </section>
 
-    <section>
-      <h2>Tester les alertes</h2>
-      <div class="tests">
-        <button data-test="follow"><i>💜</i>Follow</button>
-        <button data-test="sub"><i>⭐</i>Sub</button>
-        <button data-test="prime"><i>👑</i>Prime</button>
-        <button data-test="resub"><i>🔁</i>Resub</button>
-        <button data-test="gift"><i>🎁</i>Sub offert</button>
-        <button data-test="giftN"><i>🎉</i>Subs ×10</button>
-        <button data-test="raid"><i>🚀</i>Raid</button>
-        <button data-test="bits"><i>💎</i>Bits</button>
-        <button data-test="reward"><i>🎟️</i>Points</button>
+    <section data-panel="blocs" hidden>
+      <h2>Blocs</h2>
+      <p>Coche ce que tu veux afficher, puis glisse les blocs sur l’aperçu. Le rond violet change la taille, les flèches du clavier ajustent d’un pixel (Maj : dix).</p>
+      <ul class="list">
+        <li data-pick="alert"><label class="chk"><input type="checkbox" data-b="@alert.on"> Alertes</label><button class="btn mini quiet" data-go="alertes">Régler</button></li>
+        <li data-pick="chat"><label class="chk"><input type="checkbox" data-b="@chat.on"> Chat</label><button class="btn mini quiet" data-go="chat">Régler</button></li>
+        <li data-pick="music"><label class="chk"><input type="checkbox" data-b="@music.on"> Musique</label><button class="btn mini quiet" data-go="musique">Régler</button></li>
+        <li data-pick="goal"><label class="chk"><input type="checkbox" data-b="@goal.on"> Objectif</label><button class="btn mini quiet" data-go="goal">Régler</button></li>
+        <li data-pick="poll"><label class="chk"><input type="checkbox" data-b="@poll.on"> Sondage du chat</label><button class="btn mini quiet" data-go="chat">Régler</button></li>
+      </ul>
+      <ul class="list" id="items" hidden></ul>
+      <div class="row">
+        <button class="btn primary" id="addText">Ajouter un texte</button>
+        <button class="btn" id="addImage">Ajouter une image</button>
       </div>
-      <button id="all" class="primary">Enchaîner tous les tests</button>
+
+      <div id="form-text" hidden>
+        <h3>Texte choisi</h3>
+        <label>Contenu <textarea data-i="text" rows="2" spellcheck="false"></textarea></label>
+        <p style="margin-bottom:8px">Clique pour insérer une info qui se met à jour toute seule :</p>
+        <div class="chips" id="chips"></div>
+        <label class="rng"><span>Taille</span><output data-u=" px"></output><input data-i="s" type="range" min="14" max="200" step="1"></label>
+        <label>Couleur <br><input data-i="color" type="color"></label>
+        <label class="chk"><input data-i="bg" type="checkbox"> Mettre un fond</label>
+      </div>
+      <div id="form-image" hidden>
+        <h3>Image choisie</h3>
+        <label>Adresse de l’image (https) <input data-i="url" type="url" placeholder="https://…/logo.png" spellcheck="false"></label>
+        <label class="rng"><span>Largeur</span><output data-u=" px"></output><input data-i="w" type="range" min="40" max="1920" step="10"></label>
+      </div>
+
+      <div id="form-goal">
+        <h3>Objectif</h3>
+        <label>Compter
+          <select data-b="target.kind">
+            <option value="followers">les followers (compte Twitch connecté)</option>
+            <option value="subs">les nouveaux subs</option>
+            <option value="bits">les bits</option>
+          </select>
+        </label>
+        <label>Titre <input type="text" data-b="target.title" maxlength="60"></label>
+        <div class="duo">
+          <label>Départ <input type="number" min="0" data-b="target.from"></label>
+          <label>But <input type="number" min="1" data-b="target.to"></label>
+        </div>
+        <label class="rng"><span>Taille</span><output data-u=" %"></output><input data-b="@goal.s" data-pct type="range" min="40" max="250" step="5"></label>
+      </div>
+
+      <h3>Disposition</h3>
+      <p>Le format horizontal et le format vertical ont chacun la leur.</p>
+      <div class="row">
+        <button class="btn" id="copyFmt">Reprendre l’autre format</button>
+        <button class="btn quiet" id="reset">Positions d’origine</button>
+      </div>
     </section>
 
-    <section>
+    <section data-panel="style" hidden>
+      <h2>Style</h2>
+      <p>Il s’applique à tous les blocs et aux écrans d’attente.</p>
+      <div class="themes" id="themes"></div>
+      <label>Couleur de ta chaîne <br><input type="color" data-b="style.accent"></label>
+      <label class="chk"><input type="checkbox" data-b="rain"> Faire voler les emotes du chat à l’écran</label>
+
+      <h3>Partager ou sauvegarder</h3>
+      <p>Le fichier contient ton style et ta disposition, jamais tes comptes ni tes clés.</p>
+      <div class="row">
+        <button class="btn" id="export">Exporter</button>
+        <button class="btn" id="import">Importer</button>
+        <input type="file" id="importFile" accept=".json,application/json" hidden>
+      </div>
+    </section>
+
+    <section data-panel="alertes" hidden>
       <h2>Alertes</h2>
-      <div class="checks">
-        <label><input type="checkbox" data-type="follow"> Follow</label>
-        <label><input type="checkbox" data-type="sub"> Sub</label>
-        <label><input type="checkbox" data-type="prime"> Prime</label>
-        <label><input type="checkbox" data-type="gift"> Subs offerts</label>
-        <label><input type="checkbox" data-type="raid"> Raid</label>
-        <label><input type="checkbox" data-type="bits"> Bits</label>
-        <label><input type="checkbox" data-type="reward"> Points de chaîne</label>
-      </div>
-      <div class="rng"><span>Durée d’affichage</span><output data-u=" s"></output><input id="hold" type="range" min="3" max="15" step="1"></div>
-      <div class="rng"><span>Taille</span><output data-u=" %"></output><input id="aScale" type="range" min="50" max="200" step="5"></div>
-      <label class="chk"><input id="sound" type="checkbox"> Jouer un son</label>
+      <p>Ouvre un type d’alerte pour changer son texte ou le son joué.</p>
+      <div id="types"></div>
+      <h3>Pour toutes</h3>
+      <label class="rng"><span>Durée d’affichage</span><output data-u=" s"></output><input data-b="hold" type="range" min="3" max="15" step="1"></label>
+      <label class="rng"><span>Taille</span><output data-u=" %"></output><input data-b="@alert.s" data-pct type="range" min="50" max="200" step="5"></label>
+      <label class="chk"><input data-b="sound" type="checkbox"> Jouer un son</label>
+      <label>Son <select data-b="snd" class="snd"></select></label>
+      <label>Adresse de ton propre son (mp3, https) <input data-b="sndUrl" type="url" placeholder="https://…/son.mp3" spellcheck="false"></label>
+      <label class="rng"><span>Volume</span><output data-u=" %"></output><input data-b="vol" type="range" min="0" max="100" step="5"></label>
+      <h3>Dernières alertes reçues</h3>
+      <ul class="list" id="log"></ul>
+      <p id="logEmpty">Rien pour l’instant. Les vraies alertes reçues pendant que cette page est ouverte s’affichent ici, et tu peux les rejouer.</p>
     </section>
 
-    <section>
+    <section data-panel="chat" hidden>
       <h2>Chat</h2>
-      <div class="rng"><span>Taille du texte</span><output data-u=" %"></output><input id="cScale" type="range" min="60" max="180" step="5"></div>
-      <div class="rng"><span>Les messages disparaissent après (0 = jamais)</span><output data-u=" s"></output><input id="fade" type="range" min="0" max="120" step="5"></div>
-      <label class="chk" style="margin-bottom:12px"><input id="hideCmd" type="checkbox"> Masquer les commandes (!commande)</label>
-      <div class="row wrap">
-        <button id="testChat">Message test</button>
-        <button id="clearChat" class="quiet">Vider</button>
+      <p>Un message supprimé par un modo disparaît aussi de l’overlay.</p>
+      <label class="rng"><span>Taille du texte</span><output data-u=" %"></output><input data-b="@chat.s" data-pct type="range" min="60" max="180" step="5"></label>
+      <label class="rng"><span>Les messages disparaissent après (0 = jamais)</span><output data-u=" s"></output><input data-b="fade" type="range" min="0" max="120" step="5"></label>
+      <label class="chk"><input data-b="chatOpt.emotes" type="checkbox"> Emotes 7TV, BetterTTV et FrankerFaceZ</label>
+      <label class="chk"><input data-b="chatOpt.roles" type="checkbox"> Montrer les rôles (modo, VIP, sub)</label>
+      <label class="chk"><input data-b="hideCmd" type="checkbox"> Masquer les commandes (!commande)</label>
+      <label class="chk"><input data-b="chatOpt.noLinks" type="checkbox"> Masquer les liens</label>
+      <label>Bots à ignorer <input data-b="chatOpt.bots" type="text" spellcheck="false"></label>
+      <label>Mots à cacher, séparés par des virgules <input data-b="chatOpt.words" type="text" spellcheck="false"></label>
+      <div class="row"><button id="clearChat" class="btn quiet">Vider le chat</button></div>
+
+      <h3>Sondage</h3>
+      <p>Les viewers votent en tapant 1, 2, 3… dans le chat. Il se ferme seul au bout de 2 minutes.</p>
+      <label>Question puis choix, séparés par | <input id="pollTxt" type="text" placeholder="Quel jeu ce soir ? | Minecraft | Roblox"></label>
+      <div class="row">
+        <button class="btn" id="pollGo">Lancer</button>
+        <button class="btn quiet" id="pollStop">Terminer</button>
       </div>
+      <label class="rng"><span>Taille</span><output data-u=" %"></output><input data-b="@poll.s" data-pct type="range" min="40" max="250" step="5"></label>
+
+      <h3>Commandes pour toi et tes modos</h3>
+      <p>À taper dans le chat Twitch, même sans cette page ouverte :</p>
+      <p><code>!sondage Question | A | B</code><br><code>!finsondage</code><br><code>!rebours 10</code> (minutes, 0 pour arrêter)</p>
     </section>
 
-    <section>
+    <section data-panel="musique" hidden>
       <h2>Musique</h2>
       <label>Source
-        <select id="musicSrc">
+        <select id="musicSrc" data-b="music.source">
           <option value="spotify">Spotify (direct)</option>
           <option value="lastfm">Last.fm : Deezer, Apple Music, YouTube Music, Tidal…</option>
           <option value="local">Application sur mon PC (plugin Tuna)</option>
         </select>
       </label>
+      <div class="row" id="s-sp">Aucune lecture</div>
 
       <div id="src-spotify">
         <label>Client ID de ton application Spotify
-          <input id="spClient" type="text" placeholder="coller le Client ID" autocomplete="off" spellcheck="false">
+          <input type="text" data-b="spotify.clientId" placeholder="coller le Client ID" autocomplete="off" spellcheck="false">
         </label>
-        <div class="row wrap">
-          <button id="spLogin" class="primary">Se connecter avec Spotify</button>
-          <button id="spLogout" class="quiet" hidden>Déconnecter</button>
+        <div class="row">
+          <button id="spLogin" class="btn primary">Se connecter avec Spotify</button>
+          <button id="spLogout" class="btn quiet" hidden>Déconnecter</button>
         </div>
         <details>
           <summary>Comment obtenir le Client ID</summary>
           <ol>
             <li>Va sur <code>developer.spotify.com/dashboard</code> et crée une application avec « Web API » coché.</li>
-            <li>URL de redirection : <code id="redirectSp"></code> <button id="copyRedirectSp" class="quiet" style="padding:3px 10px;margin-left:4px">Copier</button> (en https)</li>
+            <li>URL de redirection : <code class="redirect"></code> <button class="btn mini copyRedirect">Copier</button> (en https)</li>
             <li>Dans « User Management », ajoute le compte Spotify que tu écoutes, sinon Spotify répond « accès refusé ».</li>
             <li>Colle l’ID client ici, puis clique sur « Se connecter avec Spotify ».</li>
           </ol>
@@ -282,12 +437,8 @@ body.edit .widget.blur{background:linear-gradient(135deg,rgba(42,44,53,.92),rgba
       </div>
 
       <div id="src-lastfm" hidden>
-        <label>Pseudo Last.fm
-          <input id="lfUser" type="text" placeholder="ton_pseudo_lastfm" autocomplete="off" spellcheck="false">
-        </label>
-        <label>Clé d’API Last.fm
-          <input id="lfKey" type="text" placeholder="coller la clé" autocomplete="off" spellcheck="false">
-        </label>
+        <label>Pseudo Last.fm <input id="lfUser" type="text" data-b="lastfm.user" placeholder="ton_pseudo_lastfm" autocomplete="off" spellcheck="false"></label>
+        <label>Clé d’API Last.fm <input id="lfKey" type="text" data-b="lastfm.key" placeholder="coller la clé" autocomplete="off" spellcheck="false"></label>
         <details>
           <summary>Comment faire marcher Deezer, Apple Music et les autres</summary>
           <ol>
@@ -299,9 +450,7 @@ body.edit .widget.blur{background:linear-gradient(135deg,rgba(42,44,53,.92),rgba
       </div>
 
       <div id="src-local" hidden>
-        <label>Adresse du serveur Tuna
-          <input id="localUrl" type="text" placeholder="http://localhost:1608/" autocomplete="off" spellcheck="false">
-        </label>
+        <label>Adresse du serveur Tuna <input id="localUrl" type="text" data-b="local.url" placeholder="http://localhost:1608/" autocomplete="off" spellcheck="false"></label>
         <details>
           <summary>Comment faire</summary>
           <ol>
@@ -311,246 +460,465 @@ body.edit .widget.blur{background:linear-gradient(135deg,rgba(42,44,53,.92),rgba
           </ol>
         </details>
       </div>
-
-      <div class="row"><span class="dot" id="d-sp"></span><span id="s-sp">Aucune lecture</span></div>
-      <div class="rng"><span>Taille de la carte</span><output data-u=" %"></output><input id="spScale" type="range" min="30" max="300" step="5"></div>
+      <label class="rng"><span>Taille de la carte</span><output data-u=" %"></output><input data-b="@music.s" data-pct type="range" min="30" max="300" step="5"></label>
     </section>
 
-    <section>
+    <section data-panel="flou" hidden>
       <h2>Zones floutées</h2>
-      <p class="hint" style="margin-top:0">Pose un flou sur ce que tu veux masquer (carte du jeu, pseudo, notifications…). Dans OBS, la zone affiche ton jeu flouté en direct grâce à la caméra virtuelle (voir la méthode ci-dessous). Tant qu’elle n’est pas active, la zone reste opaque, donc rien ne fuite.</p>
-      <div class="row wrap">
-        <button id="addBlur" class="primary">Ajouter une zone</button>
-        <button id="delBlur" class="quiet">Supprimer la zone choisie</button>
-      </div>
-      <p class="hint" id="blurInfo"></p>
-      <div class="rng"><span>Intensité du flou</span><output data-u=" px"></output><input id="fxPx" type="range" min="4" max="60" step="1"></div>
-      <label>Nom de la caméra virtuelle (laisser vide : OBS Virtual Camera)
-        <input id="fxCam" type="text" placeholder="OBS Virtual Camera" autocomplete="off" spellcheck="false">
-      </label>
+      <p>Pose un flou sur ce que tu veux masquer : carte du jeu, pseudo, notifications… Tant que la caméra virtuelle n’est pas active, la zone reste opaque, donc rien ne fuite.</p>
+      <ul class="list" id="blurs" hidden></ul>
+      <div class="row"><button id="addBlur" class="btn primary">Ajouter une zone</button></div>
+      <p id="blurInfo"></p>
+      <label class="rng"><span>Intensité du flou</span><output data-u=" px"></output><input data-b="fx.px" type="range" min="4" max="60" step="1"></label>
+      <label>Nom de la caméra virtuelle (vide : OBS Virtual Camera) <input type="text" data-b="fx.cam" placeholder="OBS Virtual Camera" autocomplete="off" spellcheck="false"></label>
       <details open>
         <summary>Activer le flou dans OBS (une seule fois)</summary>
         <ol>
-          <li>Dans OBS, clique sur « Configurer la caméra virtuelle » (sous « Démarrer la caméra virtuelle »), choisis le type de sortie « Source » et sélectionne ta capture de jeu (sans l’overlay). OBS 28 ou plus récent.</li>
+          <li>Dans OBS, clique sur « Configurer la caméra virtuelle » (sous « Démarrer la caméra virtuelle »), choisis le type de sortie « Source » et sélectionne ta capture de jeu, sans l’overlay. Il faut OBS 28 ou plus récent.</li>
           <li>Clique sur « Démarrer la caméra virtuelle » et laisse-la active pendant le live.</li>
-          <li>Ajoute les zones ici, puis recopie le lien OBS dans ta source Navigateur. Ta capture de jeu doit remplir tout le canevas 1920 × 1080 pour que les zones tombent au bon endroit.</li>
+          <li>Ta capture de jeu doit remplir tout le canevas 1920 × 1080 pour que les zones tombent au bon endroit.</li>
           <li>Avec le lien de test, la ligne « Flou » en haut à gauche indique si la caméra est bien trouvée.</li>
         </ol>
-        <p>Dans l’éditeur de cette page, les zones restent des aplats gris : le flou ne se voit que dans OBS.</p>
+        <p>Ici, les zones restent des aplats gris : le flou ne se voit que dans OBS.</p>
       </details>
     </section>
 
-    <section>
-      <h2>Disposition</h2>
-      <div class="seg" role="group" aria-label="Format de l’aperçu">
-        <button id="oriH">Horizontal 16:9</button>
-        <button id="oriV">Vertical 9:16</button>
+    <section data-panel="ecrans" hidden>
+      <h2>Écrans d’attente</h2>
+      <p>Trois écrans complets, avec le chat et la musique par-dessus. Choisis-en un pour le voir sur l’aperçu.</p>
+      <div id="screens"></div>
+      <div class="row"><button class="btn primary" id="obsScenes">Créer les 3 scènes dans OBS</button></div>
+      <h3>Compte à rebours</h3>
+      <p>Il démarre quand la scène s’affiche. Tu peux aussi le relancer ici, ou avec <code>!rebours 10</code> dans le chat.</p>
+      <div class="row">
+        <input type="number" id="cdMin" min="0" max="600" value="10" aria-label="Minutes" style="width:90px;margin:0"> minutes
+        <button class="btn" id="cdGo">Lancer</button>
+        <button class="btn quiet" id="cdStop">Arrêter</button>
       </div>
-      <p class="hint" style="margin-top:0">Chaque format a sa propre disposition (blocs et zones floutées). Glisse les blocs sur l’aperçu. Le rond violet agrandit le chat, la carte musique ou une zone. Les flèches du clavier ajustent d’un pixel (Maj : dix).</p>
-      <button id="reset">Remettre les positions par défaut (format affiché)</button>
+      <details>
+        <summary>Ajouter les écrans à la main</summary>
+        <p style="margin-top:8px">Une source « Navigateur » par écran, avec son lien (1920 × 1080, ou 1080 × 1920 si l’aperçu est en vertical) :</p>
+        <div class="row" id="screenLinks"></div>
+      </details>
     </section>
 
-    <section style="border-bottom:0">
-      <h2>Dans OBS</h2>
-      <ol style="padding-left:18px;margin:0 0 12px;color:var(--mut);font-size:13px">
-        <li>Ajoute une source « Navigateur ».</li>
-        <li>Colle le lien ci-dessous.</li>
-        <li>Format horizontal : largeur 1920, hauteur 1080.</li>
-      </ol>
-      <div class="linkrow">
-        <input id="obsLink" type="password" readonly aria-label="Lien OBS">
-        <button id="showLink" class="quiet">Afficher</button>
-        <button id="copyLink" class="primary">Copier</button>
+    <section data-panel="obs" hidden>
+      <h2>OBS</h2>
+      <p>Relie cette page à OBS : elle installe l’overlay, puis chaque réglage s’y applique tout de suite. Plus besoin de recopier le lien.</p>
+      <div class="row" id="s-obs">Non relié</div>
+      <div class="duo">
+        <label>Mot de passe <input id="obsPass" type="password" autocomplete="off"></label>
+        <label>Port <input id="obsPort" type="number" min="1" max="65535"></label>
       </div>
-      <p class="hint">Ce lien contient ton jeton Twitch et ta disposition. Ne le montre à personne et recopie-le dans OBS après chaque changement de disposition.</p>
-      <div class="row wrap"><button id="copyTest">Copier le lien de test</button></div>
+      <div class="row">
+        <button class="btn primary" id="obsGo">Relier à OBS</button>
+        <button class="btn quiet" id="obsBye" hidden>Couper</button>
+      </div>
+      <div class="row" id="obsAdd" hidden>
+        <button class="btn primary" id="addH">Installer l’overlay</button>
+        <button class="btn" id="addV">Installer le vertical</button>
+      </div>
+      <details open>
+        <summary>Où trouver le mot de passe</summary>
+        <ol>
+          <li>Dans OBS (28 ou plus récent), ouvre « Outils », puis « Paramètres du serveur WebSocket ».</li>
+          <li>Coche « Activer le serveur WebSocket », puis clique sur « Afficher les informations de connexion ».</li>
+          <li>Copie le mot de passe ici. Il reste dans ce navigateur, sur ce PC.</li>
+          <li>Si le navigateur demande l’accès au réseau local, accepte. Safari ne le permet pas : prends Chrome, Edge ou Firefox.</li>
+        </ol>
+      </details>
 
-      <h2 style="margin-top:22px">Lien vertical (9:16)</h2>
-      <p class="hint" style="margin-top:0">Pour un canevas vertical dans OBS : source « Navigateur », largeur 1080, hauteur 1920. Il utilise la disposition « Vertical » réglée plus haut. Pour le flou, la caméra virtuelle doit alors envoyer une source de 1080 × 1920.</p>
+      <h3>Sans relier OBS</h3>
+      <p>Ajoute une source « Navigateur » et colle le lien. Il contient ton jeton Twitch : ne le montre à personne, et recopie-le après chaque changement.</p>
+      <label style="margin-bottom:4px">Horizontal, 1920 × 1080</label>
+      <div class="linkrow">
+        <input id="obsLink" type="password" readonly aria-label="Lien OBS horizontal">
+        <button id="copyLink" class="btn">Copier</button>
+      </div>
+      <label style="margin-bottom:4px">Vertical, 1080 × 1920</label>
       <div class="linkrow">
         <input id="obsLinkV" type="password" readonly aria-label="Lien OBS vertical">
-        <button id="copyLinkV" class="primary">Copier</button>
+        <button id="copyLinkV" class="btn">Copier</button>
       </div>
-      <div class="row wrap"><button id="copyTestV">Copier le lien de test vertical</button></div>
-      <p class="hint">Dans OBS, rien ne s’affiche tant qu’aucun événement n’arrive, et les boutons de test de l’éditeur n’agissent que sur cette page. Le lien de test montre les zones, l’état des connexions et lance une démo. Utilise-le pour vérifier, puis remets le lien normal.</p>
+      <div class="row">
+        <button id="showLink" class="btn mini quiet">Afficher les liens</button>
+        <button id="copyTest" class="btn mini quiet">Lien de test</button>
+        <button id="copyTestV" class="btn mini quiet">Lien de test vertical</button>
+      </div>
+      <p>Le lien de test montre les zones, l’état des connexions et lance une démo. Remets ensuite le lien normal.</p>
     </section>
   </aside>
 
-  <main id="main">
-    <div id="stageWrap">
-      <div id="stage">
-        <div id="guide"></div>
+  <main class="regie">
+    <div class="top">
+      <div class="seg" role="group" aria-label="Format">
+        <button data-ori="h">Horizontal</button><button data-ori="v">Vertical</button>
+      </div>
+      <div class="seg" role="group" aria-label="Aperçu">
+        <button data-view="">En live</button><button data-view="debut">Début</button><button data-view="pause">Pause</button><button data-view="fin">Fin</button>
+      </div>
+      <div class="row" style="margin:0">
+        <button class="btn mini quiet" id="undo" disabled>Annuler</button>
+        <button class="btn mini quiet" id="redo" disabled>Rétablir</button>
+        <button class="btn mini quiet" id="bgBtn">Fond : ma capture</button>
+        <input type="file" id="bgFile" accept="image/*" hidden>
+      </div>
+      <button class="btn end" id="obsPill"><span class="dot"></span><span>Relier à OBS</span></button>
+    </div>
 
-        <div class="widget" id="alert" data-key="alert">
-          <span class="tag">Alertes</span>
-          <div class="ghost"></div>
-          <div id="island">
-            <div class="in">
+    <div id="main">
+      <div id="stageWrap">
+        <div id="stage" data-theme="ilot">
+          <div id="screen"><div class="mire"></div><div class="st"><h2></h2><p></p><time></time></div></div>
+          <div id="rain"></div>
+          <div class="guide" id="gx"></div><div class="guide" id="gy"></div>
+
+          <div class="widget" id="alert" data-key="alert">
+            <span class="tag">Alertes</span><div class="ghost"></div>
+            <div id="island"><div class="in">
               <div class="ico"></div>
-              <div class="txt"><div class="t"></div><div class="s"></div></div>
+              <div class="txt"><div class="t cut"></div><div class="s cut"></div></div>
               <div class="m"></div>
-            </div>
+            </div></div>
+            <div class="rz"></div>
           </div>
-        </div>
-
-        <div class="widget" id="chat" data-key="chat">
-          <span class="tag">Chat</span>
-          <div class="msgs"></div>
-          <div class="rz" title="Redimensionner"></div>
-        </div>
-
-        <div class="widget" id="music" data-key="music">
-          <span class="tag">Musique</span>
-          <div class="rz" title="Redimensionner"></div>
-          <div class="card">
-            <div class="cover"></div>
-            <div class="txt"><div class="t"></div><div class="s"></div><div class="bar"><i></i></div></div>
+          <div class="widget" id="chat" data-key="chat">
+            <span class="tag">Chat</span><div class="msgs"></div><div class="rz"></div>
+          </div>
+          <div class="widget" id="music" data-key="music">
+            <span class="tag">Musique</span>
+            <div class="card"><div class="cover"></div><div class="txt"><div class="t cut"></div><div class="s cut"></div><div class="bar"><i></i></div></div></div>
+            <div class="rz"></div>
+          </div>
+          <div class="widget" id="goal" data-key="goal">
+            <span class="tag">Objectif</span>
+            <div class="card"><div class="l"><span class="cut"></span><span></span></div><div class="bar"><i></i></div></div>
+            <div class="rz"></div>
+          </div>
+          <div class="widget" id="poll" data-key="poll">
+            <span class="tag">Sondage</span>
+            <div class="card"><div class="q"></div><div class="h"></div><div class="os"></div></div>
+            <div class="rz"></div>
           </div>
         </div>
       </div>
     </div>
+
+    <div class="deck" id="deck" role="group" aria-label="Tester"></div>
   </main>
 </div>
-<div id="toast"></div>
+<div id="toast" role="status"></div>
 
 <script>
 (() => {
 'use strict';
-const $ = s => document.querySelector(s);
+const $ = s => document.querySelector(s), $$ = s => document.querySelectorAll(s);
 const MODE = /[?&]overlay/.test(location.search) ? 'overlay' : 'edit';
 document.body.classList.add(MODE);
 const TEST = MODE === 'overlay' && /[?&]test/.test(location.search);
 if (TEST) document.body.classList.add('test');
+const SCREENS = { debut: 'Début', pause: 'Pause', fin: 'Fin' };
+const SCREEN = MODE === 'overlay' ? Object.keys(SCREENS).find(s => new RegExp('[?&]screen=' + s).test(location.search)) || '' : '';
 
 /* ================= Configuration ================= */
 const KEY = 'ovl.cfg.v1';
 const SCOPES = ['moderator:read:followers', 'channel:read:redemptions'];
+const THEMES = {
+  ilot: { n: 'Îlot', f: 'Inter:wght@400;500;600;700' },
+  voile: { n: 'Voile', f: 'Figtree:wght@400;500;600;700' },
+  neon: { n: 'Néon', f: 'Chakra+Petch:wght@500;600;700' },
+  bulle: { n: 'Bulle', f: 'Fredoka:wght@400;500;600;700', light: true },
+  pixel: { n: 'Pixel', f: 'VT323' },
+  affiche: { n: 'Affiche', f: 'Bricolage+Grotesque:opsz,wght@12..96,400..800' }
+};
 const DEF = {
+  rev: 0,
   channel: '', clientId: '', token: '', uid: '', login: '',
-  sound: true, hold: 6,
-  alert: { x: 700, y: 36, s: 1 },
-  chat: { x: 40, y: 500, w: 560, h: 540, s: 1 },
-  music: { x: 1360, y: 36, s: 1, source: 'spotify' },
+  style: { theme: 'ilot', accent: '#9147ff' },
+  sound: true, snd: 'carillon', sndUrl: '', vol: 60, hold: 6,
+  alert: { x: 700, y: 36, s: 1, on: true },
+  chat: { x: 40, y: 500, w: 560, h: 540, s: 1, on: true },
+  music: { x: 1360, y: 36, s: 1, on: true, source: 'spotify' },
+  goal: { x: 700, y: 950, s: 1, on: false },
+  poll: { x: 1360, y: 250, s: 1, on: true },
+  items: [],
   lastfm: { user: '', key: '' },
   local: { url: 'http://localhost:1608/' },
   spotify: { clientId: '', rt: '' },
   blurs: [],
   fx: { px: 18, cam: '' },
   vert: {
-    alert: { x: 280, y: 60, s: 1 },
-    chat: { x: 40, y: 1020, w: 1000, h: 840, s: 1 },
-    music: { x: 280, y: 200, s: 1 },
-    blurs: []
+    alert: { x: 280, y: 60, s: 1, on: true },
+    chat: { x: 40, y: 1020, w: 1000, h: 840, s: 1, on: true },
+    music: { x: 280, y: 200, s: 1, on: true },
+    goal: { x: 280, y: 370, s: 1, on: false },
+    poll: { x: 280, y: 520, s: 1, on: true },
+    items: [], blurs: []
   },
+  target: { kind: 'followers', title: 'Objectif followers', from: 0, to: 100 },
+  rain: false,
   hideCmd: true, fade: 0,
-  types: { follow: true, sub: true, prime: true, gift: true, raid: true, bits: true, reward: true }
+  chatOpt: { emotes: true, roles: true, noLinks: false, bots: 'nightbot, streamelements, streamlabs, moobot, wizebot', words: '' },
+  types: { follow: true, sub: true, prime: true, resub: true, gift: true, giftN: true, raid: true, bits: true, reward: true },
+  text: {
+    follow: 'te suit maintenant', sub: 'vient de s’abonner', prime: 's’abonne avec Prime', resub: 'se réabonne depuis {mois} mois',
+    gift: 'a offert un sub à {pour}', giftN: 'a offert {nb} subs à la commu', raid: 'débarque en raid', bits: '{message}', reward: '{recompense}'
+  },
+  snds: { follow: '', sub: '', prime: '', resub: '', gift: '', giftN: '', raid: '', bits: '', reward: '' },
+  min: { bits: 1, raid: 1 },
+  screens: {
+    debut: { title: 'Ça commence bientôt', sub: 'Installe-toi, on arrive', min: 10 },
+    pause: { title: 'Petite pause', sub: 'Je reviens tout de suite', min: 5 },
+    fin: { title: 'Merci d’être passé', sub: 'À très vite pour le prochain live', min: 0 }
+  }
 };
+const ITEM = {
+  text: { type: 'text', text: '', x: 0, y: 0, s: 34, color: '#ffffff', bg: true },
+  image: { type: 'image', url: '', x: 0, y: 0, w: 300 }
+};
+const SECRET = ['token', 'clientId', 'uid', 'login', 'spotify', 'lastfm'];
 const ls = {
   get: k => { try { return localStorage.getItem(k); } catch { return null; } },
   set: (k, v) => { try { localStorage.setItem(k, v); } catch {} }
 };
+const json = s => { try { return JSON.parse(s); } catch { return null; } };
+const copyOf = o => JSON.parse(JSON.stringify(o));
 const enc = o => btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(o))));
 const dec = s => JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s), c => c.charCodeAt(0))));
+const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
 function merge(t, s) {
-  for (const k in s) {
-    if (s[k] && typeof s[k] === 'object' && !Array.isArray(s[k])) merge(t[k] ??= {}, s[k]);
-    else t[k] = s[k];
+  for (const k of Object.keys(s)) {
+    const a = t[k], b = s[k];
+    if (k === '__proto__' || b == null) continue;
+    if (a !== undefined && (typeof a !== typeof b || Array.isArray(a) !== Array.isArray(b))) continue; // fichier ou lien abîmé
+    if (isObj(b)) merge(t[k] ??= {}, b); else t[k] = b;
   }
   return t;
 }
-const cfg = JSON.parse(JSON.stringify(DEF));
+const cfg = copyOf(DEF);
+function load(raw) {
+  if (!isObj(raw)) return;
+  raw = copyOf(raw);
+  if (isObj(raw.types)) { raw.types.resub ??= raw.types.sub; raw.types.giftN ??= raw.types.gift; } // anciens réglages
+  merge(cfg, raw);
+  for (const L of [cfg, cfg.vert]) {
+    L.items = L.items.filter(i => isObj(i) && Object.keys(ITEM).includes(i.type)).map(i => merge({ ...ITEM[i.type] }, i));
+    L.blurs = L.blurs.filter(b => isObj(b) && [b.x, b.y, b.w, b.h].every(Number.isFinite));
+  }
+  if (!Object.keys(THEMES).includes(cfg.style.theme)) cfg.style.theme = DEF.style.theme;
+  if (!/^#[0-9a-f]{6}$/i.test(cfg.style.accent)) cfg.style.accent = DEF.style.accent;
+}
 let linkOk = MODE === 'edit';
-try {
-  if (MODE === 'edit') { const raw = ls.get(KEY); if (raw) merge(cfg, JSON.parse(raw)); }
-  else { merge(cfg, dec(decodeURIComponent(location.hash.slice(1)))); linkOk = true; }
-} catch {}
+if (MODE === 'edit') load(json(ls.get(KEY)));
+else {
+  try { load(dec(decodeURIComponent(location.hash.slice(1)))); linkOk = true; } catch {}
+  const live = json(ls.get('ovl.live')); // derniers réglages reçus en direct, plus récents que le lien
+  if (live && live.rev > cfg.rev) load(live);
+}
 
 let ORI = MODE === 'overlay' ? (/[?&]vertical/.test(location.search) ? 'v' : 'h') : (ls.get('ovl.ori') === 'v' ? 'v' : 'h');
+let VIEW = SCREEN;
 const lay = () => ORI === 'v' ? cfg.vert : cfg;
 const SZ = () => ORI === 'v' ? { w: 1080, h: 1920 } : { w: 1920, h: 1080 };
-function save() { if (MODE === 'edit') { ls.set(KEY, JSON.stringify(cfg)); refreshLink(); } }
-function baseUrl() { return location.href.split(/[?#]/)[0]; }
-function obsLink(test, vertical) {
-  const { channel, clientId, token, uid, sound, hold, alert, chat, hideCmd, fade, types, music, spotify, lastfm, local, blurs, fx, vert } = cfg;
-  return baseUrl() + '?overlay=1' + (vertical ? '&vertical=1' : '') + (test ? '&test=1' : '') + '#' + enc({ channel, clientId, token, uid, sound, hold, alert, chat, hideCmd, fade, types, music, spotify, lastfm, local, blurs, fx, vert });
+const pub = () => { const c = copyOf(cfg); SECRET.forEach(k => delete c[k]); return c; };
+function save(bump = true) {
+  if (MODE !== 'edit') return;
+  if (bump) cfg.rev = Date.now();
+  ls.set(KEY, JSON.stringify(cfg)); refreshLink();
+  clearTimeout(save.t); save.t = setTimeout(() => { snap(); obsPush(); }, 300);
 }
-function refreshLink() {
-  const el = $('#obsLink'); if (el) el.value = obsLink();
-  const ev = $('#obsLinkV'); if (ev) ev.value = obsLink(false, true);
+const baseUrl = () => location.href.split(/[?#]/)[0];
+function obsLink({ test, v, screen } = {}) {
+  const { login, ...c } = cfg;
+  return baseUrl() + '?overlay=1' + (v ? '&vertical=1' : '') + (screen ? '&screen=' + screen : '') + (test ? '&test=1' : '') + '#' + enc(c);
+}
+function refreshLink() { $('#obsLink').value = obsLink(); $('#obsLinkV').value = obsLink({ v: true }); }
+
+/* ---------- Annuler / rétablir ---------- */
+const past = [], future = [];
+let snapNow = '';
+const shot = () => { const c = pub(); delete c.rev; delete c.channel; return JSON.stringify(c); };
+function snap() {
+  const s = shot(); if (s === snapNow) return;
+  if (snapNow) { past.push(snapNow); if (past.length > 60) past.shift(); future.length = 0; }
+  snapNow = s; undoUI();
+}
+function undoUI() { $('#undo').disabled = !past.length; $('#redo').disabled = !future.length; }
+function travel(from, to) {
+  snap(); if (!from.length) return;
+  to.push(snapNow); snapNow = from.pop();
+  Object.assign(cfg, JSON.parse(snapNow));
+  selKey = null; save(); renderAll(); undoUI();
+}
+
+/* ================= Style ================= */
+const stage = $('#stage'), wrap = $('#stageWrap');
+const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const lum = ([r, g, b]) => (.299 * r + .587 * g + .114 * b) / 255;
+const mix = (c, to, a) => `rgb(${c.map(v => Math.round(v + (to - v) * a)).join(',')})`;
+function font(...f) {
+  const id = 'f-' + f.join(); if (document.getElementById(id)) return;
+  const l = document.createElement('link'); l.id = id; l.rel = 'stylesheet';
+  l.href = 'https://fonts.googleapis.com/css2?' + f.map(x => 'family=' + x).join('&') + '&display=swap';
+  document.head.append(l);
+}
+function applyStyle() {
+  const c = rgb(cfg.style.accent), st = document.documentElement.style;
+  stage.dataset.theme = cfg.style.theme;
+  if (MODE === 'overlay') font(THEMES[cfg.style.theme].f);
+  st.setProperty('--accent', cfg.style.accent);
+  st.setProperty('--on-accent', lum(c) > .58 ? '#17141f' : '#ffffff');
+  st.setProperty('--glow', `rgba(${c.join(',')},.55)`);
+  st.setProperty('--soft', mix(c, 255, .7));
+  [.42, .52, .62, .72].forEach((a, i) => st.setProperty('--a' + (i + 1), mix(c, 12, a)));
 }
 
 /* ================= Mise à l’échelle et disposition ================= */
-const stage = $('#stage'), wrap = $('#stageWrap');
 function setSize() {
   const { w: W, h: H } = SZ();
   document.body.classList.toggle('vert', ORI === 'v');
+  document.body.classList.toggle('screen', !!VIEW);
   stage.style.width = W + 'px'; stage.style.height = H + 'px';
   stage.style.setProperty('--sw', W + 'px'); stage.style.setProperty('--sh', H + 'px');
-  const g = $('#guide'); g.style.left = (W / 2 - 1) + 'px'; g.style.height = H + 'px';
 }
-setSize();
 let k = 1;
 function fit() {
   const { w: W, h: H } = SZ();
   if (MODE === 'overlay') k = Math.min(innerWidth / W, innerHeight / H);
   else {
-    const m = $('#main');
-    k = Math.max(.1, Math.min((m.clientWidth - 48) / W, (m.clientHeight - 48) / H));
+    const m = $('#main'), cs = getComputedStyle(m);
+    k = Math.max(.08, Math.min((m.clientWidth - 2 * parseFloat(cs.paddingLeft)) / W, (m.clientHeight - 2 * parseFloat(cs.paddingTop)) / H));
     wrap.style.width = W * k + 'px';
     wrap.style.height = H * k + 'px';
   }
   stage.style.transform = `scale(${k})`;
 }
-const alertEl = $('#alert'), chatEl = $('#chat'), musicEl = $('#music');
+const chatEl = $('#chat'), musicEl = $('#music'), goalEl = $('#goal'), pollEl = $('#poll');
+const WID = { alert: $('#alert'), chat: chatEl, music: musicEl, goal: goalEl, poll: pollEl };
 function applyLayout() {
-  const L = lay(), a = L.alert, c = L.chat;
-  alertEl.style.left = a.x + 'px';
-  alertEl.style.top = a.y + 'px';
-  alertEl.style.transform = `scale(${a.s})`;
-  chatEl.style.left = c.x + 'px';
-  chatEl.style.top = c.y + 'px';
-  chatEl.style.width = c.w + 'px';
-  chatEl.style.height = c.h + 'px';
-  chatEl.style.setProperty('--cs', c.s);
-  const m = L.music;
-  musicEl.style.left = m.x + 'px';
-  musicEl.style.top = m.y + 'px';
-  musicEl.style.transform = `scale(${m.s})`;
+  const L = lay(), at = (el, o) => { el.style.left = o.x + 'px'; el.style.top = o.y + 'px'; el.classList.toggle('low', o.y < 48); };
+  for (const key in WID) {
+    const el = WID[key], o = L[key];
+    at(el, o); el.classList.toggle('off', !o.on);
+    if (key === 'chat') {
+      el.style.width = o.w + 'px'; el.style.height = o.h + 'px'; el.style.setProperty('--cs', o.s);
+    } else el.style.transform = `scale(${o.s})`;
+  }
   stage.querySelectorAll('.widget.blur').forEach((el, i) => {
     const b = L.blurs[i]; if (!b) return;
-    el.style.left = b.x + 'px'; el.style.top = b.y + 'px';
-    el.style.width = b.w + 'px'; el.style.height = b.h + 'px';
-    const v = el.querySelector('.bv video');
-    if (v) { v.style.left = -b.x + 'px'; v.style.top = -b.y + 'px'; }
+    at(el, b); el.style.width = b.w + 'px'; el.style.height = b.h + 'px';
+    const v = el.querySelector('video');
+    v.style.left = -b.x + 'px'; v.style.top = -b.y + 'px';
   });
-  stage.style.setProperty('--fx', (cfg.fx.px || 18) + 'px');
+  stage.querySelectorAll('.widget.item').forEach((el, i) => {
+    const it = L.items[i]; if (!it) return;
+    at(el, it);
+    if (it.type === 'image') el.style.width = it.w + 'px';
+    else { el.style.fontSize = it.s + 'px'; el.style.color = it.color; el.classList.toggle('bg', it.bg); }
+  });
+  stage.style.setProperty('--fx', cfg.fx.px + 'px');
   blurInfo();
 }
 function blurInfo() {
-  const el = $('#blurInfo'); if (!el) return;
-  const b = selKey && selKey.startsWith('blur:') ? lay().blurs[+selKey.slice(5)] : null;
-  el.textContent = b
+  const b = selKey && selKey.startsWith('blur:') ? getObj(selKey) : null;
+  $('#blurInfo').textContent = b
     ? `Zone choisie : x ${b.x}, y ${b.y}, taille ${b.w} × ${b.h} px`
     : 'Choisis une zone sur l’aperçu pour voir ses coordonnées.';
+}
+function renderAll() {
+  applyStyle(); setSize(); fit(); renderBlurs(); renderItems(); renderGoal(); renderScreen(); renderPoll();
+  if (MODE === 'edit') { UIPUTS.forEach(f => f()); $$('[data-ori]').forEach(b => b.setAttribute('aria-pressed', b.dataset.ori === ORI)); $$('[data-view]').forEach(b => b.setAttribute('aria-pressed', b.dataset.view === VIEW)); $$('.th').forEach(b => b.setAttribute('aria-pressed', b.dataset.theme === cfg.style.theme)); showSrc(); }
+}
+
+/* ================= Textes, objectif, compte à rebours ================= */
+const live = { followers: null, viewers: null, jeu: '', debut: 0 };
+const STATS = ['ovl.stats', MODE, ORI, SCREEN].join('.'); // chaque source OBS compte de son côté
+const stats = { follow: '', sub: '', raid: '', bits: '', key: '', n: 0, ...json(ls.get(STATS)) };
+const two = n => String(n).padStart(2, '0');
+const clock = s => { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600); return (h ? h + ':' : '') + two(Math.floor(s / 60) % 60) + ':' + two(s % 60); };
+let cdEnd = 0;
+const VARS = {
+  heure: () => new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }),
+  rebours: () => clock((cdEnd - Date.now()) / 1000),
+  followers: () => live.followers ?? '…',
+  viewers: () => live.viewers ?? '…',
+  duree: () => live.debut ? clock((Date.now() - live.debut) / 1000) : '…',
+  jeu: () => live.jeu || '…',
+  dernier_follow: () => stats.follow || '…',
+  dernier_sub: () => stats.sub || '…',
+  dernier_raid: () => stats.raid || '…',
+  derniers_bits: () => stats.bits || '…'
+};
+const fill = (tpl, v) => tpl.replace(/\{(\w+)\}/g, (m, name) => {
+  if (!Object.keys(v).includes(name)) return m;
+  return typeof v[name] === 'function' ? v[name]() : v[name];
+});
+const put = (el, t) => { if (el.textContent !== t) el.textContent = t; };
+function tick() {
+  stage.querySelectorAll('.item.text .c').forEach((el, i) => put(el, fill(el.dataset.t, VARS)));
+  const s = cfg.screens[VIEW];
+  if (s) put($('#screen time'), cdEnd > Date.now() ? VARS.rebours() : cdEnd ? 'C’est parti' : '');
+}
+function countdown(min) { cdEnd = min > 0 ? Date.now() + min * 60000 : 0; tick(); }
+function renderScreen() {
+  const s = cfg.screens[VIEW]; if (!s) return;
+  put($('#screen h2'), s.title); put($('#screen p'), s.sub);
+  if (MODE === 'edit') countdown(s.min); else tick();
+}
+function goalNow() {
+  const t = cfg.target;
+  if (t.kind === 'followers' && live.followers != null) return live.followers;
+  return t.from + (stats.key === t.kind + '|' + t.from ? stats.n : 0);
+}
+function renderGoal() {
+  const t = cfg.target, n = goalNow(), [a, b] = goalEl.querySelectorAll('.l span');
+  put(a, t.title); put(b, n.toLocaleString('fr-FR') + ' / ' + t.to.toLocaleString('fr-FR'));
+  goalEl.querySelector('i').style.width = Math.max(0, Math.min(100, (n - t.from) / Math.max(1, t.to - t.from) * 100)) + '%';
+}
+function track(a) {
+  const slot = { follow: 'follow', sub: 'sub', prime: 'sub', resub: 'sub', gift: 'sub', giftN: 'sub', raid: 'raid', bits: 'bits' }[a.k];
+  if (slot) stats[slot] = a.title;
+  const kind = { follow: 'followers', sub: 'subs', prime: 'subs', gift: 'subs', giftN: 'subs', bits: 'bits' }[a.k], t = cfg.target;
+  if (kind === 'followers' && live.followers != null) live.followers++;
+  if (kind === t.kind) {
+    const key = t.kind + '|' + t.from;
+    if (stats.key !== key) { stats.key = key; stats.n = 0; }
+    stats.n += a.n;
+  }
+  ls.set(STATS, JSON.stringify(stats));
+  renderGoal(); tick();
+}
+async function helix(path) {
+  try {
+    const r = await fetch('https://api.twitch.tv/helix/' + path, { headers: { Authorization: 'Bearer ' + cfg.token, 'Client-Id': cfg.clientId } });
+    return r.ok ? await r.json() : null;
+  } catch { return null; }
+}
+async function pollLive() {
+  if (cfg.token && cfg.uid) {
+    const [f, s] = await Promise.all([helix('channels/followers?first=1&broadcaster_id=' + cfg.uid), helix('streams?user_id=' + cfg.uid)]);
+    if (f) { live.followers = f.total; if (f.data && f.data[0]) stats.follow = f.data[0].user_name; }
+    if (s) { const d = s.data[0]; live.viewers = d ? d.viewer_count : 0; live.jeu = d ? d.game_name : ''; live.debut = d ? Date.parse(d.started_at) : 0; }
+    renderGoal();
+  }
+  clearTimeout(pollLive.t); pollLive.t = setTimeout(pollLive, 60000);
 }
 
 /* ================= Alertes ================= */
 const TIER = { '1000': 'Tier 1', '2000': 'Tier 2', '3000': 'Tier 3', Prime: 'Prime' };
+const alertOf = (kind, icon, title, v, meta, n = 1) =>
+  ({ k: kind, icon, title, sub: fill(cfg.text[kind] || DEF.text[kind], { nom: title, ...v }).trim() || 'a envoyé des bits', meta, n });
 const A = {
-  follow: n => ({ k: 'follow', icon: '💜', title: n, sub: 'te suit maintenant', meta: 'maintenant' }),
-  sub: (n, plan, months) => {
-    const prime = plan === 'Prime', re = months != null;
-    return {
-      k: prime ? 'prime' : 'sub', icon: prime ? '👑' : '⭐', title: n,
-      sub: re ? `se réabonne depuis ${months} mois` : (prime ? 's’abonne avec Prime' : 'vient de s’abonner'),
-      meta: TIER[plan] || 'Tier 1'
-    };
+  follow: n => alertOf('follow', '💜', n, {}, 'maintenant'),
+  sub: (n, plan, months, msg = '') => {
+    const prime = plan === 'Prime', tier = TIER[plan] || 'Tier 1';
+    return alertOf(months != null ? 'resub' : prime ? 'prime' : 'sub', prime ? '👑' : '⭐', n, { mois: months ?? 1, palier: tier, message: msg }, tier);
   },
-  gift: (g, r, plan) => ({ k: 'gift', icon: '🎁', title: g, sub: `a offert un sub à ${r}`, meta: TIER[plan] || 'Tier 1' }),
-  giftN: (g, n) => ({ k: 'gift', icon: '🎉', title: g, sub: `a offert ${n} subs à la commu`, meta: '×' + n }),
-  raid: (n, v) => ({ k: 'raid', icon: '🚀', title: n, sub: 'débarque en raid', meta: `${v} viewers` }),
-  bits: (n, b, msg) => ({ k: 'bits', icon: '💎', title: n, sub: msg || 'a envoyé des bits', meta: `${b} bits` }),
-  reward: (n, t, cost) => ({ k: 'reward', icon: '🎟️', title: n, sub: t, meta: `${cost} pts` })
+  gift: (g, r, plan) => alertOf('gift', '🎁', g, { pour: r, palier: TIER[plan] || 'Tier 1' }, TIER[plan] || 'Tier 1'),
+  giftN: (g, n) => alertOf('giftN', '🎉', g, { nb: n }, '×' + n, n),
+  raid: (n, v) => alertOf('raid', '🚀', n, { nb: v }, `${v} viewers`, v),
+  bits: (n, b, msg) => alertOf('bits', '💎', n, { nb: b, message: msg || '' }, `${b} bits`, b),
+  reward: (n, t, cost) => alertOf('reward', '🎟️', n, { recompense: t, nb: cost }, `${cost} pts`)
 };
 
 const island = $('#island');
@@ -559,7 +927,10 @@ const queue = [];
 let busy = false;
 
 function push(a, test) {
-  if (!test && cfg.types[a.k] === false) return;
+  if (!test) {
+    track(a); logAlert(a);
+    if (cfg.types[a.k] === false || a.n < (cfg.min[a.k] || 0)) return;
+  }
   a.test = !!test;
   if (queue.length > 30) queue.shift();
   queue.push(a);
@@ -569,7 +940,7 @@ async function next() {
   const a = queue.shift();
   if (!a) { busy = false; return; }
   busy = true;
-  await show(a);
+  if (lay().alert.on) await show(a);
   setTimeout(next, 300);
 }
 function show(a) {
@@ -578,28 +949,47 @@ function show(a) {
     I.t.textContent = a.title;
     I.s.textContent = a.sub;
     I.m.textContent = a.meta || '';
-    if (cfg.sound && (MODE === 'overlay' || a.test)) chime();
+    if (cfg.sound && (MODE === 'overlay' || a.test)) alone(() => play(cfg.snds[a.k] || cfg.snd));
+    const pad = $(`.pad[data-test="${a.k}"]`);
+    if (pad) pad.classList.add('on');
     const hold = cfg.hold * 1000;
     island.classList.add('on');
     setTimeout(() => island.classList.add('open'), 420);
     setTimeout(() => island.classList.remove('open'), 420 + hold);
-    setTimeout(() => island.classList.remove('on'), 420 + hold + 650);
+    setTimeout(() => { island.classList.remove('on'); if (pad) pad.classList.remove('on'); }, 420 + hold + 650);
     setTimeout(res, 420 + hold + 1000);
   });
 }
-let ac;
-function chime() {
+
+/* ---------- Sons : [fréquence, départ, durée, forme] ---------- */
+const SOUNDS = {
+  carillon: ['Carillon', [[880, 0, .5], [1318, .09, .5]]],
+  goutte: ['Goutte', [[520, 0, .16], [780, .07, .16], [1170, .14, .3]]],
+  piece: ['Pièce', [[988, 0, .09, 'square'], [1319, .08, .4, 'square']]],
+  fanfare: ['Fanfare', [[523, 0, .2, 'triangle'], [659, .12, .2, 'triangle'], [784, .24, .2, 'triangle'], [1047, .36, .7, 'triangle']]],
+  grave: ['Grave', [[196, 0, .6], [147, .14, .9]]]
+};
+let ac, srcOn = true;
+// Plusieurs sources OBS ouvertes (horizontal, vertical, écrans) : une seule joue le son
+function alone(fn) {
+  if (!srcOn) return;
+  if (!navigator.locks) return fn();
+  navigator.locks.request('ovl-son', { ifAvailable: true }, l => { if (l) { fn(); return new Promise(r => setTimeout(r, 1500)); } });
+}
+function play(name) {
   try {
+    if (name === 'aucun') return;
+    if (name === 'perso') { const au = new Audio(cfg.sndUrl); au.volume = cfg.vol / 100; au.play().catch(() => toast('Ton son est illisible : vérifie son adresse')); return; }
     ac = ac || new AudioContext();
-    const t = ac.currentTime;
-    [[880, 0], [1318, .09]].forEach(([f, d]) => {
+    const t = ac.currentTime + .01, peak = Math.max(.0002, .3 * cfg.vol / 100);
+    (SOUNDS[name] || SOUNDS.carillon)[1].forEach(([f, d, len, type]) => {
       const o = ac.createOscillator(), g = ac.createGain();
-      o.type = 'sine'; o.frequency.value = f;
+      o.type = type || 'sine'; o.frequency.value = f;
       g.gain.setValueAtTime(.0001, t + d);
-      g.gain.exponentialRampToValueAtTime(.18, t + d + .02);
-      g.gain.exponentialRampToValueAtTime(.0001, t + d + .5);
+      g.gain.exponentialRampToValueAtTime(type === 'square' ? peak * .4 : peak, t + d + .02);
+      g.gain.exponentialRampToValueAtTime(.0001, t + d + len);
       o.connect(g).connect(ac.destination);
-      o.start(t + d); o.stop(t + d + .55);
+      o.start(t + d); o.stop(t + d + len + .05);
     });
   } catch {}
 }
@@ -607,51 +997,138 @@ function chime() {
 /* ================= Chat ================= */
 const msgs = chatEl.querySelector('.msgs');
 function fixColor(c, n) {
-  if (!c || c[0] !== '#' || c.length < 7) {
+  const light = THEMES[cfg.style.theme].light;
+  if (!/^#[0-9a-f]{6}$/i.test(c || '')) {
     const P = ['#ff7a59', '#5fd0ff', '#7dff9a', '#ffd166', '#c792ff', '#ff8fb8'];
     let h = 0; for (const ch of n) h = (h * 31 + ch.charCodeAt(0)) | 0;
-    return P[Math.abs(h) % P.length];
+    c = P[Math.abs(h) % P.length];
   }
-  const r = parseInt(c.slice(1, 3), 16), g = parseInt(c.slice(3, 5), 16), b = parseInt(c.slice(5, 7), 16);
-  if ((.299 * r + .587 * g + .114 * b) / 255 < .5) {
-    const mix = v => Math.round(v + (255 - v) * .45);
-    return `rgb(${mix(r)},${mix(g)},${mix(b)})`;
-  }
-  return c;
+  const v = rgb(c);
+  if (light) return lum(v) > .45 ? mix(v, 0, .5) : c;
+  return lum(v) < .5 ? mix(v, 255, .45) : c;
+}
+const listOf = s => s.toLowerCase().split(',').map(x => x.trim()).filter(Boolean);
+const LINK = /\b(?:https?:\/\/|www\.)\S+|\b[\w-]+\.(?:com|fr|net|org|tv|gg|io|be|co|me|xyz|shop)\b(?:\/\S*)?/gi;
+function clean(t) {
+  if (cfg.chatOpt.noLinks) t = t.replace(LINK, '[lien masqué]');
+  for (const w of listOf(cfg.chatOpt.words)) t = t.replace(new RegExp(w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'), m => '•'.repeat(m.length));
+  return t;
+}
+const EXT = new Map();
+let roomId = '', extRoom = '';
+function loadEmotes() {
+  if (!cfg.chatOpt.emotes || !roomId || extRoom === roomId) return;
+  const id = extRoom = roomId;
+  const bttv = l => (l || []).map(e => [e.code, `https://cdn.betterttv.net/emote/${e.id}/2x`]);
+  const ffz = r => Object.values(r.sets || {}).flatMap(s => (s.emoticons || []).map(e => [e.name, e.urls['2'] || e.urls['1']]));
+  const stv = s => ((s && s.emotes) || []).map(e => [e.name, `https://cdn.7tv.app/emote/${e.id}/2x.webp`]);
+  // Du moins au plus prioritaire : à nom égal, l’emote de la chaîne gagne
+  const from = [
+    ['https://api.betterttv.net/3/cached/emotes/global', bttv],
+    ['https://api.frankerfacez.com/v1/set/global', ffz],
+    ['https://7tv.io/v3/emote-sets/global', stv],
+    ['https://api.betterttv.net/3/cached/users/twitch/' + id, r => [...bttv(r.sharedEmotes), ...bttv(r.channelEmotes)]],
+    ['https://api.frankerfacez.com/v1/room/id/' + id, ffz],
+    ['https://7tv.io/v3/users/twitch/' + id, r => stv(r.emote_set)]
+  ], got = [];
+  EXT.clear();
+  from.forEach(async ([url, read], i) => {
+    try {
+      const r = await fetch(url); if (!r.ok) return;
+      got[i] = read(await r.json());
+    } catch { return; }
+    if (extRoom === id) got.forEach(l => l.forEach(([n, u]) => EXT.set(n, u))); // utilisable dès qu’une source répond
+  });
 }
 function renderText(el, text, emotes) {
-  const chars = Array.from(text), ranges = [];
+  const chars = Array.from(text), ranges = [], seen = [];
   if (emotes) emotes.split('/').forEach(p => {
     const [id, pos] = p.split(':');
     (pos || '').split(',').forEach(r => { const [s, e] = r.split('-').map(Number); if (!isNaN(s) && !isNaN(e)) ranges.push({ s, e, id }); });
   });
   ranges.sort((a, b) => a.s - b.s);
+  const add = (src, alt) => { const img = new Image(); img.src = src; img.className = 'emote'; img.alt = alt; el.append(img); seen.push(src); };
+  const words = t => clean(t).split(/(\s+)/).forEach(w => {
+    const src = cfg.chatOpt.emotes && EXT.get(w);
+    if (src) add(src, w); else if (w) el.append(w);
+  });
   let i = 0;
-  const flush = to => { if (to > i) el.append(chars.slice(i, to).join('')); };
+  const flush = to => { if (to > i) words(chars.slice(i, to).join('')); };
   for (const r of ranges) {
     if (r.s < i) continue;
     flush(r.s);
-    const img = new Image();
-    img.src = `https://static-cdn.jtvnw.net/emoticons/v2/${encodeURIComponent(r.id)}/default/dark/2.0`;
-    img.className = 'emote';
-    img.alt = chars.slice(r.s, r.e + 1).join('');
-    el.append(img);
+    add(`https://static-cdn.jtvnw.net/emoticons/v2/${encodeURIComponent(r.id)}/default/dark/2.0`, chars.slice(r.s, r.e + 1).join(''));
     i = r.e + 1;
   }
   flush(chars.length);
+  if (cfg.rain) rain(seen);
 }
+function rain(srcs) {
+  const box = $('#rain');
+  srcs.slice(0, 6).forEach((src, i) => {
+    if (box.children.length > 40) return;
+    const im = new Image(); im.src = src; im.alt = '';
+    im.style.cssText = `left:${4 + Math.random() * 88}%;opacity:0;animation-duration:${5 + Math.random() * 3}s;animation-delay:${i * .18}s;--dx:${Math.random() * 240 - 120}px;--r:${Math.random() * 80 - 40}deg`;
+    im.onanimationend = im.onerror = () => im.remove();
+    box.append(im);
+  });
+}
+const ROLES = { broadcaster: ['Stream', '#ff8088'], moderator: ['Modo', '#3ddc97'], vip: ['VIP', '#ff9be8'], subscriber: ['Sub', '#c9a6ff'], founder: ['Sub', '#c9a6ff'] };
 function addChat(m) {
   const el = document.createElement('div');
   el.className = 'msg' + (m.action ? ' act' : '');
+  el.dataset.id = m.id || ''; el.dataset.user = m.user || '';
+  const role = cfg.chatOpt.roles && Object.keys(ROLES).find(r => (m.badges || '').split(',').some(b => b.split('/')[0] === r));
+  if (role) {
+    const p = document.createElement('span'); p.className = 'role';
+    [p.textContent, p.style.background] = ROLES[role]; el.append(p);
+  }
   const n = document.createElement('b');
   n.textContent = m.name;
   n.style.color = fixColor(m.color, m.name);
-  const t = document.createElement('span');
+  const t = document.createElement('span'); t.className = 'x';
   renderText(t, m.text, m.emotes);
   el.append(n, t);
   msgs.append(el);
   while (msgs.children.length > 40) msgs.firstChild.remove();
   if (cfg.fade > 0) setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 550); }, cfg.fade * 1000);
+}
+function dropChat(test) { [...msgs.children].filter(test).forEach(e => e.remove()); }
+
+/* ---------- Sondage : les viewers votent dans le chat ---------- */
+const DEMO_POLL = { q: 'Quel jeu ce soir ?', o: ['Minecraft', 'Rocket League', 'On discute'], v: new Map([['a', 0], ['b', 1], ['c', 1], ['d', 2], ['e', 1]]) };
+let poll = null, pollT = 0;
+function pollStart(txt) {
+  const [q, ...o] = String(txt).split('|').map(x => x.trim()).filter(Boolean);
+  if (o.length < 2) return false;
+  poll = { q, o: o.slice(0, 5), v: new Map() };
+  clearTimeout(pollT); pollT = setTimeout(pollEnd, 120000);
+  renderPoll(); return true;
+}
+function pollVote(user, text) {
+  const m = /^(?:!vote\s+)?([1-5])$/.exec(text.trim());
+  if (!poll || poll.done || !m || +m[1] > poll.o.length) return;
+  poll.v.set(user, +m[1] - 1); renderPoll();
+}
+function pollEnd() {
+  if (!poll || poll.done) return;
+  poll.done = true; renderPoll();
+  clearTimeout(pollT); pollT = setTimeout(() => { poll = null; renderPoll(); }, 12000);
+}
+function renderPoll() {
+  const p = poll || (!VIEW && (MODE === 'edit' || TEST) ? DEMO_POLL : null), card = pollEl.querySelector('.card');
+  card.classList.toggle('on', !!p); if (!p) return;
+  const total = p.v.size, n = p.o.map((_, i) => [...p.v.values()].filter(v => v === i).length), best = Math.max(...n);
+  put(card.querySelector('.q'), clean(p.q));
+  put(card.querySelector('.h'), p.done ? `Terminé, ${total} vote${total > 1 ? 's' : ''}` : `Tape le numéro dans le chat (${total} vote${total > 1 ? 's' : ''})`);
+  const box = card.querySelector('.os');
+  if (box.children.length !== p.o.length) box.innerHTML = p.o.map(() => '<div class="o"><div><span class="cut"></span><span></span></div><div class="bar"><i></i></div></div>').join('');
+  p.o.forEach((o, i) => {
+    const el = box.children[i], pc = total ? Math.round(n[i] / total * 100) : 0, [a, b] = el.querySelectorAll('span');
+    put(a, `${i + 1}. ${clean(o)}`); put(b, pc + ' %');
+    el.querySelector('i').style.width = pc + '%';
+    el.classList.toggle('win', total > 0 && n[i] === best);
+  });
 }
 
 /* ================= Statut ================= */
@@ -683,20 +1160,27 @@ let irc = null, ircGen = 0;
 function startIRC() {
   const gen = ++ircGen;
   try { irc && irc.close(); } catch {}
-  irc = null;
+  irc = null; roomId = '';
   const ch = cfg.channel.toLowerCase().replace(/^#/, '').trim();
-  if (!ch) { setStatus('irc', 'off', 'Chaîne non renseignée'); return; }
+  if (!ch) { setStatus('irc', '', 'Chaîne non renseignée'); return; }
   setStatus('irc', 'wait', 'Connexion au chat…');
   const ws = new WebSocket('wss://irc-ws.chat.twitch.tv:443');
   irc = ws;
+  let seen = Date.now();
+  // Coupure réseau silencieuse : sans réponse au PING, on relance la connexion
+  const dog = setInterval(() => {
+    if (Date.now() - seen > 90000) ws.close();
+    else if (ws.readyState === 1) ws.send('PING :ovl');
+  }, 40000);
   ws.onopen = () => {
     ws.send('CAP REQ :twitch.tv/tags twitch.tv/commands');
     ws.send('PASS SCHMOOPIIE');
     ws.send('NICK justinfan' + Math.floor(1000 + Math.random() * 80000));
     ws.send('JOIN #' + ch);
   };
-  ws.onmessage = e => e.data.split('\r\n').filter(Boolean).forEach(line => onIRC(line, ws, ch));
+  ws.onmessage = e => { seen = Date.now(); if (gen === ircGen) e.data.split('\r\n').filter(Boolean).forEach(line => onIRC(line, ws, ch)); };
   ws.onclose = () => {
+    clearInterval(dog);
     if (gen !== ircGen) return;
     setStatus('irc', 'wait', 'Reconnexion…');
     setTimeout(() => { if (gen === ircGen) startIRC(); }, 3000);
@@ -704,37 +1188,50 @@ function startIRC() {
 }
 function onIRC(line, ws, ch) {
   if (line.startsWith('PING')) { ws.send('PONG :tmi.twitch.tv'); return; }
-  const m = parseIRC(line), t = m.tags;
-  if (m.cmd === 'JOIN' || m.cmd === '366') { setStatus('irc', 'on', 'Chat connecté à #' + ch); return; }
-  if (m.cmd === 'PRIVMSG') {
-    let text = m.trailing, action = false;
-    if (text.startsWith('\u0001ACTION ')) { text = text.slice(8, -1); action = true; }
-    const name = t['display-name'] || m.prefix.split('!')[0];
-    const bits = +t.bits || 0;
-    if (bits > 0) push(A.bits(name, bits, text.replace(/\b[Cc]heer\d+\b/g, '').trim()));
-    if (cfg.hideCmd && text.startsWith('!')) return;
-    addChat({ name, color: t.color, text, emotes: t.emotes, action });
-    return;
-  }
-  if (m.cmd === 'USERNOTICE') {
-    const id = t['msg-id'], plan = t['msg-param-sub-plan'];
-    let name = t['display-name'] || t.login || 'Quelqu’un';
-    if ((t.login || '') === 'ananonymousgifter') name = 'Anonyme';
-    switch (id) {
-      case 'sub': push(A.sub(name, plan)); break;
-      case 'resub': push(A.sub(name, plan, +t['msg-param-cumulative-months'] || 1)); break;
-      case 'submysterygift': {
-        const oid = t['msg-param-origin-id']; if (oid) massIds.add(oid);
-        push(A.giftN(name, +t['msg-param-mass-gift-count'] || 1));
-        break;
+  const m = parseIRC(line), t = m.tags, user = m.prefix.split('!')[0];
+  switch (m.cmd) {
+    case 'JOIN': case '366': setStatus('irc', 'on', 'Chat connecté à #' + ch); return;
+    case 'ROOMSTATE': if (t['room-id']) { roomId = t['room-id']; loadEmotes(); } return;
+    case 'CLEARCHAT': dropChat(e => !m.trailing || e.dataset.user === m.trailing); return;
+    case 'CLEARMSG': dropChat(e => e.dataset.id === t['target-msg-id']); return;
+    case 'PRIVMSG': {
+      let text = m.trailing, action = false;
+      if (text.startsWith('\u0001ACTION ')) { text = text.slice(8, -1); action = true; }
+      const name = t['display-name'] || user, bits = +t.bits || 0;
+      if (bits > 0) push(A.bits(name, bits, clean(text.replace(/\b[Cc]heer\d+\b/g, '').trim())));
+      const cmd = /^!(\w+)\s*(.*)$/.exec(text);
+      if (cmd && /(^|,)(broadcaster|moderator)\//.test(t.badges || '')) {
+        if (cmd[1] === 'sondage') pollStart(cmd[2]);
+        else if (cmd[1] === 'finsondage') pollEnd();
+        else if (cmd[1] === 'rebours') countdown(parseFloat(cmd[2]) || 0);
       }
-      case 'subgift': case 'anonsubgift':
-        if (t['msg-param-community-gift-id'] || massIds.has(t['msg-param-origin-id'])) break;
-        push(A.gift(name, t['msg-param-recipient-display-name'] || 'quelqu’un', plan));
-        break;
-      case 'raid':
-        push(A.raid(t['msg-param-displayName'] || t['msg-param-login'] || name, +t['msg-param-viewerCount'] || 0));
-        break;
+      pollVote(user, text);
+      if ((cmd && cfg.hideCmd) || listOf(cfg.chatOpt.bots).includes(user.toLowerCase())) return;
+      addChat({ name, user, id: t.id, badges: t.badges, color: t.color, text, emotes: t.emotes, action });
+      return;
+    }
+    case 'USERNOTICE': {
+      const id = t['msg-id'], plan = t['msg-param-sub-plan'];
+      let name = t['display-name'] || t.login || 'Quelqu’un';
+      if ((t.login || '') === 'ananonymousgifter') name = 'Anonyme';
+      switch (id) {
+        case 'sub': push(A.sub(name, plan, null, clean(m.trailing))); break;
+        case 'resub': push(A.sub(name, plan, +t['msg-param-cumulative-months'] || 1, clean(m.trailing))); break;
+        case 'submysterygift': {
+          const oid = t['msg-param-origin-id']; if (oid) massIds.add(oid);
+          push(A.giftN(name, +t['msg-param-mass-gift-count'] || 1));
+          break;
+        }
+        case 'subgift': case 'anonsubgift':
+          if (t['msg-param-community-gift-id'] || massIds.has(t['msg-param-origin-id'])) break;
+          push(A.gift(name, t['msg-param-recipient-display-name'] || 'quelqu’un', plan));
+          break;
+        case 'raid':
+          push(A.raid(t['msg-param-displayName'] || t['msg-param-login'] || name, +t['msg-param-viewerCount'] || 0));
+          break;
+      }
+      // Message joint à un sub, ou annonce d’un modo
+      if (m.trailing && /^(sub|resub|announcement)$/.test(id)) addChat({ name, user: t.login, id: t.id, badges: t.badges, color: t.color, text: m.trailing, emotes: t.emotes });
     }
   }
 }
@@ -743,7 +1240,7 @@ function onIRC(line, ws, ch) {
 let esGen = 0, esSock = null;
 function startES() { const gen = ++esGen; esSock = null; openES('wss://eventsub.wss.twitch.tv/ws', false, gen); }
 function openES(url, isRe, gen) {
-  if (!cfg.token || !cfg.uid) { setStatus('es', 'off', 'Compte non connecté'); return; }
+  if (!cfg.token || !cfg.uid) { setStatus('es', '', 'Compte non connecté'); return; }
   if (!isRe) setStatus('es', 'wait', 'Connexion…');
   const ws = new WebSocket(url);
   let ka = null, ms = 20000;
@@ -788,8 +1285,11 @@ async function subscribeAll(sid) {
     sub('channel.follow', '2', { ...b, moderator_user_id: cfg.uid }, sid),
     sub('channel.channel_points_custom_reward_redemption.add', '1', b, sid)
   ]);
-  if (f === 'ok') setStatus('es', 'on', r === 'ok' ? 'Follows et points de chaîne actifs' : 'Follows actifs (points de chaîne refusés)');
-  else setStatus('es', 'off', `Follows indisponibles (erreur ${f}) : reconnecte-toi à Twitch`);
+  if (f === 'ok') setStatus('es', 'on', (r === 'ok' ? 'Follows et points de chaîne actifs' : 'Follows actifs (points de chaîne refusés)') + (tokenDays ? `, encore ${tokenDays} jours avant de devoir te reconnecter` : ''));
+  else {
+    setStatus('es', 'off', `Follows indisponibles (erreur ${f}) : reconnecte-toi à Twitch`);
+    if (f === 401) { esGen++; if (esSock) esSock.close(); } // jeton expiré : inutile de réessayer en boucle
+  }
 }
 function onES(type, e) {
   if (type === 'channel.follow') push(A.follow(e.user_name));
@@ -806,19 +1306,22 @@ async function copy(text, label) {
   try { await navigator.clipboard.writeText(text); toast(label + ' copié'); }
   catch { toast('Copie impossible : affiche le lien et sélectionne-le à la main'); }
 }
+let tokenDays = 0;
 async function validate() {
-  try {
-    const r = await fetch('https://id.twitch.tv/oauth2/validate', { headers: { Authorization: 'OAuth ' + cfg.token } });
-    if (!r.ok) throw 0;
+  let r;
+  try { r = await fetch('https://id.twitch.tv/oauth2/validate', { headers: { Authorization: 'OAuth ' + cfg.token } }); }
+  catch { return; } // hors ligne : on garde le jeton
+  if (r.ok) {
     const j = await r.json();
     cfg.uid = j.user_id; cfg.login = j.login;
     cfg.clientId = cfg.clientId || j.client_id;
     if (!cfg.channel) cfg.channel = j.login;
-  } catch {
+    tokenDays = Math.round(j.expires_in / 86400);
+  } else if (r.status === 401) {
     cfg.token = ''; cfg.uid = ''; cfg.login = '';
     toast('Jeton Twitch expiré : reconnecte-toi');
   }
-  save();
+  save(false);
 }
 async function handleAuth() {
   if (!location.hash.includes('access_token')) return;
@@ -841,7 +1344,7 @@ function login() {
 function authUI() {
   $('#login').hidden = !!cfg.token;
   $('#logout').hidden = !cfg.token;
-  if (!cfg.token) setStatus('es', 'off', 'Compte non connecté');
+  if (!cfg.token) setStatus('es', '', 'Compte non connecté');
   else if (cfg.login) $('#s-es').textContent = 'Connecté : ' + cfg.login;
   $('#spLogin').hidden = !!cfg.spotify.rt;
   $('#spLogout').hidden = !cfg.spotify.rt;
@@ -856,12 +1359,10 @@ const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\
 
 function initSpotify() {
   SP.rt = cfg.spotify.rt;
-  if (MODE === 'overlay') {
-    try {
-      const st = JSON.parse(ls.get('ovl.sp') || 'null');
-      if (st && st.src === cfg.spotify.rt && st.rt) SP.rt = st.rt;
-    } catch {}
-  }
+  const st = json(ls.get(MODE === 'edit' ? 'ovl.sp.edit' : 'ovl.sp'));
+  if (!st || st.src !== cfg.spotify.rt) return;
+  SP.at = st.at || ''; SP.exp = st.exp || 0;
+  if (MODE === 'overlay' && st.rt) SP.rt = st.rt;
 }
 async function spPost(body) {
   try {
@@ -874,19 +1375,24 @@ async function spPost(body) {
 function spStore(j) {
   SP.at = j.access_token;
   SP.exp = Date.now() + (j.expires_in - 60) * 1000;
-  if (j.refresh_token) {
-    SP.rt = j.refresh_token;
-    if (MODE === 'edit') { cfg.spotify.rt = SP.rt; save(); }
-    else ls.set('ovl.sp', JSON.stringify({ src: cfg.spotify.rt, rt: SP.rt }));
-  }
+  if (j.refresh_token) SP.rt = j.refresh_token;
+  if (MODE === 'edit') { cfg.spotify.rt = SP.rt; save(); }
+  spKeep();
 }
+function spKeep() { ls.set(MODE === 'edit' ? 'ovl.sp.edit' : 'ovl.sp', JSON.stringify({ src: cfg.spotify.rt, rt: SP.rt, at: SP.at, exp: SP.exp })); }
 async function spToken() {
   if (SP.at && Date.now() < SP.exp) return SP.at;
-  if (!SP.rt || !cfg.spotify.clientId) return null;
-  const j = await spPost({ grant_type: 'refresh_token', refresh_token: SP.rt, client_id: cfg.spotify.clientId });
-  if (!j) return null;
-  spStore(j);
-  return SP.at;
+  // Spotify change le jeton à chaque renouvellement : si l’éditeur le faisait, celui d’OBS ne marcherait plus
+  if (!SP.rt || !cfg.spotify.clientId || MODE === 'edit') return null;
+  const renew = async () => {
+    initSpotify(); // une autre source OBS a pu renouveler entre-temps
+    if (SP.at && Date.now() < SP.exp) return SP.at;
+    const j = await spPost({ grant_type: 'refresh_token', refresh_token: SP.rt, client_id: cfg.spotify.clientId });
+    if (!j) return null;
+    spStore(j);
+    return SP.at;
+  };
+  return navigator.locks ? navigator.locks.request('ovl-sp', renew) : renew();
 }
 async function spLogin() {
   const id = cfg.spotify.clientId;
@@ -972,12 +1478,13 @@ function tickBar() {
   M.bar.style.width = Math.max(0, Math.min(100, p / t.dur * 100)) + '%';
 }
 async function spPoll() {
-  if (!SP.rt) { setStatus('sp', 'off', 'Spotify non connecté'); renderTrack(null); return; }
+  if (!SP.rt) { setStatus('sp', '', 'Spotify non connecté'); renderTrack(null); return; }
   const at = await spToken();
+  if (!at && MODE === 'edit') { setStatus('sp', 'on', 'Spotify connecté. L’aperçu est en pause ici, OBS continue.'); renderTrack(null); return 30000; }
   if (!at) { setStatus('sp', 'off', 'Connexion Spotify expirée : reconnecte-toi'); renderTrack(null); return 15000; }
   const r = await fetch('https://api.spotify.com/v1/me/player/currently-playing?additional_types=episode', { headers: { Authorization: 'Bearer ' + at } });
   if (r.status === 204) { setStatus('sp', 'on', 'Connecté, rien en lecture'); renderTrack(null); return; }
-  if (r.status === 401) { SP.at = ''; return 1000; }
+  if (r.status === 401) { SP.at = ''; SP.exp = 0; spKeep(); return 2000; }
   if (r.status === 403) { setStatus('sp', 'off', 'Accès refusé : ajoute ton compte dans « User Management » sur le dashboard Spotify'); renderTrack(null); return 15000; }
   if (r.status === 429) return (+r.headers.get('Retry-After') || 10) * 1000;
   if (!r.ok) return 8000;
@@ -993,7 +1500,7 @@ async function spPoll() {
 }
 async function lfPoll() {
   const { user, key } = cfg.lastfm;
-  if (!user || !key) { setStatus('sp', 'off', 'Renseigne ton pseudo et ta clé d’API Last.fm'); renderTrack(null); return 10000; }
+  if (!user || !key) { setStatus('sp', '', 'Renseigne ton pseudo et ta clé d’API Last.fm'); renderTrack(null); return 10000; }
   let r;
   try {
     r = await fetch('https://ws.audioscrobbler.com/2.0/?' + new URLSearchParams({ method: 'user.getrecenttracks', user, api_key: key, format: 'json', limit: '1' }));
@@ -1032,7 +1539,8 @@ let musicTimer = null, mGen = 0;
 async function spLoop() {
   const g = ++mGen;
   let delay = 4000;
-  try { delay = (await musicPoll()) || 4000; } catch {}
+  // Source OBS pas affichée ou bloc masqué : on n’interroge pas le service de musique
+  if (MODE === 'edit' || (!document.hidden && lay().music.on)) try { delay = (await musicPoll()) || 4000; } catch {}
   if (g === mGen) musicTimer = setTimeout(spLoop, delay);
 }
 function kick() { setStatus('sp', 'wait', 'Vérification…'); renderTrack(null); clearTimeout(musicTimer); spLoop(); }
@@ -1042,7 +1550,7 @@ function showSrc() {
 
 /* ================= Tests ================= */
 const NAMES = ['Lina_Dev', 'Maxime', 'YukiPlays', 'NightOwl_', 'Zoé', 'Kévin_TV', 'PixelFox', 'Camille'];
-const SAMPLES = ['Salut tout le monde !', 'Trop bien cet overlay 🔥', 'GG pour la game', 'On est là depuis le début', 'Quelqu’un a l’id de la musique ?', 'Let’s goooo'];
+const SAMPLES = [['Salut tout le monde !'], ['Trop bien cet overlay 🔥'], ['GG bien joué Kappa', '25:13-17'], ['On est là depuis le début'], ['Quelqu’un a le nom de la musique ?'], ['Let’s goooo']];
 const COLORS = ['#ff6b6b', '#4dabf7', '#69db7c', '#ffd43b', '#da77f2', '#ff922b'];
 const rnd = a => a[Math.floor(Math.random() * a.length)];
 const TESTS = {
@@ -1056,7 +1564,10 @@ const TESTS = {
   bits: () => A.bits(rnd(NAMES), 500, 'Bravo pour le stream !'),
   reward: () => A.reward(rnd(NAMES), 'Hydrate-toi', 500)
 };
-function testChat() { addChat({ name: rnd(NAMES), color: rnd(COLORS), text: rnd(SAMPLES) }); }
+function testChat() {
+  const [text, emotes] = rnd(SAMPLES);
+  addChat({ name: rnd(NAMES), color: rnd(COLORS), text, emotes, badges: rnd(['', '', 'subscriber/3', 'moderator/1', 'vip/1']) });
+}
 
 /* ================= Mode test dans OBS ================= */
 let DBG = null;
@@ -1115,69 +1626,135 @@ async function startFx() {
   }
 }
 
-/* ================= Déplacement / redimensionnement ================= */
-let drag = null, selKey = null;
-function getObj(key) { return key && key.startsWith('blur:') ? lay().blurs[+key.slice(5)] : lay()[key]; }
-function select(key) {
-  selKey = key;
-  document.querySelectorAll('.widget').forEach(w => w.classList.toggle('sel', w.dataset.key === key));
-  blurInfo();
+/* ================= Blocs ajoutés : zones floutées, textes, images ================= */
+function makeWidget(cls, key, label, inner) {
+  const d = document.createElement('div');
+  d.className = 'widget ' + cls; d.dataset.key = key;
+  d.innerHTML = `<span class="tag">${label}</span><div class="rz"></div>`;
+  d.prepend(inner); stage.append(d);
+  return d;
 }
 function renderBlurs() {
   stage.querySelectorAll('.widget.blur').forEach(e => e.remove());
   lay().blurs.forEach((b, i) => {
-    const d = document.createElement('div');
-    d.className = 'widget blur';
-    d.dataset.key = 'blur:' + i;
-    d.innerHTML = '<div class="bv"><video muted playsinline autoplay></video></div><span class="tag">Zone floutée</span><div class="rz" title="Redimensionner"></div>';
-    stage.append(d);
+    const bv = document.createElement('div'); bv.className = 'bv';
+    bv.innerHTML = '<video muted playsinline autoplay></video>';
+    makeWidget('blur', 'blur:' + i, 'Zone floutée', bv);
   });
-  applyLayout();
-  attachFx();
-  select(selKey && getObj(selKey) ? selKey : null);
+  applyLayout(); attachFx(); startFx(); renderLists();
 }
-function removeBlur() {
-  if (!selKey || !selKey.startsWith('blur:')) { toast('Choisis d’abord une zone sur l’aperçu'); return; }
-  lay().blurs.splice(+selKey.slice(5), 1);
-  selKey = null; save(); renderBlurs();
+function renderItems() {
+  stage.querySelectorAll('.widget.item').forEach(e => e.remove());
+  lay().items.forEach((it, i) => {
+    const img = it.type === 'image', c = document.createElement(img ? 'img' : 'div');
+    c.className = 'c';
+    const w = makeWidget('item ' + it.type, 'item:' + i, img ? 'Image' : 'Texte', c);
+    if (img) { c.alt = ''; c.onload = () => w.classList.remove('bad'); c.onerror = () => w.classList.add('bad'); if (it.url) c.src = it.url; else w.classList.add('bad'); }
+    else c.dataset.t = it.text;
+  });
+  applyLayout(); tick(); renderLists();
 }
+
+/* ================= Sélection, déplacement, taille ================= */
+let drag = null, selKey = null;
+function getObj(key) {
+  if (!key) return null;
+  const [t, i] = key.split(':');
+  return t === 'blur' ? lay().blurs[i] : t === 'item' ? lay().items[i] : lay()[t];
+}
+function select(key) {
+  selKey = key && getObj(key) ? key : null;
+  $$('.widget').forEach(w => w.classList.toggle('sel', w.dataset.key === selKey));
+  $$('.list li').forEach(l => l.classList.toggle('sel', !!selKey && l.dataset.pick === selKey));
+  const it = selKey && selKey.startsWith('item:') ? getObj(selKey) : null;
+  $('#form-text').hidden = !it || it.type !== 'text';
+  $('#form-image').hidden = !it || it.type !== 'image';
+  if (it) $$(`#form-${it.type} [data-i]`).forEach(el => { if (el.type === 'checkbox') el.checked = it[el.dataset.i]; else el.value = it[el.dataset.i]; out(el); });
+  blurInfo();
+}
+function removeSel() {
+  const [t, i] = (selKey || '').split(':');
+  if (i === undefined) return;
+  lay()[t + 's'].splice(+i, 1);
+  selKey = null; save(); renderBlurs(); renderItems();
+}
+function renderLists() {
+  if (MODE !== 'edit') return;
+  const fillList = (ul, arr, type, label) => {
+    ul.hidden = !arr.length;
+    ul.replaceChildren(...arr.map((o, i) => {
+      const li = document.createElement('li'), nm = document.createElement('button'), del = document.createElement('button');
+      li.dataset.pick = type + ':' + i;
+      nm.className = 'nm'; nm.textContent = label(o, i); nm.onclick = () => select(li.dataset.pick);
+      del.className = 'btn mini quiet'; del.textContent = 'Supprimer'; del.onclick = () => { selKey = li.dataset.pick; removeSel(); };
+      li.append(nm, del); return li;
+    }));
+  };
+  fillList($('#items'), lay().items, 'item', o => o.type === 'text' ? o.text.trim() || 'Texte vide' : 'Image ' + (o.url.split('/').pop() || 'sans adresse'));
+  fillList($('#blurs'), lay().blurs, 'blur', (o, i) => 'Zone ' + (i + 1));
+  select(selKey);
+}
+function addItem(it) {
+  const { w: W, h: H } = SZ(), L = lay();
+  L.items.push({ ...ITEM[it.type], x: Math.round(W / 2 - 200), y: Math.round(H / 2 - 60), ...it });
+  save(); renderItems(); select('item:' + (L.items.length - 1));
+}
+function guides(x, y) {
+  $('#gx').style.display = x == null ? 'none' : 'block'; $('#gy').style.display = y == null ? 'none' : 'block';
+  if (x != null) $('#gx').style.left = x - 1 + 'px';
+  if (y != null) $('#gy').style.top = y - 1 + 'px';
+}
+function snapTo(o, el) { // aimante au centre et aux marges de 36 px
+  const a = el.getBoundingClientRect(), s = stage.getBoundingClientRect(), { w: W, h: H } = SZ(), M = 36;
+  const near = (pos, size, total) => [[total / 2 - size / 2, total / 2], [M, M], [total - M - size, total - M]]
+    .map(([t, line]) => [t - pos, line]).filter(([d]) => Math.abs(d) < 10).sort((p, q) => Math.abs(p[0]) - Math.abs(q[0]))[0];
+  const x = near((a.left - s.left) / k, a.width / k, W), y = near((a.top - s.top) / k, a.height / k, H);
+  if (x) o.x = Math.round(o.x + x[0]);
+  if (y) o.y = Math.round(o.y + y[0]);
+  guides(x && x[1], y && y[1]);
+}
+const TAB_OF = { alert: 'alertes', chat: 'chat', music: 'musique', blur: 'flou' };
 function setupDrag() {
   stage.addEventListener('pointerdown', e => {
     const w = e.target.closest('.widget'); if (!w) { select(null); return; }
-    select(w.dataset.key);
-    drag = { w, key: w.dataset.key, rz: !!e.target.closest('.rz'), sx: e.clientX, sy: e.clientY, o: { ...getObj(w.dataset.key) } };
+    if (document.activeElement) document.activeElement.blur();
+    const key = w.dataset.key;
+    select(key); tab(TAB_OF[key.split(':')[0]] || 'blocs');
+    drag = { w, key, rz: !!e.target.closest('.rz'), sx: e.clientX, sy: e.clientY, o: { ...getObj(key) }, moved: false };
     try { w.setPointerCapture(e.pointerId); } catch {}
     e.preventDefault();
   });
   addEventListener('pointermove', e => {
     if (!drag) return;
-    const dx = (e.clientX - drag.sx) / k, dy = (e.clientY - drag.sy) / k, c = getObj(drag.key);
-    if (drag.rz && drag.key === 'music') {
-      c.s = Math.max(.3, Math.min(3, Math.round((drag.o.s + 2 * dx / 520) * 100) / 100));
-      const sl = $('#spScale'); if (sl) { sl.value = Math.round(c.s * 100); out(sl); }
-    } else if (drag.rz) {
+    const dx = (e.clientX - drag.sx) / k, dy = (e.clientY - drag.sy) / k, c = getObj(drag.key), o = drag.o;
+    if (!drag.moved && Math.hypot(dx, dy) * k < 3) return;
+    drag.moved = true;
+    const { w: W, h: H } = SZ();
+    if (!drag.rz) {
+      c.x = Math.max(-300, Math.min(W - 20, Math.round(o.x + dx)));
+      c.y = Math.max(0, Math.min(H - 40, Math.round(o.y + dy)));
+      applyLayout();
+      if (!e.altKey) snapTo(c, drag.w); else guides();
+    } else if (drag.key === 'chat' || drag.key.startsWith('blur:')) {
       const mn = drag.key === 'chat' ? [260, 160] : [40, 40];
-      c.w = Math.max(mn[0], Math.round(drag.o.w + dx));
-      c.h = Math.max(mn[1], Math.round(drag.o.h + dy));
-    } else {
-      const { w: W, h: H } = SZ();
-      c.x = Math.max(-300, Math.min(W - 20, Math.round(drag.o.x + dx)));
-      c.y = Math.max(0, Math.min(H - 40, Math.round(drag.o.y + dy)));
-      if (drag.key === 'alert') {
-        const snap = Math.abs(c.x + 260 - W / 2) < 12;
-        if (snap) c.x = W / 2 - 260;
-        $('#guide').style.display = snap ? 'block' : 'none';
-      }
-    }
+      c.w = Math.max(mn[0], Math.round(o.w + dx)); c.h = Math.max(mn[1], Math.round(o.h + dy));
+    } else if (o.type === 'image') c.w = Math.max(40, Math.round(o.w + dx));
+    else if (o.type === 'text') c.s = Math.max(14, Math.min(200, Math.round(o.s * (1 + dx / Math.max(60, drag.w.offsetWidth)))));
+    else c.s = Math.max(.3, Math.min(3, Math.round((o.s + 2 * dx / 520) * 100) / 100));
     applyLayout();
   });
-  addEventListener('pointerup', () => {
+  const end = () => {
     if (!drag) return;
-    drag = null; $('#guide').style.display = 'none'; save();
-  });
+    const moved = drag.moved; drag = null; guides();
+    if (moved) { save(); UIPUTS.forEach(f => f()); select(selKey); }
+  };
+  addEventListener('pointerup', end); addEventListener('pointercancel', end);
   addEventListener('keydown', e => {
-    if (!selKey || /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
-    if (e.key === 'Delete' && selKey.startsWith('blur:')) { removeBlur(); return; }
+    if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && !/checkbox|color|range/.test(document.activeElement.type)) return;
+    const z = e.key.toLowerCase();
+    if ((e.ctrlKey || e.metaKey) && (z === 'z' || z === 'y')) { e.preventDefault(); z === 'y' || e.shiftKey ? travel(future, past) : travel(past, future); return; }
+    if (!selKey || document.activeElement.type === 'range') return;
+    if (e.key === 'Delete') { removeSel(); return; }
     const d = e.shiftKey ? 10 : 1;
     const v = { ArrowLeft: [-d, 0], ArrowRight: [d, 0], ArrowUp: [0, -d], ArrowDown: [0, d] }[e.key];
     if (!v) return;
@@ -1186,116 +1763,367 @@ function setupDrag() {
     applyLayout(); save();
   });
 }
+function copyFormat() {
+  const v = ORI === 'v', from = v ? cfg : cfg.vert, to = lay(), B = SZ(), A = v ? { w: 1920, h: 1080 } : { w: 1080, h: 1920 };
+  const conv = (o, w) => ({ ...copyOf(o), x: Math.round(Math.max(0, Math.min(B.w - w, o.x * B.w / A.w))), y: Math.round(o.y * B.h / A.h) });
+  for (const key in WID) {
+    const o = conv(from[key], from[key].w || 520); delete o.source;
+    if (o.w) { o.w = Math.min(o.w, B.w - 80); o.h = Math.min(o.h, B.h - o.y); }
+    Object.assign(to[key], o);
+  }
+  to.items = from.items.map(i => conv(i, i.w || 400));
+  selKey = null; save(); renderAll();
+}
+
+/* ================= Liaison directe avec OBS (serveur WebSocket intégré) ================= */
+const OB = { ws: null, ok: false, n: 0, wait: new Map(), src: [], ...{ port: 4455, pass: '', auto: false }, ...json(ls.get('ovl.obs')) };
+const obsKeep = () => ls.set('ovl.obs', JSON.stringify({ port: OB.port, pass: OB.pass, auto: OB.auto })); // jamais dans le lien ni dans l’export
+const secretsOf = c => JSON.stringify([c.token, c.clientId, c.uid, c.spotify && [c.spotify.clientId, c.spotify.rt], c.lastfm && c.lastfm.key]);
+const sha = async s => btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))));
+function obsReq(requestType, requestData = {}) {
+  return new Promise((ok, ko) => {
+    if (!OB.ws || OB.ws.readyState !== 1) return ko(new Error('OBS n’est plus relié'));
+    const requestId = String(++OB.n);
+    OB.wait.set(requestId, { ok, ko });
+    OB.ws.send(JSON.stringify({ op: 6, d: { requestType, requestId, requestData } }));
+  });
+}
+function obsConnect(quiet) {
+  if (OB.ws) { OB.ws.onclose = null; OB.ws.close(); }
+  OB.ok = false; setStatus('obs', 'wait', 'Connexion à OBS…');
+  let ws;
+  try { ws = OB.ws = new WebSocket('ws://127.0.0.1:' + OB.port); } catch { setStatus('obs', 'off', 'Port incorrect'); return; }
+  ws.onmessage = async e => {
+    const { op, d } = JSON.parse(e.data);
+    if (op === 0) {
+      const id = { rpcVersion: 1, eventSubscriptions: 0 };
+      if (d.authentication) id.authentication = await sha(await sha(OB.pass + d.authentication.salt) + d.authentication.challenge);
+      ws.send(JSON.stringify({ op: 1, d: id }));
+    } else if (op === 2) {
+      OB.ok = true; OB.auto = true; obsKeep(); obsUI();
+      try { await obsSync(); } catch (err) { toast('OBS : ' + err.message); }
+    } else if (op === 7) {
+      const w = OB.wait.get(d.requestId); OB.wait.delete(d.requestId);
+      if (!w) return;
+      if (d.requestStatus.result) w.ok(d.responseData || {});
+      else w.ko(Object.assign(new Error(d.requestStatus.comment || 'demande refusée'), { code: d.requestStatus.code }));
+    }
+  };
+  ws.onclose = e => {
+    const was = OB.ok; OB.ok = false; OB.src = [];
+    OB.wait.forEach(w => w.ko(new Error('OBS s’est déconnecté'))); OB.wait.clear();
+    const why = e.code === 4009 ? 'Mot de passe refusé par OBS' : was ? 'OBS s’est déconnecté' : 'OBS introuvable : ouvre OBS et active son serveur WebSocket';
+    const calm = quiet && !was && e.code !== 4009; // essai automatique au chargement : OBS est peut-être juste fermé
+    setStatus('obs', calm ? '' : 'off', calm ? 'Non relié' : why); obsUI();
+    if (was) setTimeout(() => { if (OB.auto && !OB.ok) obsConnect(true); }, 5000);
+  };
+}
+function obsUI() {
+  $('#obsGo').hidden = OB.ok; $('#obsBye').hidden = !OB.ok; $('#obsAdd').hidden = !OB.ok; $('#obsScenes').disabled = !OB.ok;
+  const h = OB.src.some(s => !s.v && !s.screen), v = OB.src.some(s => s.v && !s.screen);
+  $('#addH').hidden = h; $('#addV').hidden = v;
+  const p = $('#obsPill'); p.classList.toggle('primary', !OB.ok);
+  p.firstElementChild.className = 'dot' + (OB.ok ? (OB.src.length ? ' on' : ' wait') : '');
+  p.lastElementChild.textContent = !OB.ok ? 'Relier à OBS' : OB.src.length ? 'OBS à jour en direct' : 'Installer dans OBS';
+  if (OB.ok) setStatus('obs', OB.src.length ? 'on' : 'wait', OB.src.length ? `Relié : ${OB.src.length} source${OB.src.length > 1 ? 's' : ''} à jour en direct` : 'Relié, mais l’overlay n’est pas encore dans OBS');
+}
+async function obsScan() {
+  const home = baseUrl().replace(/index\.html$/, ''), found = [];
+  for (const { inputName } of (await obsReq('GetInputList', { inputKind: 'browser_source' })).inputs) {
+    const url = (await obsReq('GetInputSettings', { inputName })).inputSettings.url || '';
+    if (!url.replace(/index\.html(?=\?)/, '').startsWith(home + '?overlay')) continue;
+    let c = null; try { c = dec(decodeURIComponent(url.split('#')[1])); } catch {}
+    const q = url.split('#')[0];
+    found.push({ name: inputName, v: /[?&]vertical/.test(q), test: /[?&]test/.test(q), screen: (/[?&]screen=(\w+)/.exec(q) || [])[1], cfg: c, sec: c ? secretsOf(c) : '' });
+  }
+  OB.src = found; obsUI();
+}
+async function obsSync() {
+  await obsScan();
+  // OBS a des réglages plus récents (autre navigateur, page neuve) : on les reprend au lieu de les écraser
+  const best = OB.src.filter(s => s.cfg).sort((a, b) => (b.cfg.rev || 0) - (a.cfg.rev || 0))[0];
+  if (best && ((best.cfg.rev || 0) > cfg.rev || (!cfg.rev && !cfg.channel))) {
+    const mine = copyOf(cfg), chan = cfg.channel;
+    load(best.cfg);
+    if (mine.token) ['token', 'clientId', 'uid', 'login'].forEach(x => cfg[x] = mine[x]);
+    if (mine.spotify.rt) cfg.spotify = mine.spotify;
+    if (mine.lastfm.key) cfg.lastfm = mine.lastfm;
+    save(false); renderAll(); authUI();
+    if (cfg.channel !== chan) startIRC();
+    toast('Réglages repris depuis OBS');
+  }
+  await obsPush();
+}
+const obsEmit = (event_name, event_data) => obsReq('CallVendorRequest', { vendorName: 'obs-browser', requestType: 'emit_event', requestData: { event_name, event_data } });
+// Les réglages partent en direct, sans recharger la source. Le lien n’est réécrit que si un compte change.
+async function obsPush() {
+  if (!OB.ok || !OB.src.length) return;
+  try {
+    const sec = secretsOf(cfg);
+    for (const s of OB.src) if (s.sec !== sec) {
+      await obsReq('SetInputSettings', { inputName: s.name, inputSettings: { url: obsLink(s) } });
+      s.sec = sec;
+    }
+    await obsEmit('ovl-cfg', pub());
+  } catch (e) { toast('OBS : ' + e.message); }
+}
+async function obsInstall(o, name, sceneName) {
+  const { w, h } = o.v ? { w: 1080, h: 1920 } : { w: 1920, h: 1080 };
+  await obsReq('CreateInput', { sceneName, inputName: name, inputKind: 'browser_source', inputSettings: { url: obsLink(o), width: w, height: h }, sceneItemEnabled: true });
+}
+async function obsAdd(v) {
+  try {
+    const s = await obsReq('GetCurrentProgramScene'), scene = s.sceneName || s.currentProgramSceneName;
+    await obsInstall({ v }, v ? 'Overlay Twitch vertical' : 'Overlay Twitch', scene);
+    await obsScan(); toast(`Overlay ajouté dans la scène « ${scene} »`);
+  } catch (e) { toast(e.code === 601 ? 'Une source porte déjà ce nom dans OBS : renomme-la ou supprime-la' : 'OBS : ' + e.message); }
+}
+async function obsScenes() {
+  try {
+    let n = 0;
+    for (const id in SCREENS) {
+      if (OB.src.some(s => s.screen === id)) continue;
+      const scene = 'Écran ' + SCREENS[id];
+      await obsReq('CreateScene', { sceneName: scene }).catch(e => { if (e.code !== 601) throw e; });
+      await obsInstall({ screen: id, v: ORI === 'v' }, 'Overlay ' + SCREENS[id], scene); n++;
+    }
+    await obsScan(); toast(n ? 'Scènes ajoutées dans OBS' : 'Les 3 scènes sont déjà dans OBS');
+  } catch (e) { toast('OBS : ' + e.message); }
+}
+
+/* ---------- Actions envoyées à l’aperçu et à OBS ---------- */
+const ACTIONS = {
+  alert: a => push(a, true),
+  chat: m => addChat(m),
+  clear: () => dropChat(() => true),
+  poll: t => pollStart(t),
+  pollEnd,
+  cd: min => countdown(min)
+};
+function act(name, v) {
+  const r = ACTIONS[name](v);
+  if (OB.ok && OB.src.length) obsEmit('ovl-do', { do: name, v }).catch(() => {});
+  return r;
+}
+function listenObs() {
+  addEventListener('ovl-do', e => { const d = e.detail || {}; if (Object.keys(ACTIONS).includes(d.do)) ACTIONS[d.do](d.v); });
+  addEventListener('ovl-cfg', e => {
+    if (!isObj(e.detail)) return;
+    const c = {}; for (const x in e.detail) if (!SECRET.includes(x)) c[x] = e.detail[x];
+    const chan = cfg.channel, src = cfg.music.source, url = cfg.local.url, em = cfg.chatOpt.emotes;
+    load(c); ls.set('ovl.live', JSON.stringify(c));
+    renderAll();
+    if (cfg.channel !== chan) startIRC(); else if (cfg.chatOpt.emotes !== em) loadEmotes();
+    if (cfg.music.source !== src || cfg.local.url !== url) kick();
+  });
+  addEventListener('obsSourceActiveChanged', e => {
+    srcOn = !!(e.detail && e.detail.active);
+    if (srcOn && SCREEN) countdown(cfg.screens[SCREEN].min); // le rebours part quand la scène s’affiche
+  });
+}
+
+/* ================= Journal des alertes ================= */
+const journal = json(ls.get('ovl.log')) || [];
+function logAlert(a) {
+  if (MODE !== 'edit') return;
+  journal.unshift({ ...a, at: Date.now() }); journal.length = Math.min(journal.length, 30);
+  ls.set('ovl.log', JSON.stringify(journal)); renderLog();
+}
+function renderLog() {
+  $('#logEmpty').hidden = !!journal.length;
+  $('#log').hidden = !journal.length;
+  $('#log').replaceChildren(...journal.map(a => {
+    const li = document.createElement('li'), nm = document.createElement('span'), sm = document.createElement('small'), b = document.createElement('button');
+    nm.className = 'nm'; nm.textContent = `${a.icon} ${a.title} ${a.sub}`; nm.title = nm.textContent;
+    sm.textContent = new Date(a.at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+    b.className = 'btn mini quiet'; b.textContent = 'Rejouer'; b.onclick = () => act('alert', a);
+    li.append(nm, sm, b); return li;
+  }));
+}
 
 /* ================= Panneau de réglages ================= */
 function out(el) {
   const o = el.parentElement.querySelector('output');
   if (o) o.textContent = el.value + (o.dataset.u || '');
 }
+function tab(name) {
+  const cur = $(`[data-panel="${name}"]`) ? name : 'connexion';
+  $$('[data-panel]').forEach(p => p.hidden = p.dataset.panel !== cur);
+  $$('[data-tab]').forEach(b => b.setAttribute('aria-current', b.dataset.tab === cur));
+  ls.set('ovl.tab', cur);
+}
 const UIPUTS = [];
-function bind(sel, get, set) {
-  const el = $(sel), chk = el.type === 'checkbox';
-  const put = () => { if (chk) el.checked = !!get(); else el.value = get(); out(el); };
-  put(); UIPUTS.push(put);
+// data-b="target.title" : réglage commun. data-b="@goal.s" : réglage du format affiché.
+const at = p => { const L = p[0] === '@', ks = (L ? p.slice(1) : p).split('.'), key = ks.pop(); return [ks.reduce((o, x) => o[x], L ? lay() : cfg), key]; };
+function bind(el) {
+  const chk = el.type === 'checkbox', m = 'pct' in el.dataset ? 100 : 1;
+  const show = () => {
+    const [o, key] = at(el.dataset.b);
+    if (chk) el.checked = !!o[key];
+    else if (document.activeElement !== el || el.type === 'range') el.value = m === 100 ? Math.round(o[key] * 100) : o[key];
+    out(el);
+  };
+  show(); UIPUTS.push(show);
   el.addEventListener(chk ? 'change' : 'input', () => {
-    set(chk ? el.checked : (el.type === 'range' ? +el.value : el.value.trim()));
-    save(); applyLayout(); out(el);
+    const [o, key] = at(el.dataset.b);
+    if (chk) o[key] = el.checked;
+    else if (typeof o[key] === 'number') { if (el.value === '' || isNaN(+el.value)) return; o[key] = +el.value / m; }
+    else o[key] = el.dataset.b.startsWith('text.') || /title|sub$/.test(key) ? el.value : el.value.trim();
+    save(); applyStyle(); applyLayout(); renderGoal(); renderScreen(); out(el);
   });
-  return el;
+}
+const DECK = [
+  ['follow', '💜', 'Follow', '#ff7d9c', 'nom'], ['sub', '⭐', 'Sub', '#ffc53d', 'nom, palier, message'], ['prime', '👑', 'Prime', '#5aa9ff', 'nom, message'],
+  ['resub', '🔁', 'Réabo', '#3ddc97', 'nom, mois, palier, message'], ['gift', '🎁', 'Sub offert', '#ff9a4d', 'nom, pour, palier'], ['giftN', '🎉', 'Subs offerts', '#ff6b6b', 'nom, nb'],
+  ['raid', '🚀', 'Raid', '#b994ff', 'nom, nb'], ['bits', '💎', 'Bits', '#45d6e8', 'nom, nb, message'], ['reward', '🎟️', 'Points', '#9be35a', 'nom, recompense, nb']
+];
+const soundOpts = first => (first ? `<option value="">${first}</option>` : '') + Object.entries(SOUNDS).map(([id, s]) => `<option value="${id}">${s[0]}</option>`).join('') + '<option value="perso">Mon propre son</option><option value="aucun">Aucun</option>';
+function buildUI() {
+  // Touches de test
+  $('#deck').innerHTML = DECK.map(([id, ic, n, c]) => `<button class="pad" data-test="${id}" style="--c:${c}"><i>${ic}</i>${n}</button>`).join('')
+    + '<button class="pad" id="testChat"><i>💬</i>Message</button><button class="pad" id="all" style="--c:#f3f0f8"><i>▶️</i>Tout</button>';
+  // Un réglage dépliable par type d’alerte
+  $('#types').innerHTML = DECK.map(([id, ic, n, , vars]) => `<details class="acc"><summary>${ic} ${n}<span class="off" data-off="${id}"></span></summary>
+    <label class="chk"><input type="checkbox" data-b="types.${id}"> Afficher cette alerte</label>
+    <label>Texte <input type="text" data-b="text.${id}" maxlength="120" placeholder="${DEF.text[id]}"></label>
+    <p>Tu peux écrire ${vars.split(', ').map(v => `<code>{${v}}</code>`).join(' ')}</p>
+    ${id in DEF.min ? `<label>À partir de combien ${id === 'raid' ? 'de viewers' : 'de bits'} <input type="number" min="1" data-b="min.${id}"></label>` : ''}
+    <label>Son <select data-b="snds.${id}">${soundOpts('Le même que les autres')}</select></label></details>`).join('');
+  $('.snd').innerHTML = soundOpts();
+  $('#themes').innerHTML = Object.entries(THEMES).map(([id, t]) => `<button class="th" data-theme="${id}"><span>Lina te suit</span>${t.n}</button>`).join('');
+  $('#screens').innerHTML = Object.entries(SCREENS).map(([id, n]) => `<details class="acc"><summary>${n}</summary>
+    <label>Titre <input type="text" maxlength="60" data-b="screens.${id}.title"></label>
+    <label>Sous-titre <input type="text" maxlength="90" data-b="screens.${id}.sub"></label>
+    <label>Rebours en minutes (0 = aucun) <input type="number" min="0" max="600" data-b="screens.${id}.min"></label></details>`).join('');
+  $('#screenLinks').innerHTML = Object.entries(SCREENS).map(([id, n]) => `<button class="btn mini" data-link="${id}">Lien ${n}</button>`).join('');
+  $('#chips').innerHTML = Object.keys(VARS).map(v => `<button class="btn mini" data-var="${v}">${{ duree: 'durée du live', jeu: 'jeu en cours' }[v] || v.replace(/_/g, ' ')}</button>`).join('');
 }
 function setupUI() {
-  $('#redirect').textContent = baseUrl();
-  $('#copyRedirect').onclick = () => copy(baseUrl(), 'URL de redirection');
+  buildUI();
+  const offs = () => $$('[data-off]').forEach(s => s.textContent = cfg.types[s.dataset.off] === false ? 'masquée' : '');
+  $$('[data-b]').forEach(bind); UIPUTS.push(offs); offs();
+  $$('[data-tab]').forEach(b => b.onclick = () => tab(b.dataset.tab));
+  tab(cfg.channel ? ls.get('ovl.tab') : 'connexion');
 
-  bind('#channel', () => cfg.channel, v => cfg.channel = v).addEventListener('change', () => { startIRC(); startES(); });
-  bind('#clientId', () => cfg.clientId, v => cfg.clientId = v);
+  // Connexions
+  $$('.redirect').forEach(e => e.textContent = baseUrl());
+  $$('.copyRedirect').forEach(e => e.onclick = () => copy(baseUrl(), 'URL de redirection'));
+  $('#channel').addEventListener('change', () => { startIRC(); startES(); });
   $('#login').onclick = login;
-  $('#logout').onclick = () => {
-    cfg.token = ''; cfg.uid = ''; cfg.login = ''; save(); authUI(); startES();
-  };
-
-  bind('#hold', () => cfg.hold, v => cfg.hold = v);
-  bind('#aScale', () => Math.round(lay().alert.s * 100), v => lay().alert.s = v / 100);
-  bind('#sound', () => cfg.sound, v => cfg.sound = v);
-  bind('#cScale', () => Math.round(lay().chat.s * 100), v => lay().chat.s = v / 100);
-  bind('#fade', () => cfg.fade, v => cfg.fade = v);
-  bind('#hideCmd', () => cfg.hideCmd, v => cfg.hideCmd = v);
-
-  $('#redirectSp').textContent = baseUrl();
-  $('#copyRedirectSp').onclick = () => copy(baseUrl(), 'URL de redirection');
-  bind('#spClient', () => cfg.spotify.clientId, v => cfg.spotify.clientId = v);
-  bind('#spScale', () => Math.round(lay().music.s * 100), v => lay().music.s = v / 100);
-  bind('#musicSrc', () => cfg.music.source, v => cfg.music.source = v).addEventListener('input', () => { showSrc(); kick(); });
-  bind('#lfUser', () => cfg.lastfm.user, v => cfg.lastfm.user = v).addEventListener('change', kick);
-  bind('#lfKey', () => cfg.lastfm.key, v => cfg.lastfm.key = v).addEventListener('change', kick);
-  bind('#localUrl', () => cfg.local.url, v => cfg.local.url = v).addEventListener('change', kick);
-  showSrc();
+  $('#logout').onclick = () => { cfg.token = ''; cfg.uid = ''; cfg.login = ''; live.followers = null; save(); authUI(); startES(); renderGoal(); };
+  $('#musicSrc').addEventListener('input', () => { showSrc(); kick(); });
+  ['#lfUser', '#lfKey', '#localUrl'].forEach(s => $(s).addEventListener('change', kick));
   $('#spLogin').onclick = spLogin;
-  $('#spLogout').onclick = () => { cfg.spotify.rt = ''; SP.rt = ''; SP.at = ''; save(); authUI(); renderTrack(null); };
-  bind('#fxPx', () => cfg.fx.px, v => cfg.fx.px = v);
-  bind('#fxCam', () => cfg.fx.cam, v => cfg.fx.cam = v);
+  $('#spLogout').onclick = () => { cfg.spotify.rt = ''; SP.rt = ''; SP.at = ''; save(); authUI(); kick(); };
+
+  // Blocs
+  $$('[data-go]').forEach(b => b.onclick = () => {
+    const key = b.closest('li').dataset.pick; select(key);
+    if (b.dataset.go === 'goal') $('#form-goal').scrollIntoView({ block: 'start' }); else tab(b.dataset.go);
+  });
+  $('#addText').onclick = () => addItem({ type: 'text', text: 'Dernier follow : {dernier_follow}' });
+  $('#addImage').onclick = () => addItem({ type: 'image' });
+  $$('[data-i]').forEach(el => el.addEventListener('input', () => {
+    const it = getObj(selKey), key = el.dataset.i; if (!it) return;
+    it[key] = el.type === 'checkbox' ? el.checked : el.type === 'range' ? +el.value : el.value;
+    out(el); save(); renderItems();
+  }));
+  $$('[data-var]').forEach(b => b.onclick = () => {
+    const t = $('[data-i=text]'); t.setRangeText('{' + b.dataset.var + '}', t.selectionStart, t.selectionEnd, 'end'); t.dispatchEvent(new Event('input')); t.focus();
+  });
+  $('#copyFmt').onclick = copyFormat;
+  $('#reset').onclick = () => {
+    const L = lay(), D = ORI === 'v' ? DEF.vert : DEF;
+    for (const key in WID) { const { on, s, source, ...pos } = D[key]; Object.assign(L[key], pos); }
+    applyLayout(); save();
+  };
   $('#addBlur').onclick = () => {
     const { w: W, h: H } = SZ(), L = lay();
     L.blurs.push({ x: Math.round((W - 400) / 2), y: Math.round((H - 220) / 2), w: 400, h: 220 });
     save(); renderBlurs(); select('blur:' + (L.blurs.length - 1));
   };
-  $('#delBlur').onclick = removeBlur;
-  document.querySelectorAll('[data-type]').forEach(el => {
-    const t = el.dataset.type;
-    el.checked = cfg.types[t] !== false;
-    el.addEventListener('change', () => { cfg.types[t] = el.checked; save(); });
-  });
 
-  document.querySelectorAll('[data-test]').forEach(b => b.onclick = () => push(TESTS[b.dataset.test](), true));
-  $('#all').onclick = () => Object.keys(TESTS).forEach(t => push(TESTS[t](), true));
-  $('#testChat').onclick = testChat;
-  $('#clearChat').onclick = () => { msgs.innerHTML = ''; };
-  $('#reset').onclick = () => {
-    const L = lay(), D = ORI === 'v' ? DEF.vert : DEF;
-    L.alert.x = D.alert.x; L.alert.y = D.alert.y;
-    L.music.x = D.music.x; L.music.y = D.music.y;
-    Object.assign(L.chat, { x: D.chat.x, y: D.chat.y, w: D.chat.w, h: D.chat.h });
-    applyLayout(); save();
+  // Style et partage
+  $$('.th').forEach(b => b.onclick = () => { cfg.style.theme = b.dataset.theme; save(); renderAll(); });
+  $('#export').onclick = () => {
+    const c = pub(); delete c.channel; delete c.rev;
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(c, null, 2)], { type: 'application/json' }));
+    a.download = 'overlay-twitch.json'; a.click(); URL.revokeObjectURL(a.href);
+  };
+  $('#import').onclick = () => $('#importFile').click();
+  $('#importFile').onchange = async e => {
+    const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+    const c = json(await f.text());
+    if (!isObj(c) || !isObj(c.style)) { toast('Ce fichier n’est pas un style exporté d’ici'); return; }
+    [...SECRET, 'channel', 'rev'].forEach(x => delete c[x]);
+    snap(); load(c); selKey = null; save(); renderAll(); toast('Style importé. « Annuler » revient en arrière.');
   };
 
+  // Alertes, chat, sondage
+  $$('[data-test]').forEach(b => b.onclick = () => act('alert', TESTS[b.dataset.test]()));
+  $('#all').onclick = () => Object.keys(TESTS).forEach(t => act('alert', TESTS[t]()));
+  $('#testChat').onclick = () => { const [text, emotes] = rnd(SAMPLES); act('chat', { name: rnd(NAMES), color: rnd(COLORS), text, emotes, badges: rnd(['', 'subscriber/3', 'moderator/1', 'vip/1']) }); };
+  $('#clearChat').onclick = () => act('clear');
+  $('[data-b="chatOpt.emotes"]').addEventListener('change', loadEmotes);
+  $('#pollGo').onclick = () => toast(act('poll', $('#pollTxt').value) ? 'Sondage lancé' : 'Écris la question, puis au moins 2 choix séparés par |');
+  $('#pollStop').onclick = () => act('pollEnd');
+  renderLog();
+
+  // Écrans
+  $('#cdGo').onclick = () => act('cd', +$('#cdMin').value || 0);
+  $('#cdStop').onclick = () => act('cd', 0);
+  $('#obsScenes').onclick = obsScenes;
+  $$('[data-link]').forEach(b => b.onclick = () => copy(obsLink({ screen: b.dataset.link, v: ORI === 'v' }), 'Lien ' + SCREENS[b.dataset.link]));
+
+  // OBS
+  $('#obsPass').value = OB.pass; $('#obsPort').value = OB.port;
+  $('#obsGo').onclick = () => { OB.pass = $('#obsPass').value; OB.port = +$('#obsPort').value || 4455; obsKeep(); obsConnect(); };
+  $('#obsPass').onkeydown = e => { if (e.key === 'Enter') $('#obsGo').click(); };
+  $('#obsBye').onclick = () => { OB.auto = false; obsKeep(); OB.ws.onclose = null; OB.ws.close(); OB.ok = false; OB.src = []; obsUI(); setStatus('obs', '', 'Non relié'); };
+  $('#addH').onclick = () => obsAdd(false);
+  $('#addV').onclick = () => obsAdd(true);
+  $('#obsPill').onclick = () => OB.ok && !OB.src.length ? obsAdd(false) : tab('obs');
   $('#showLink').onclick = () => {
-    const l = $('#obsLink'), show = l.type === 'password';
-    l.type = show ? 'text' : 'password';
-    $('#obsLinkV').type = show ? 'text' : 'password';
-    $('#showLink').textContent = show ? 'Masquer' : 'Afficher';
+    const show = $('#obsLink').type === 'password';
+    $('#obsLink').type = $('#obsLinkV').type = show ? 'text' : 'password';
+    $('#showLink').textContent = show ? 'Masquer les liens' : 'Afficher les liens';
   };
   $('#copyLink').onclick = () => copy(obsLink(), 'Lien OBS');
-  $('#copyTest').onclick = () => copy(obsLink(true), 'Lien de test');
-  $('#copyLinkV').onclick = () => copy(obsLink(false, true), 'Lien OBS vertical');
-  $('#copyTestV').onclick = () => copy(obsLink(true, true), 'Lien de test vertical');
-  const setOri = o => {
-    ORI = o; ls.set('ovl.ori', o);
-    $('#oriH').classList.toggle('on', o === 'h'); $('#oriV').classList.toggle('on', o === 'v');
-    selKey = null; setSize(); fit(); renderBlurs(); applyLayout(); UIPUTS.forEach(f => f());
-  };
-  $('#oriH').onclick = () => setOri('h');
-  $('#oriV').onclick = () => setOri('v');
-  $('#oriH').classList.toggle('on', ORI === 'h'); $('#oriV').classList.toggle('on', ORI === 'v');
-  refreshLink();
-  authUI();
+  $('#copyLinkV').onclick = () => copy(obsLink({ v: true }), 'Lien OBS vertical');
+  $('#copyTest').onclick = () => copy(obsLink({ test: true }), 'Lien de test');
+  $('#copyTestV').onclick = () => copy(obsLink({ test: true, v: true }), 'Lien de test vertical');
+
+  // Barre du haut
+  $$('[data-ori]').forEach(b => b.onclick = () => { ORI = b.dataset.ori; ls.set('ovl.ori', ORI); selKey = null; renderAll(); });
+  $$('[data-view]').forEach(b => b.onclick = () => { VIEW = b.dataset.view; renderAll(); });
+  $('#undo').onclick = () => travel(past, future);
+  $('#redo').onclick = () => travel(future, past);
+  $('#bgBtn').onclick = () => $('#bgFile').click();
+  $('#bgFile').onchange = e => { const f = e.target.files[0]; if (f) stage.style.backgroundImage = `url("${URL.createObjectURL(f)}")`; };
+
+  refreshLink(); authUI(); obsUI(); snap();
+  if (OB.auto) obsConnect(true);
 }
 
 /* ================= Démarrage ================= */
 async function boot() {
   initSpotify();
   if (MODE === 'edit') {
+    font('Bricolage+Grotesque:opsz,wght@12..96,400..700');
+    font(...Object.values(THEMES).map(t => t.f));
     await handleAuth();
     await handleSpotifyAuth();
     if (cfg.token) await validate();
     setupUI();
     setupDrag();
-    [0, 1, 2].forEach(testChat);
-  }
+  } else listenObs();
   if (TEST) initDebug();
-  renderBlurs(); fit(); startFx();
+  renderAll();
+  if (SCREEN) countdown(cfg.screens[SCREEN].min);
+  if (MODE === 'edit') [0, 1, 2, 3].forEach(testChat);
   addEventListener('resize', fit);
-  startIRC(); startES();
-  spLoop(); setInterval(tickBar, 250);
+  startIRC(); startES(); pollLive();
+  spLoop(); setInterval(tickBar, 250); setInterval(tick, 1000);
   if (TEST) setTimeout(runDemo, 1500);
 }
 boot();

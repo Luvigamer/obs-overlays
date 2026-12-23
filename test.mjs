@@ -1,0 +1,278 @@
+// Test complet dans un vrai Chrome, sans dépendance : node test.mjs
+// Le chat Twitch, les API et OBS sont simulés. Chrome ailleurs : CHROME=/chemin node test.mjs
+import http from 'node:http';
+import { spawn } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import assert from 'node:assert/strict';
+
+const page = readFileSync(new URL('./index.html', import.meta.url));
+const site = http.createServer((q, r) => r.setHeader('content-type', 'text/html; charset=utf-8').end(page));
+await new Promise(r => site.listen(0, '127.0.0.1', r));
+const HOME = `http://127.0.0.1:${site.address().port}/`;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const within = (p, ms, what) => { let t; return Promise.race([p, new Promise((_, ko) => t = setTimeout(() => ko(new Error('Trop long : ' + what)), ms))]).finally(() => clearTimeout(t)); };
+const waitFor = async (f, what) => { for (let i = 0; i < 80; i++) { if (f()) return; await sleep(60); } throw new Error('Jamais arrivé : ' + what); };
+const enc = o => Buffer.from(JSON.stringify(o)).toString('base64');
+const dec = url => JSON.parse(Buffer.from(url.split('#')[1], 'base64').toString());
+
+/* ---------- Faux OBS : protocole obs-websocket 5 ---------- */
+const sha = s => createHash('sha256').update(s).digest('base64');
+async function fakeOBS({ pass = 'secret', inputs = {} } = {}) {
+  const obs = { inputs, scenes: ['Jeu'], events: [] }, socks = [];
+  const srv = http.createServer().on('upgrade', (q, s) => {
+    socks.push(s); s.on('error', () => {});
+    s.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: '
+      + createHash('sha1').update(q.headers['sec-websocket-key'] + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64') + '\r\n\r\n');
+    const frame = (op, body) => {
+      const n = body.length, h = n < 126 ? Buffer.from([128 | op, n]) : Buffer.from([128 | op, 126, n >> 8, n & 255]);
+      s.write(Buffer.concat([h, body]));
+    };
+    const send = (op, d) => frame(1, Buffer.from(JSON.stringify({ op, d })));
+    let buf = Buffer.alloc(0);
+    s.on('data', c => {
+      buf = Buffer.concat([buf, c]);
+      for (;;) {
+        if (buf.length < 6) return;
+        let n = buf[1] & 127, o = 2;
+        if (n === 126) { n = buf.readUInt16BE(2); o = 4; }
+        if (buf.length < o + 4 + n) return;
+        const mask = buf.subarray(o, o + 4), body = Buffer.from(buf.subarray(o + 4, o + 4 + n)).map((b, i) => b ^ mask[i % 4]), op = buf[0] & 15;
+        buf = buf.subarray(o + 4 + n);
+        if (op === 1) onMsg(JSON.parse(body.toString()));
+      }
+    });
+    const onMsg = ({ op, d }) => {
+      if (op === 1) {
+        if (d.authentication !== sha(sha(pass + 'sel') + 'defi')) { frame(8, Buffer.from([4009 >> 8, 4009 & 255])); return; }
+        return send(2, { negotiatedRpcVersion: 1 });
+      }
+      const { requestType: t, requestId, requestData: a } = d, ok = responseData => send(7, { requestType: t, requestId, requestStatus: { result: true, code: 100 }, responseData });
+      const ko = code => send(7, { requestType: t, requestId, requestStatus: { result: false, code, comment: 'erreur ' + code } });
+      if (t === 'GetInputList') ok({ inputs: Object.keys(obs.inputs).map(inputName => ({ inputName })) });
+      else if (t === 'GetInputSettings') ok({ inputSettings: { url: obs.inputs[a.inputName] } });
+      else if (t === 'SetInputSettings') { obs.inputs[a.inputName] = a.inputSettings.url; ok({}); }
+      else if (t === 'GetCurrentProgramScene') ok({ sceneName: 'Jeu' });
+      else if (t === 'CreateScene') obs.scenes.includes(a.sceneName) ? ko(601) : (obs.scenes.push(a.sceneName), ok({}));
+      else if (t === 'CreateInput') obs.inputs[a.inputName] ? ko(601) : (obs.inputs[a.inputName] = a.inputSettings.url, ok({}));
+      else if (t === 'CallVendorRequest') { obs.events.push(a.requestData); ok({}); }
+      else ko(204);
+    };
+    send(0, { rpcVersion: 1, authentication: { salt: 'sel', challenge: 'defi' } });
+  });
+  await new Promise(r => srv.listen(0, '127.0.0.1', r));
+  obs.port = srv.address().port;
+  obs.stop = () => { socks.forEach(s => s.destroy()); srv.close(); };
+  return obs;
+}
+
+/* ---------- Chrome piloté par son protocole de débogage ---------- */
+const exe = [process.env.CHROME, 'C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
+  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome', '/usr/bin/chromium'].find(p => p && existsSync(p));
+if (!exe) throw new Error('Chrome introuvable : indique son chemin dans la variable CHROME');
+const dir = mkdtempSync(join(tmpdir(), 'ovl-'));
+const chrome = spawn(exe, ['--headless=new', '--remote-debugging-port=0', '--user-data-dir=' + dir, '--no-first-run', '--mute-audio', '--disable-background-timer-throttling', '--disable-extensions', '--disable-background-networking', '--disable-component-update', '--window-size=1600,900', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
+const wsUrl = await new Promise((ok, ko) => { let s = ''; chrome.stderr.on('data', d => { s += d; const m = /ws:\/\/\S+/.exec(s); if (m) ok(m[0]); }); chrome.on('exit', () => ko(new Error('Chrome s’est fermé'))); });
+const cdp = new WebSocket(wsUrl), calls = new Map(), errors = [];
+let callId = 0;
+await new Promise(r => cdp.onopen = r);
+cdp.onmessage = e => {
+  const m = JSON.parse(e.data);
+  if (m.id) { const c = calls.get(m.id); calls.delete(m.id); m.error ? c.ko(new Error(m.error.message)) : c.ok(m.result); }
+  else if (m.method === 'Runtime.exceptionThrown') errors.push(m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text);
+};
+const call = (method, params = {}, sessionId) => new Promise((ok, ko) => { const id = ++callId; calls.set(id, { ok, ko }); cdp.send(JSON.stringify({ id, method, params, sessionId })); });
+
+// Faux Twitch : window.irc(ligne) fait arriver un message ; les API d’emotes renvoient une seule emote
+const STUB = `(() => {
+  const Real = WebSocket;
+  window.WebSocket = function (u) {
+    if (!u.includes('twitch.tv')) return new Real(u);
+    const s = { readyState: 1, send() {}, close() {} };
+    if (u.includes('irc')) { window.irc = l => s.onmessage({ data: l + '\\r\\n' }); setTimeout(() => s.onopen()); }
+    return s;
+  };
+  const real = fetch;
+  window.fetch = async (u, o) => {
+    if (/^http:\\/\\/127/.test(u)) return real(u, o);
+    const j = String(u).includes('7tv.io/v3/users') ? { emote_set: { emotes: [{ id: 'abc', name: 'pepeJAM' }] } } : null;
+    return { ok: !!j, status: j ? 200 : 404, json: async () => j };
+  };
+})();`;
+async function context() {
+  const { browserContextId } = await call('Target.createBrowserContext');
+  return async (url, store = {}) => {
+    const { targetId } = await call('Target.createTarget', { url: 'about:blank', browserContextId });
+    const { sessionId } = await call('Target.attachToTarget', { targetId, flatten: true });
+    const c = (m, p) => call(m, p, sessionId);
+    await c('Runtime.enable'); await c('Page.enable'); await c('Network.enable');
+    await c('Emulation.setDeviceMetricsOverride', { width: 1600, height: 900, deviceScaleFactor: 1, mobile: false });
+    await c('Network.setBlockedURLs', { urls: ['*fonts.g*', '*jtvnw*', '*7tv.app*'] }); // aucun accès à internet pendant le test
+    await c('Page.addScriptToEvaluateOnNewDocument', { source: STUB + `if (!localStorage.posed) { localStorage.posed = 1; Object.entries(${JSON.stringify(store)}).forEach(([k, v]) => localStorage.setItem(k, JSON.stringify(v))); }` });
+    const js = async x => {
+      const r = await c('Runtime.evaluate', { expression: x, awaitPromise: true, returnByValue: true });
+      if (r.exceptionDetails) throw new Error(x + ' : ' + (r.exceptionDetails.exception?.description || r.exceptionDetails.text));
+      return r.result.value;
+    };
+    const until = async (x, what = x) => { for (let i = 0; i < 100; i++) { if (await js(x).catch(() => false)) return; await sleep(80); } throw new Error('Jamais arrivé : ' + what); };
+    const go = async u => { await c('Page.navigate', { url: u }); await until('document.readyState === "complete" && !!window.irc | !document.querySelector("#channel")?.value & document.querySelector("#deck")?.children.length > 0', 'chargement'); await sleep(150); };
+    const click = s => js(`document.querySelector(${JSON.stringify(s)}).click()`);
+    const type = (s, v) => js(`{ const e = document.querySelector(${JSON.stringify(s)}); e.value = ${JSON.stringify(v)}; e.dispatchEvent(new Event('input')); e.dispatchEvent(new Event('change')); }`);
+    const text = s => js(`document.querySelector(${JSON.stringify(s)}).textContent`);
+    if (url) await go(url);
+    return { js, until, go, click, type, text, c };
+  };
+}
+const cfgOf = p => p.js(`JSON.parse(localStorage.getItem('ovl.cfg.v1'))`);
+const say = (user, text, tags = '') => `@badges=${tags.includes('mod') ? 'moderator/1' : ''};display-name=${user};id=${user}1;color=#ff0000 :${user.toLowerCase()}!u@u PRIVMSG #ma_chaine :${text}`;
+const irc = (p, l) => p.js(`irc(${JSON.stringify(l)})`);
+
+/* ---------- Scénarios ---------- */
+const T = {
+  // Lien créé avec la toute première version : il doit continuer à marcher
+  async 'ancien lien OBS'() {
+    const old = { channel: 'ma_chaine', sound: false, hold: 3, alert: { x: 100, y: 50, s: 1 }, chat: { x: 11, y: 22, w: 500, h: 400, s: 1 }, types: { sub: false }, blurs: [{ x: 1, y: 2, w: 100, h: 90 }] };
+    const p = await (await context())(HOME + '?overlay=1#' + enc(old));
+    assert.deepEqual(await p.js(`['left','top','width'].map(k => document.querySelector('#chat').style[k])`), ['11px', '22px', '500px']);
+    assert.equal(await p.js(`document.querySelectorAll('.widget.blur').length`), 1);
+    assert.equal(await p.js(`getComputedStyle(document.querySelector('.panel')).display`), 'none');
+    await irc(p, '@msg-id=resub;display-name=Zoé;msg-param-sub-plan=1000;msg-param-cumulative-months=4 :tmi.twitch.tv USERNOTICE #ma_chaine');
+    await sleep(700);
+    assert.equal(await p.js(`document.querySelector('#island').classList.contains('on')`), false, 'subs masqués : réabos aussi');
+  },
+  async 'chat, modération et filtres'() {
+    const p = await (await context())(HOME + '?overlay=1#' + enc({ channel: 'ma_chaine', chatOpt: { words: 'zut', noLinks: true } }));
+    const all = () => p.text('.msgs');
+    await irc(p, '@room-id=42 :tmi.twitch.tv ROOMSTATE #ma_chaine'); await sleep(200);
+    await irc(p, say('Lina', '<img src=x onerror=alert(1)> zut pepeJAM voir https://spam.com/x', 'mod'));
+    assert.match(await all(), /Modo.*<img src=x onerror=alert\(1\)> ••• .*\[lien masqué\]/);
+    assert.deepEqual(await p.js(`[...document.querySelectorAll('.msgs img')].map(i => i.src)`), ['https://cdn.7tv.app/emote/abc/2x.webp']);
+    await irc(p, say('Nightbot', 'pub')); await irc(p, say('Max', '!commande')); await irc(p, say('Troll', 'méchant'));
+    assert.doesNotMatch(await all(), /pub|!commande/); assert.match(await all(), /méchant/);
+    await irc(p, ':tmi.twitch.tv CLEARCHAT #ma_chaine :troll'); assert.doesNotMatch(await all(), /méchant/);
+    await irc(p, '@target-msg-id=Lina1 :tmi.twitch.tv CLEARMSG #ma_chaine :x'); assert.equal(await all(), '');
+  },
+  async 'sondage et rebours depuis le chat'() {
+    const p = await (await context())(HOME + '?overlay=1#' + enc({ channel: 'ma_chaine', items: [{ type: 'text', text: 'Dans {rebours}', x: 0, y: 0 }] }));
+    const on = () => p.js(`document.querySelector('#poll .card').classList.contains('on')`);
+    await irc(p, say('Max', '!sondage Quoi ? | A | B')); assert.equal(await on(), false, 'un viewer ne lance pas de sondage');
+    await irc(p, say('Lina', '!sondage Quoi ? | A | B', 'mod')); assert.equal(await on(), true);
+    for (const [u, v] of [['U1', '1'], ['U2', '2'], ['U3', '!vote 2'], ['U1', '2'], ['U4', '9']]) await irc(p, say(u, v));
+    assert.deepEqual(await p.js(`[...document.querySelectorAll('#poll .o span:last-child')].map(e => e.textContent)`), ['0 %', '100 %']);
+    assert.match(await p.text('#poll .h'), /3 votes/);
+    await irc(p, say('Lina', '!finsondage', 'mod')); assert.match(await p.text('#poll .h'), /Terminé/);
+    await irc(p, say('Lina', '!rebours 10', 'mod')); assert.match(await p.text('.item .c'), /^Dans (10:00|09:59)$/);
+  },
+  async 'alertes, seuils et objectif'() {
+    const p = await (await context())(HOME + '?overlay=1#' + enc({ channel: 'ma_chaine', hold: 3, sound: false, min: { raid: 10 }, text: { giftN: 'régale {nb} personnes' }, goal: { on: true }, target: { kind: 'subs', title: 'Subs', from: 5, to: 20 } }));
+    await irc(p, '@msg-id=raid;msg-param-displayName=Petit;msg-param-viewerCount=3 :tmi.twitch.tv USERNOTICE #ma_chaine');
+    await irc(p, '@msg-id=submysterygift;display-name=Zoé;msg-param-mass-gift-count=10;msg-param-origin-id=o1 :tmi.twitch.tv USERNOTICE #ma_chaine');
+    await irc(p, '@msg-id=subgift;display-name=Zoé;msg-param-origin-id=o1;msg-param-recipient-display-name=X :tmi.twitch.tv USERNOTICE #ma_chaine');
+    await p.until(`document.querySelector('#island .t').textContent === 'Zoé'`);
+    assert.equal(await p.text('#island .s'), 'régale 10 personnes');
+    assert.match(await p.text('#goal .l'), /15 \/ 20/);
+    await p.go(await p.js('location.href') ); await p.js('location.reload()'); await sleep(900);
+    assert.match(await p.text('#goal .l'), /15 \/ 20/, 'le compteur survit à un rechargement');
+  },
+  async 'éditeur : blocs, annuler, export et import'() {
+    const p = await (await context())(HOME, { 'ovl.cfg.v1': { channel: 'ma_chaine', token: 'JETON', clientId: 'CLIENT', uid: '7', types: { gift: false } } });
+    await p.js(`window.confirm = () => true`);
+    assert.equal((await p.js(`document.querySelector('[data-b="types.giftN"]').checked`)), false, 'ancien réglage des subs offerts repris');
+    await p.click('[data-tab=blocs]'); await p.click('#addText'); await sleep(400);
+    await p.type('[data-i=text]', 'Salut {jeu}'); await sleep(400);
+    assert.equal(await p.text('.item.text .c'), 'Salut …');
+    await p.click('[data-theme=neon].th'); await sleep(400);
+    assert.equal(await p.js(`document.querySelector('#stage').dataset.theme`), 'neon');
+    await p.click('#undo'); assert.equal(await p.js(`document.querySelector('#stage').dataset.theme`), 'ilot');
+    await p.click('#undo'); await p.click('#undo'); assert.equal(await p.js(`document.querySelectorAll('.widget.item').length`), 0);
+    await p.click('#redo'); await p.click('#redo'); await p.click('#redo'); assert.equal(await p.js(`document.querySelector('#stage').dataset.theme`), 'neon');
+    await p.js(`URL.createObjectURL = b => { window.blob = b; return 'blob:x'; }; HTMLAnchorElement.prototype.click = () => {}`);
+    await p.click('#export'); const out = await p.js('blob.text()');
+    assert.doesNotMatch(out, /JETON|CLIENT|ma_chaine/); assert.match(out, /Salut \{jeu\}/);
+    const bad = { ...JSON.parse(out), token: 'VOLE', channel: 'autre', hold: 'abc', blurs: [{ x: 'a' }], items: [{ type: 'constructor' }, null], style: { theme: 'inconnu', accent: 'url(x)' } };
+    await p.js(`{ const d = new DataTransfer(); d.items.add(new File([${JSON.stringify(JSON.stringify(bad))}], 's.json')); const i = document.querySelector('#importFile'); i.files = d.files; i.dispatchEvent(new Event('change')); }`);
+    await sleep(500); const c = await cfgOf(p);
+    assert.deepEqual([c.token, c.channel, c.hold, c.blurs.length, c.items.length, c.style.theme, c.style.accent], ['JETON', 'ma_chaine', 6, 0, 0, 'ilot', '#9147ff']);
+  },
+  async 'glisser, aimanter, formats'() {
+    const p = await (await context())(HOME, { 'ovl.cfg.v1': { channel: 'ma_chaine' } });
+    const drag = async (sel, dx, dy) => {
+      const [x, y] = await p.js(`(() => { const r = document.querySelector('${sel}').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`);
+      const m = (type, x, y) => p.c('Input.dispatchMouseEvent', { type, x, y, button: 'left', buttons: 1, clickCount: 1 });
+      await m('mousePressed', x, y); await m('mouseMoved', x + dx / 2, y + dy / 2); await m('mouseMoved', x + dx, y + dy); await m('mouseReleased', x + dx, y + dy); await sleep(80);
+    };
+    const kk = await p.js(`document.querySelector('#stage').getBoundingClientRect().width / 1920`);
+    await drag('#music', -400 * kk, 300 * kk); let c = await cfgOf(p);
+    assert.ok(Math.abs(c.music.x - 960) <= 2 && Math.abs(c.music.y - 336) <= 2, JSON.stringify(c.music));
+    await drag('#music', (700 - 960 + 6) * kk, 0); c = await cfgOf(p); assert.equal(c.music.x, 700, 'aimanté au centre');
+    assert.equal(await p.js(`document.querySelector('[data-tab=musique]').getAttribute('aria-current')`), 'true');
+    await p.click('[data-ori=v]'); await p.click('#copyFmt'); await sleep(100); c = await cfgOf(p);
+    assert.ok(c.vert.music.x >= 0 && c.vert.music.x <= 560 && !('source' in c.vert.music)); assert.equal(c.music.x, 700, 'l’horizontal ne bouge pas');
+  },
+  async 'OBS : installer, régler en direct, changer de compte'() {
+    const obs = await fakeOBS({ inputs: { Autre: 'https://exemple.fr' } }), open = await context();
+    const p = await open(HOME, { 'ovl.cfg.v1': { channel: 'ma_chaine', token: 'JETON', uid: '7', hold: 6 }, 'ovl.obs': { port: obs.port, pass: 'faux', auto: false } });
+    await p.click('#obsGo'); await p.until(`document.querySelector('#s-obs').textContent === 'Mot de passe refusé par OBS'`);
+    await p.type('#obsPass', 'secret'); await p.click('#obsGo');
+    await p.until(`document.querySelector('#obsPill').textContent.includes('Installer')`); await p.click('#obsPill');
+    await p.until(`document.querySelector('#obsPill').textContent.includes('à jour en direct')`);
+    const url = obs.inputs['Overlay Twitch']; assert.equal(dec(url).token, 'JETON');
+    await p.type('[data-b=hold]', '9'); await waitFor(() => obs.events.some(e => e.event_data.hold === 9), 'réglage reçu par OBS');
+    const ev = obs.events.at(-1); assert.equal(ev.event_name, 'ovl-cfg'); assert.equal(ev.event_data.hold, 9);
+    assert.doesNotMatch(JSON.stringify(obs.events), /JETON|secret/, 'aucun secret diffusé aux autres sources'); assert.equal(obs.inputs['Overlay Twitch'], url, 'pas de rechargement');
+    await p.click('[data-test=raid]'); await waitFor(() => obs.events.at(-1).event_data.do === 'alert', 'alerte de test dans OBS');
+    await p.type('[data-b=clientId]', 'NOUVEAU'); await waitFor(() => dec(obs.inputs['Overlay Twitch']).clientId === 'NOUVEAU', 'lien mis à jour');
+    await p.click('#obsScenes'); await p.until(`document.querySelector('#toast').textContent.includes('Scènes ajoutées')`);
+    assert.deepEqual(obs.scenes, ['Jeu', 'Écran Début', 'Écran Pause', 'Écran Fin']); assert.match(obs.inputs['Overlay Pause'], /screen=pause/); assert.equal(obs.inputs.Autre, 'https://exemple.fr');
+    // La source reçoit le réglage sans se recharger, et le garde au prochain démarrage d’OBS
+    const o = await open(url); await o.js(`dispatchEvent(new CustomEvent('ovl-cfg', { detail: ${JSON.stringify({ ...ev.event_data, rev: Date.now(), style: { theme: 'pixel', accent: '#00ff00' }, token: 'PIRATE' })} }))`);
+    assert.equal(await o.js(`document.querySelector('#stage').dataset.theme`), 'pixel');
+    await o.js('location.reload()'); await sleep(900); assert.equal(await o.js(`document.querySelector('#stage').dataset.theme`), 'pixel');
+    assert.doesNotMatch(await o.js(`localStorage.getItem('ovl.live')`), /PIRATE/);
+    obs.stop();
+  },
+  async 'OBS : une page neuve reprend les réglages au lieu de les écraser'() {
+    const full = { rev: 5, channel: 'ma_chaine', token: 'JETON', uid: '7', hold: 12 }, url = HOME + '?overlay=1#' + enc(full);
+    const obs = await fakeOBS({ inputs: { Mienne: url } });
+    const p = await (await context())(HOME, { 'ovl.obs': { port: obs.port, pass: 'secret', auto: true } });
+    await p.until(`document.querySelector('#toast').textContent.includes('repris')`); await sleep(500);
+    const c = await cfgOf(p); assert.deepEqual([c.channel, c.token, c.hold], ['ma_chaine', 'JETON', 12]); assert.equal(dec(obs.inputs.Mienne).hold, 12);
+    obs.stop();
+  },
+  async 'un seul son avec deux sources ouvertes'() {
+    const open = await context(), c = enc({ channel: 'ma_chaine' }), pages = [await open(HOME + '?overlay=1#' + c), await open(HOME + '?overlay=1&vertical=1#' + c)];
+    for (const p of pages) await p.js(`window.sons = 0; window.AudioContext = function () { window.sons++; throw 0; }`);
+    await Promise.all(pages.map(p => irc(p, '@msg-id=raid;msg-param-displayName=Zoé;msg-param-viewerCount=30 :tmi.twitch.tv USERNOTICE #ma_chaine')));
+    for (const p of pages) await p.until(`document.querySelector('#island').classList.contains('on')`);
+    await sleep(300);
+    assert.equal((await Promise.all(pages.map(p => p.js('sons')))).reduce((a, b) => a + b), 1);
+  },
+  async 'écran d’attente'() {
+    const p = await (await context())(HOME + '?overlay=1&screen=pause#' + enc({ channel: 'ma_chaine', screens: { pause: { title: 'Je mange', sub: 'Deux minutes', min: 3 } } }));
+    assert.equal(await p.text('#screen h2'), 'Je mange'); assert.match(await p.text('#screen time'), /^0[23]:\d\d$/);
+    assert.equal(await p.js(`getComputedStyle(document.querySelector('#screen')).display`), 'block');
+  }
+};
+
+let failed = 0;
+try {
+  const only = process.argv[2];
+  if (only === '--serve') { console.log(HOME); await new Promise(() => {}); }
+  const todo = Object.entries(T).filter(([n]) => !only || n.includes(only));
+  // 3 pages à la fois : plus, et un PC chargé devient trop lent pour un résultat fiable
+  await Promise.all([1, 2, 3].map(async () => {
+    for (let t; (t = todo.shift());) {
+      const [name, fn] = t, t0 = Date.now(), sec = () => ((Date.now() - t0) / 1000).toFixed(1) + ' s';
+      try { await within(fn(), 25000, name); console.log(`ok     ${name} (${sec()})`); }
+      catch (e) { failed++; console.log(`ÉCHEC  ${name} (${sec()})\n       ` + String(e.message).split('\n').slice(0, 12).join('\n       ')); }
+    }
+  }));
+  if (errors.length) { failed++; console.log('Erreurs dans la page :\n' + [...new Set(errors)].join('\n')); }
+} finally {
+  chrome.kill(); site.close(); site.closeAllConnections();
+  await sleep(400); try { rmSync(dir, { recursive: true, force: true, maxRetries: 5 }); } catch {}
+}
+console.log(failed ? failed + ' échec(s)' : 'Tout est bon');
+process.exit(failed ? 1 : 0);
