@@ -160,6 +160,10 @@ body.overlay .rz,body.overlay .guide{display:none!important}
 [data-theme=pixel]{--w-bg:#1b1430;--w-line:0 0 0 5px #000,inset 0 0 0 5px var(--accent);--w-sh:12px 12px 0 rgba(0,0,0,.5);--w-r:0px;--w-r2:0px;--m-bg:#1b1430;--m-r:0;--w-fill:var(--accent);--w-font:VT323,"Courier New",monospace}
 [data-theme=affiche]{--w-bg:var(--accent);--w-fg:var(--on-accent);--w-mut:var(--on-accent);--w-track:rgba(0,0,0,.28);--w-fill:var(--on-accent);--w-line:0 0 0 0 transparent;--w-sh:none;--w-r:0px;--w-r2:0px;--m-bg:rgba(10,8,16,.92);--m-r:0;--w-font:"Bricolage Grotesque","Segoe UI",sans-serif}
 
+[data-theme=discord]{--w-bg:#2b2d31;--w-fg:#f2f3f5;--w-mut:#b5bac1;--w-track:#1e1f22;--w-fill:var(--accent);--w-line:0 0 0 1px #1e1f22;--w-sh:0 8px 18px rgba(0,0,0,.3);--w-r:12px;--w-r2:8px;--m-bg:#313338;--m-r:.35em;--w-font:"Noto Sans","Segoe UI",sans-serif}
+[data-theme=terminal]{--w-bg:#0c0f0c;--w-fg:#c8f5c8;--w-mut:#7fae7f;--w-track:#223022;--w-fill:var(--accent);--w-line:inset 0 0 0 2px #3c5a3c;--w-sh:none;--w-r:0px;--w-r2:0px;--m-bg:rgba(12,15,12,.92);--m-r:0;--w-font:"JetBrains Mono",Consolas,monospace}
+[data-theme=papier]{--w-bg:#fdfbf4;--w-fg:#29261f;--w-mut:#6c665a;--w-track:#ddd8ca;--w-fill:var(--accent);--w-line:0 0 0 2px #29261f;--w-sh:7px 7px 0 #29261f;--w-r:4px;--w-r2:2px;--m-bg:#fdfbf4;--m-r:.2em;--w-font:"Patrick Hand","Segoe UI",sans-serif}
+
 /* ---------- Blocs ---------- */
 .widget{position:absolute;z-index:3}
 .widget.off{display:none}
@@ -201,7 +205,7 @@ body.edit .ghost,body.test .ghost{display:block;position:absolute;inset:0;border
 #chat .msgs{position:absolute;inset:0;padding:6px;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;gap:8px;overflow:hidden;-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 24%);mask-image:linear-gradient(to bottom,transparent 0,#000 24%)}
 body.edit #chat{background:rgba(0,0,0,.14)}
 .msg{max-width:100%;padding:.5em .85em;border-radius:var(--m-r);background:var(--m-bg);box-shadow:0 0 0 1px rgba(255,255,255,.07);font-size:calc(22px * var(--cs));line-height:1.3;font-weight:500;color:#fff;overflow-wrap:anywhere;animation:pop .32s cubic-bezier(.2,1.2,.4,1) both}
-[data-theme=bulle] .msg{color:var(--w-fg)}
+[data-theme=bulle] .msg,[data-theme=papier] .msg{color:var(--w-fg)}
 .msg b{margin-right:.5em;font-weight:700}
 .msg.act .x{font-style:italic}
 .msg.out{opacity:0;transform:translateY(-6px);transition:.5s}
@@ -249,6 +253,42 @@ body.edit #chat{background:rgba(0,0,0,.14)}
 .item.image .c{width:100%;pointer-events:none}
 body.edit .item.image{min-height:80px}
 body.edit .item.image.bad{background:rgba(255,89,100,.35)}
+
+/* Blocs ajoutés : tout est en em, la taille du texte règle la taille du bloc */
+.bloc .c{width:max-content;color:var(--w-fg);line-height:1.3}
+.bloc .p{padding:.55em .85em;background:var(--w-bg);border-radius:min(.8em,var(--w-r));box-shadow:var(--w-line),var(--w-sh)}
+.bloc b{font-weight:650} .bloc small{font-size:.72em;color:var(--w-mut)}
+.discord .p{display:flex;align-items:center;gap:.7em;width:15em}
+.discord img{width:2.7em;height:2.7em;border-radius:min(.7em,var(--w-r));flex:none}
+.discord .p>div{min-width:0;display:flex;flex-direction:column}
+.discord .on::before{content:"";display:inline-block;width:.6em;height:.6em;margin-right:.35em;border-radius:50%;background:#3ba55d}
+.social .p{display:flex;gap:.6em;align-items:baseline;animation:pop .4s both}
+.count .p{display:flex;gap:.7em;align-items:baseline;font-variant-numeric:tabular-nums}
+.events .p{width:16em;display:flex;flex-direction:column;gap:.35em}
+.events .p div{display:flex;gap:.5em;align-items:baseline}
+.events .p b{flex:none;max-width:9em}
+.combo .c{display:flex;align-items:center;gap:.3em;font-weight:800;color:#fff;text-shadow:0 .06em .3em rgba(0,0,0,.8);animation:pop .25s both}
+.combo img{height:1.7em}
+.banner .c{width:100%;overflow:hidden}
+.banner .p{border-radius:0;padding:.45em 0;box-shadow:var(--w-line);white-space:nowrap;display:flex;width:max-content;min-width:200%;animation:defile var(--t,30s) linear infinite}
+.banner span{flex:none;width:50%;min-width:max-content;padding-right:3em;font-weight:600}
+@keyframes defile{to{transform:translateX(-50%)}}
+.cam .c{width:100%;height:100%;border-radius:min(28px,var(--w-r));box-shadow:0 0 0 6px var(--accent),var(--w-sh)}
+.cam .nm2{position:absolute;left:50%;bottom:0;transform:translate(-50%,50%);padding:.25em .9em;background:var(--accent);color:var(--on-accent);border-radius:min(.5em,var(--w-r));font-weight:650;white-space:nowrap}
+.cam .nm2:empty{display:none}
+.conf{position:absolute;top:-30px;width:14px;height:22px;animation:tombe linear both}
+@keyframes tombe{to{transform:translate(var(--dx),calc(var(--sh) + 60px)) rotate(var(--r))}}
+#island .ico img{max-width:56px;max-height:56px}
+
+/* Musique : présentations */
+#music .card{--w-fill:var(--tint,var(--fill0))} #music{--fill0:var(--w-fill)}
+#music.hush .card{opacity:0;transform:translateY(-14px) scale(.96)}
+#music[data-look=vinyle] .cover{border-radius:50%;box-shadow:0 0 0 5px #111;animation:tourne 6s linear infinite}
+#music[data-look=vinyle] .cover::after{content:"";width:16px;height:16px;border-radius:50%;background:var(--w-bg);position:absolute}
+#music[data-look=barre]{height:64px} #music[data-look=barre] .cover{width:44px;height:44px;border-radius:min(8px,var(--w-r2))} #music[data-look=barre] .card{padding:10px;gap:12px}
+#music[data-look=barre] .t{font-size:19px;line-height:1.2} #music[data-look=barre] .s{font-size:15px;line-height:1.2} #music[data-look=barre] .bar{margin-top:3px;height:3px}
+#music[data-look=texte] :is(.cover,.bar){display:none} #music[data-look=texte] .card{background:none;box-shadow:none;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.8)} #music[data-look=texte] .s{color:inherit}
+@keyframes tourne{to{transform:rotate(360deg)}}
 
 #rain{position:absolute;inset:0;overflow:hidden;z-index:2;pointer-events:none}
 #rain img{position:absolute;bottom:-120px;height:84px;animation:rise linear both}
@@ -331,24 +371,35 @@ body.test .widget{outline:2px dashed rgba(255,255,255,.4);outline-offset:4px}
         <li data-pick="poll"><label class="chk"><input type="checkbox" data-b="@poll.on"> Sondage du chat</label><button class="btn mini quiet" data-go="chat">Régler</button></li>
       </ul>
       <ul class="list" id="items" hidden></ul>
+      <h3>Ajouter</h3>
       <div class="row">
-        <button class="btn" id="addText">Ajouter un texte</button>
-        <button class="btn" id="addImage">Ajouter une image</button>
+        <button class="btn" id="addText">Texte</button>
+        <button class="btn" id="addImage">Image</button>
       </div>
 
-      <div id="form-text" hidden>
-        <h3>Texte choisi</h3>
-        <label>Contenu <textarea data-i="text" rows="2" spellcheck="false"></textarea></label>
-        <p style="margin-bottom:8px">Insérer une info en direct :</p>
-        <div class="chips" id="chips"></div>
-        <label class="rng"><span>Taille</span><output data-u=" px"></output><input data-i="s" type="range" min="14" max="200" step="1"></label>
-        <label>Couleur <input data-i="color" type="color"></label>
-        <label class="chk"><input data-i="bg" type="checkbox"> Fond</label>
-      </div>
-      <div id="form-image" hidden>
-        <h3>Image choisie</h3>
-        <label>Adresse <input data-i="url" type="url" placeholder="https://…/logo.png" spellcheck="false"></label>
-        <label class="rng"><span>Largeur</span><output data-u=" px"></output><input data-i="w" type="range" min="40" max="1920" step="10"></label>
+      <div id="form-item" hidden>
+        <h3 id="itemName"></h3>
+        <p data-for="social">Une ligne par réseau, elles tournent toutes les 6 secondes.</p>
+        <p data-for="cam">Cadre vide à poser autour de ta webcam.</p>
+        <p data-for="combo">Apparaît quand la même emote revient dans 3 messages de suite.</p>
+        <label data-for="text social banner cam count">Texte <textarea data-i="text" rows="2" spellcheck="false"></textarea></label>
+        <div data-for="text social banner">
+          <p style="margin-bottom:8px">Insérer une info en direct :</p>
+          <div class="chips" id="chips"></div>
+        </div>
+        <label data-for="discord">Invitation <input data-i="url" type="text" placeholder="discord.gg/…" spellcheck="false"></label>
+        <label data-for="image">Adresse <input data-i="url" type="text" placeholder="https://…/logo.png" spellcheck="false"></label>
+        <div class="row pc" data-for="image"><button class="btn mini" data-pc="image">Choisir sur le PC</button></div>
+        <div data-for="count">
+          <label>Commande <input data-i="cmd" type="text" maxlength="20" spellcheck="false"></label>
+          <p>Toi et tes modos : <code>!commande</code> ajoute 1, <code>!commande -1</code> retire, <code>!commande =0</code> remet à zéro.</p>
+          <div class="row"><button class="btn mini" data-count="-1">−1</button><button class="btn mini" data-count="+1">+1</button><button class="btn mini" data-count="=0">Remettre à 0</button></div>
+        </div>
+        <label class="rng" data-for="text discord social banner cam count events combo"><span>Taille</span><output data-u=" px"></output><input data-i="s" type="range" min="14" max="200" step="1"></label>
+        <label class="rng" data-for="image banner cam"><span>Largeur</span><output data-u=" px"></output><input data-i="w" type="range" min="40" max="1920" step="10"></label>
+        <label class="rng" data-for="cam"><span>Hauteur</span><output data-u=" px"></output><input data-i="h" type="range" min="40" max="1080" step="10"></label>
+        <label data-for="text">Couleur <input data-i="color" type="color"></label>
+        <label class="chk" data-for="text"><input data-i="bg" type="checkbox"> Fond</label>
       </div>
 
       <div id="form-goal">
@@ -368,6 +419,11 @@ body.test .widget{outline:2px dashed rgba(255,255,255,.4);outline-offset:4px}
         <label class="rng"><span>Taille</span><output data-u=" %"></output><input data-b="@goal.s" data-pct type="range" min="40" max="250" step="5"></label>
       </div>
 
+      <div id="models">
+        <h3>Modèles</h3>
+        <p>Place les blocs d’un coup. « Annuler » revient en arrière.</p>
+        <div class="row" id="presets"></div>
+      </div>
       <h3>Disposition</h3>
       <div class="row">
         <button class="btn" id="copyFmt">Copier l’autre format</button>
@@ -380,6 +436,12 @@ body.test .widget{outline:2px dashed rgba(255,255,255,.4);outline-offset:4px}
       <div class="themes" id="themes"></div>
       <label>Couleur <input type="color" data-b="style.accent"></label>
       <label class="chk"><input type="checkbox" data-b="rain"> Pluie d’emotes à l’écran</label>
+      <label class="chk"><input type="checkbox" data-b="confetti"> Confettis pour les subs et les raids</label>
+
+      <h3>Profils</h3>
+      <p>Garde plusieurs styles, un par jeu par exemple.</p>
+      <div class="linkrow"><input id="profName" type="text" maxlength="40" placeholder="Nom du profil" aria-label="Nom du profil"><button class="btn" id="profSave">Enregistrer</button></div>
+      <ul class="list" id="profs" hidden></ul>
 
       <h3>Fichier de style</h3>
       <p>Style et disposition, sans tes comptes.</p>
@@ -398,7 +460,8 @@ body.test .widget{outline:2px dashed rgba(255,255,255,.4);outline-offset:4px}
       <label class="rng"><span>Taille</span><output data-u=" %"></output><input data-b="@alert.s" data-pct type="range" min="50" max="200" step="5"></label>
       <label class="chk"><input data-b="sound" type="checkbox"> Jouer un son</label>
       <label>Son <select data-b="snd" class="snd"></select></label>
-      <label>Son perso (URL) <input data-b="sndUrl" type="url" placeholder="https://…/son.mp3" spellcheck="false"></label>
+      <label>Son perso (URL) <input data-b="sndUrl" type="text" placeholder="https://…/son.mp3" spellcheck="false"></label>
+      <div class="row pc"><button class="btn mini" data-pc="son">Choisir sur le PC</button></div>
       <label class="rng"><span>Volume</span><output data-u=" %"></output><input data-b="vol" type="range" min="0" max="100" step="5"></label>
       <h3>Dernières alertes</h3>
       <ul class="list" id="log"></ul>
@@ -426,14 +489,24 @@ body.test .widget{outline:2px dashed rgba(255,255,255,.4);outline-offset:4px}
       </div>
       <label class="rng"><span>Taille</span><output data-u=" %"></output><input data-b="@poll.s" data-pct type="range" min="40" max="250" step="5"></label>
 
+      <h3>Tirage au sort</h3>
+      <p>Les viewers tapent <code>!participer</code>. S’affiche à la place du sondage.</p>
+      <label>Lot <input id="giveTxt" type="text" maxlength="60" placeholder="Un sub offert"></label>
+      <div class="row">
+        <button class="btn" id="giveGo">Ouvrir</button>
+        <button class="btn" id="giveDraw">Tirer au sort</button>
+        <button class="btn quiet" id="giveStop">Fermer</button>
+      </div>
+
       <h3>Commandes du chat (toi et tes modos)</h3>
-      <p><code>!sondage Question | A | B</code><br><code>!finsondage</code><br><code>!rebours 10</code> (minutes, 0 pour arrêter)</p>
+      <p><code>!sondage Question | A | B</code><br><code>!finsondage</code><br><code>!rebours 10</code> (minutes, 0 pour arrêter)<br><code>!cadeau Lot</code>, puis <code>!tirage</code><br><code>!so pseudo</code> (présente un autre streamer)</p>
     </section>
 
     <section data-panel="musique" hidden>
       <h2>Musique</h2>
       <label>Source
         <select id="musicSrc" data-b="music.source">
+          <option value="pc" id="optPc">Ce PC (Spotify, Deezer, YouTube, VLC…)</option>
           <option value="spotify">Spotify (direct)</option>
           <option value="lastfm">Last.fm (Deezer, Apple Music…)</option>
           <option value="local">Plugin Tuna</option>
@@ -441,6 +514,10 @@ body.test .widget{outline:2px dashed rgba(255,255,255,.4);outline-offset:4px}
       </label>
       <div class="row" id="s-sp">Aucune lecture</div>
 
+      <div id="src-pc" hidden>
+        <p>Rien à connecter : lit ce que Windows affiche dans ses commandes de lecture.</p>
+        <label>Logiciel <select data-b="musicOpt.app" id="musicApp"><option value="">Celui qui joue</option></select></label>
+      </div>
       <div id="src-spotify">
         <label>Client ID
           <input type="text" data-b="spotify.clientId" placeholder="coller le Client ID" autocomplete="off" spellcheck="false">
@@ -485,6 +562,11 @@ body.test .widget{outline:2px dashed rgba(255,255,255,.4);outline-offset:4px}
         </details>
       </div>
       <label class="rng"><span>Taille</span><output data-u=" %"></output><input data-b="@music.s" data-pct type="range" min="30" max="300" step="5"></label>
+      <label>Présentation
+        <select data-b="musicOpt.look"><option value="carte">Carte</option><option value="vinyle">Vinyle</option><option value="barre">Fine</option><option value="texte">Texte seul</option></select>
+      </label>
+      <label class="rng"><span title="0 : toujours affichée">Masquer après</span><output data-u=" s"></output><input data-b="musicOpt.flash" type="range" min="0" max="60" step="5"></label>
+      <label class="chk"><input data-b="musicOpt.tint" type="checkbox"> Couleur de la pochette</label>
     </section>
 
     <section data-panel="flou" hidden>
@@ -524,6 +606,11 @@ body.test .widget{outline:2px dashed rgba(255,255,255,.4);outline-offset:4px}
         <input type="number" id="cdMin" min="0" max="600" value="10" aria-label="Minutes" style="width:64px"> min
         <button class="btn" id="cdGo">Lancer</button>
         <button class="btn" id="cdStop">Arrêter</button>
+      </div>
+      <p>Subathon : ajoute du temps à chaque soutien (0 pour couper).</p>
+      <div class="duo">
+        <label>Min / sub <input type="number" min="0" max="600" data-b="add.sub"></label>
+        <label>Min / 100 bits <input type="number" min="0" max="600" data-b="add.bits"></label>
       </div>
       <details id="screenManual">
         <summary>Ajouter les écrans à la main</summary>
@@ -598,6 +685,7 @@ body.test .widget{outline:2px dashed rgba(255,255,255,.4);outline-offset:4px}
       <h2>Application</h2>
       <p id="appVer"></p>
       <p>Tes réglages et tes comptes restent sur ce PC.</p>
+      <label class="chk"><input type="checkbox" id="autoRun"> Lancer avec Windows</label>
       <h3>Désinstaller</h3>
       <p>Supprime Overlay Twitch, tes réglages et tes connexions de ce PC. Pense à exporter ton style avant.</p>
       <div class="row"><button class="btn danger" id="uninstall">Désinstaller…</button></div>
@@ -668,6 +756,7 @@ body.test .widget{outline:2px dashed rgba(255,255,255,.4);outline-offset:4px}
     <button data-tab="obs"><span class="dot" id="d-obs"></span><span data-st="obs">OBS</span></button>
   </footer>
 </div>
+<input type="file" id="pcFile" hidden>
 <div id="toast" role="status"></div>
 
 <script>
@@ -690,7 +779,10 @@ const THEMES = {
   neon: { n: 'Néon', f: 'Chakra+Petch:wght@500;600;700' },
   bulle: { n: 'Bulle', f: 'Fredoka:wght@400;500;600;700', light: true },
   pixel: { n: 'Pixel', f: 'VT323' },
-  affiche: { n: 'Affiche', f: 'Bricolage+Grotesque:opsz,wght@12..96,400..800' }
+  affiche: { n: 'Affiche', f: 'Bricolage+Grotesque:opsz,wght@12..96,400..800' },
+  discord: { n: 'Discord', f: 'Noto+Sans:wght@400;500;600;700' },
+  terminal: { n: 'Terminal', f: 'JetBrains+Mono:wght@400;500;600;700' },
+  papier: { n: 'Papier', f: 'Patrick+Hand', light: true }
 };
 const DEF = {
   rev: 0,
@@ -707,6 +799,9 @@ const DEF = {
   lastfm: { user: '', key: '' },
   local: { url: 'http://localhost:1608/' },
   spotify: { clientId: '', rt: '' },
+  musicOpt: { app: '', look: 'carte', flash: 0, tint: true },
+  add: { sub: 0, bits: 0 },
+  confetti: false,
   blurs: [],
   fx: { px: 18, cam: '' },
   vert: {
@@ -721,12 +816,13 @@ const DEF = {
   rain: false,
   hideCmd: true, fade: 0,
   chatOpt: { emotes: true, roles: true, noLinks: false, bots: 'nightbot, streamelements, streamlabs, moobot, wizebot', words: '' },
-  types: { follow: true, sub: true, prime: true, resub: true, gift: true, giftN: true, raid: true, bits: true, reward: true },
+  types: { follow: true, sub: true, prime: true, resub: true, gift: true, giftN: true, raid: true, bits: true, reward: true, so: true },
   text: {
     follow: 'te suit maintenant', sub: 'vient de s’abonner', prime: 's’abonne avec Prime', resub: 'se réabonne depuis {mois} mois',
-    gift: 'a offert un sub à {pour}', giftN: 'a offert {nb} subs à la commu', raid: 'débarque en raid', bits: '{message}', reward: '{recompense}'
+    gift: 'a offert un sub à {pour}', giftN: 'a offert {nb} subs à la commu', raid: 'débarque en raid', bits: '{message}', reward: '{recompense}', so: 'À suivre sur twitch.tv/{nom}'
   },
-  snds: { follow: '', sub: '', prime: '', resub: '', gift: '', giftN: '', raid: '', bits: '', reward: '' },
+  snds: { follow: '', sub: '', prime: '', resub: '', gift: '', giftN: '', raid: '', bits: '', reward: '', so: '' },
+  imgs: { follow: '', sub: '', prime: '', resub: '', gift: '', giftN: '', raid: '', bits: '', reward: '', so: '' },
   min: { bits: 1, raid: 1 },
   screens: {
     debut: { title: 'Ça commence bientôt', sub: 'Installe-toi, on arrive', min: 10 },
@@ -736,8 +832,16 @@ const DEF = {
 };
 const ITEM = {
   text: { type: 'text', text: '', x: 0, y: 0, s: 34, color: '#ffffff', bg: true },
-  image: { type: 'image', url: '', x: 0, y: 0, w: 300 }
+  image: { type: 'image', url: '', x: 0, y: 0, w: 300 },
+  discord: { type: 'discord', url: '', x: 0, y: 0, s: 24 },
+  social: { type: 'social', text: 'Twitch : ton_pseudo\nDiscord : discord.gg/ton_serveur', x: 0, y: 0, s: 28 },
+  events: { type: 'events', x: 0, y: 0, s: 24 },
+  count: { type: 'count', text: 'Morts', cmd: 'mort', x: 0, y: 0, s: 34 },
+  banner: { type: 'banner', text: 'Bienvenue sur le live !', x: 0, y: 1020, w: 1920, s: 28 },
+  cam: { type: 'cam', text: '', x: 0, y: 0, w: 480, h: 270, s: 24 },
+  combo: { type: 'combo', x: 0, y: 0, s: 48 }
 };
+const ITEM_N = { text: 'Texte', image: 'Image', discord: 'Serveur Discord', social: 'Réseaux sociaux', events: 'Derniers événements', count: 'Compteur', banner: 'Bandeau défilant', cam: 'Cadre webcam', combo: 'Combo d’emotes' };
 const SECRET = ['token', 'clientId', 'uid', 'login', 'spotify', 'lastfm'];
 const ls = {
   get: k => { try { return localStorage.getItem(k); } catch { return null; } },
@@ -774,7 +878,7 @@ function load(raw) {
 // Servie par serveur.mjs : les réglages sont dans un fichier sur le PC, et le lien OBS ne change jamais
 const LOCAL = $('#local') && json($('#local').textContent);
 let linkOk = MODE === 'edit' || !!LOCAL;
-if (LOCAL) load(LOCAL.cfg);
+if (LOCAL) { load(LOCAL.cfg); if (!LOCAL.cfg && /^Win/.test(navigator.platform)) cfg.music.source = 'pc'; }
 else if (MODE === 'edit') load(json(ls.get(KEY)));
 else {
   try { load(dec(decodeURIComponent(location.hash.slice(1)))); linkOk = true; } catch {}
@@ -884,9 +988,13 @@ function applyLayout() {
   stage.querySelectorAll('.widget.item').forEach((el, i) => {
     const it = L.items[i]; if (!it) return;
     at(el, it);
-    if (it.type === 'image') el.style.width = it.w + 'px';
-    else { el.style.fontSize = it.s + 'px'; el.style.color = it.color; el.classList.toggle('bg', it.bg); }
+    if (it.w) el.style.width = it.w + 'px';
+    if (it.h) el.style.height = it.h + 'px';
+    if (it.s) el.style.fontSize = it.s + 'px';
+    if (it.type === 'text') { el.style.color = it.color; el.classList.toggle('bg', it.bg); }
   });
+  musicEl.dataset.look = cfg.musicOpt.look;
+  if (!cfg.musicOpt.tint) musicEl.style.removeProperty('--tint');
   stage.style.setProperty('--fx', cfg.fx.px + 'px');
   blurInfo();
 }
@@ -904,10 +1012,11 @@ function renderAll() {
 /* ================= Textes, objectif, compte à rebours ================= */
 const live = { followers: null, viewers: null, jeu: '', debut: 0 };
 const STATS = ['ovl.stats', MODE, ORI, SCREEN].join('.'); // chaque source OBS compte de son côté
-const stats = { follow: '', sub: '', raid: '', bits: '', key: '', n: 0, ...json(ls.get(STATS)) };
+const stats = { follow: '', sub: '', raid: '', bits: '', key: '', n: 0, c: {}, ev: [], fin: 0, ...json(ls.get(STATS)) };
 const two = n => String(n).padStart(2, '0');
 const clock = s => { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600); return (h ? h + ':' : '') + two(Math.floor(s / 60) % 60) + ':' + two(s % 60); };
-let cdEnd = 0;
+let cdEnd = !VIEW && stats.fin > Date.now() ? stats.fin : 0; // le rebours survit à un redémarrage d’OBS
+const keep = () => ls.set(STATS, JSON.stringify(stats));
 const VARS = {
   heure: () => new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }),
   rebours: () => clock((cdEnd - Date.now()) / 1000),
@@ -918,19 +1027,23 @@ const VARS = {
   dernier_follow: () => stats.follow || '…',
   dernier_sub: () => stats.sub || '…',
   dernier_raid: () => stats.raid || '…',
-  derniers_bits: () => stats.bits || '…'
+  derniers_bits: () => stats.bits || '…',
+  musique: () => SP.track && SP.track.id !== 'demo' ? SP.track.name + (SP.track.artist ? ', ' + SP.track.artist : '') : '…',
+  top_chat: () => { const b = [...talk.values()].sort((x, y) => y.n - x.n)[0]; return b ? b.name : '…'; }
 };
 const fill = (tpl, v) => tpl.replace(/\{(\w+)\}/g, (m, name) => {
   if (!Object.keys(v).includes(name)) return m;
   return typeof v[name] === 'function' ? v[name]() : v[name];
 });
+const talk = new Map(); // pseudo → messages depuis l’ouverture
 const put = (el, t) => { if (el.textContent !== t) el.textContent = t; };
 function tick() {
   stage.querySelectorAll('.item.text .c').forEach((el, i) => put(el, fill(el.dataset.t, VARS)));
+  drawBlocs();
   const s = cfg.screens[VIEW];
   if (s) put($('#screen time'), cdEnd > Date.now() ? VARS.rebours() : cdEnd ? 'C’est parti' : '');
 }
-function countdown(min) { cdEnd = min > 0 ? Date.now() + min * 60000 : 0; tick(); }
+function countdown(min) { cdEnd = min > 0 ? Date.now() + min * 60000 : 0; if (!VIEW) { stats.fin = cdEnd; keep(); } tick(); }
 function renderScreen() {
   const s = cfg.screens[VIEW]; if (!s) return;
   put($('#screen h2'), s.title); put($('#screen p'), s.sub);
@@ -956,8 +1069,10 @@ function track(a) {
     if (stats.key !== key) { stats.key = key; stats.n = 0; }
     stats.n += a.n;
   }
-  ls.set(STATS, JSON.stringify(stats));
-  renderGoal(); tick();
+  if (a.k !== 'so') { stats.ev.unshift({ k: a.k, t: a.title, s: a.sub }); stats.ev.length = Math.min(stats.ev.length, 5); }
+  const plus = kind === 'subs' ? cfg.add.sub * a.n : kind === 'bits' ? cfg.add.bits * a.n / 100 : 0;
+  if (plus && cdEnd > Date.now()) stats.fin = cdEnd += plus * 60000;
+  keep(); renderGoal(); tick();
 }
 async function helix(path) {
   try {
@@ -987,6 +1102,7 @@ const PATHS = {
   bits: 'M12 2.500 5 12l7 9.500L19 12zM5 12l7 2.500 7-2.500',
   reward: 'M3 6h18v4a2 2 0 0 0 0 4v4H3v-4a2 2 0 0 0 0-4zM14.500 6v2M14.500 11v2M14.500 16v2',
   message: 'M4 4.500h16V16h-9.500L6 20v-4H4z', tout: 'M7 4.500v15l12-7.500z',
+  so: 'M4 10v4h4l8 4.500v-13L8 10zM19 9.500a4 4 0 0 1 0 5',
   musique: 'M9 18V5.500L20 3.500V16M9 18a2.800 2.800 0 1 1-2.800-2.800A2.800 2.800 0 0 1 9 18zM20 16a2.800 2.800 0 1 1-2.800-2.800A2.800 2.800 0 0 1 20 16z',
   connexion: 'M12 11.500a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.500 20.500a7.500 7.500 0 0 1 15 0', blocs: 'M12 3 3 8l9 5 9-5zM3 12.500l9 5 9-5M3 17l9 5 9-5',
   style: 'M12 3s6.500 6.600 6.500 11a6.500 6.500 0 0 1-13 0C5.500 9.600 12 3 12 3z', alertes: 'M6 17v-6a6 6 0 0 1 12 0v6l1.500 1.500h-15zM10 21.500h4',
@@ -1010,7 +1126,8 @@ const A = {
   giftN: (g, n) => alertOf('giftN', g, { nb: n }, '×' + n, n),
   raid: (n, v) => alertOf('raid', n, { nb: v }, `${v} viewers`, v),
   bits: (n, b, msg) => alertOf('bits', n, { nb: b, message: msg || '' }, `${b} bits`, b),
-  reward: (n, t, cost) => alertOf('reward', n, { recompense: t, nb: cost }, `${cost} pts`)
+  reward: (n, t, cost) => alertOf('reward', n, { recompense: t, nb: cost }, `${cost} pts`),
+  so: n => alertOf('so', n, {}, '')
 };
 
 const island = $('#island');
@@ -1037,7 +1154,10 @@ async function next() {
 }
 function show(a) {
   return new Promise(res => {
-    I.ico.innerHTML = icon(a.k); I.ico.style.color = (DECK.find(d => d[0] === a.k) || [])[2] || '';
+    const im = cfg.imgs[a.k];
+    if (im) { const e = new Image(); e.alt = ''; e.src = im; e.onerror = () => { I.ico.innerHTML = icon(a.k); }; I.ico.replaceChildren(e); } else I.ico.innerHTML = icon(a.k);
+    if (cfg.confetti && /^(sub|prime|resub|gift|giftN|raid)$/.test(a.k)) confetti();
+    I.ico.style.color = (DECK.find(d => d[0] === a.k) || [])[2] || '';
     I.t.textContent = a.title;
     I.s.textContent = a.sub;
     I.m.textContent = a.meta || '';
@@ -1158,12 +1278,20 @@ function renderText(el, text, emotes) {
 function rain(srcs) {
   const box = $('#rain');
   srcs.slice(0, 6).forEach((src, i) => {
-    if (box.children.length > 40) return;
+    if (box.querySelectorAll('img').length > 40) return;
     const im = new Image(); im.src = src; im.alt = '';
     im.style.cssText = `left:${4 + Math.random() * 88}%;opacity:0;animation-duration:${5 + Math.random() * 3}s;animation-delay:${i * .18}s;--dx:${Math.random() * 240 - 120}px;--r:${Math.random() * 80 - 40}deg`;
     im.onanimationend = im.onerror = () => im.remove();
     box.append(im);
   });
+}
+function confetti() {
+  const P = [cfg.style.accent, '#ffd166', '#5fd0ff', '#7dff9a', '#ff8fb8'];
+  for (let i = 0; i < 70; i++) {
+    const e = document.createElement('i'); e.className = 'conf';
+    e.style.cssText = `left:${Math.random() * 100}%;background:${rnd(P)};animation-duration:${2.5 + Math.random() * 2.5}s;animation-delay:${Math.random() * .8}s;--dx:${Math.random() * 300 - 150}px;--r:${Math.random() * 1400 - 700}deg`;
+    e.onanimationend = () => e.remove(); $('#rain').append(e);
+  }
 }
 const ROLES = { broadcaster: ['Stream', '#ff8088'], moderator: ['Modo', '#3ddc97'], vip: ['VIP', '#ff9be8'], subscriber: ['Sub', '#c9a6ff'], founder: ['Sub', '#c9a6ff'] };
 function addChat(m) {
@@ -1182,8 +1310,16 @@ function addChat(m) {
   renderText(t, m.text, m.emotes);
   el.append(n, t);
   msgs.append(el);
+  if (m.user) { const u = talk.get(m.user) || { n: 0 }; u.n++; u.name = m.name; talk.set(m.user, u); }
+  comboAdd([...new Set([...t.querySelectorAll('img')].map(i => i.src))]);
   while (msgs.children.length > 40) msgs.firstChild.remove();
   if (cfg.fade > 0) setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 550); }, cfg.fade * 1000);
+}
+const combo = { src: '', n: 0, at: 0 };
+function comboAdd(srcs) {
+  if (combo.src && srcs.includes(combo.src) && Date.now() - combo.at < 10000) combo.n++;
+  else { combo.src = srcs[0] || ''; combo.n = 1; }
+  combo.at = Date.now(); drawBlocs();
 }
 function dropChat(test) { [...msgs.children].filter(test).forEach(e => e.remove()); }
 
@@ -1193,7 +1329,7 @@ let poll = null, pollT = 0;
 function pollStart(txt) {
   const [q, ...o] = String(txt).split('|').map(x => x.trim()).filter(Boolean);
   if (o.length < 2) return false;
-  poll = { q, o: o.slice(0, 5), v: new Map() };
+  give = null; poll = { q, o: o.slice(0, 5), v: new Map() };
   clearTimeout(pollT); pollT = setTimeout(pollEnd, 120000);
   renderPoll(); return true;
 }
@@ -1207,8 +1343,31 @@ function pollEnd() {
   poll.done = true; renderPoll();
   clearTimeout(pollT); pollT = setTimeout(() => { poll = null; renderPoll(); }, 12000);
 }
+/* ---------- Tirage au sort : même bloc que le sondage ---------- */
+let give = null;
+function giveStart(lot) {
+  give = { lot: String(lot || '').trim() || 'Tirage au sort', who: new Map(), win: '' };
+  poll = null; clearTimeout(pollT); renderPoll();
+}
+// Toutes les sources OBS doivent sortir le même gagnant : la graine vient du message ou du bouton
+function giveDraw(seed) {
+  if (!give || !give.who.size) return;
+  let h = 2166136261; for (const c of String(seed)) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+  h ^= h >>> 15; h = Math.imul(h, 2246822507); h ^= h >>> 13;
+  const l = [...give.who].sort((a, b) => a[0] < b[0] ? -1 : 1);
+  give.win = l[(h >>> 0) % l.length][1]; renderPoll();
+}
+function giveStop() { give = null; renderPoll(); }
+const people = n => n + ' participant' + (n > 1 ? 's' : '');
 function renderPoll() {
-  const p = poll || (!VIEW && (MODE === 'edit' || TEST) ? DEMO_POLL : null), card = pollEl.querySelector('.card');
+  const card = pollEl.querySelector('.card');
+  if (give) {
+    card.classList.add('on'); card.querySelector('.os').innerHTML = '';
+    put(card.querySelector('.q'), give.win ? 'Gagné par ' + give.win : clean(give.lot));
+    put(card.querySelector('.h'), give.win ? clean(give.lot) + ', ' + people(give.who.size) : 'Tape !participer dans le chat (' + people(give.who.size) + ')');
+    return;
+  }
+  const p = poll || (!VIEW && (MODE === 'edit' || TEST) ? DEMO_POLL : null);
   card.classList.toggle('on', !!p); if (!p) return;
   const total = p.v.size, n = p.o.map((_, i) => [...p.v.values()].filter(v => v === i).length), best = Math.max(...n);
   put(card.querySelector('.q'), clean(p.q));
@@ -1297,7 +1456,12 @@ function onIRC(line, ws, ch) {
         if (cmd[1] === 'sondage') pollStart(cmd[2]);
         else if (cmd[1] === 'finsondage') pollEnd();
         else if (cmd[1] === 'rebours') countdown(parseFloat(cmd[2]) || 0);
+        else if (cmd[1] === 'cadeau') giveStart(cmd[2]);
+        else if (cmd[1] === 'tirage') giveDraw(t.id);
+        else if (cmd[1] === 'so') { const n = cmd[2].replace(/^@/, '').trim(); if (/^\w{2,25}$/.test(n)) push(A.so(n)); }
+        else if ([...cfg.items, ...cfg.vert.items].some(i => i.type === 'count' && i.cmd === cmd[1])) count({ cmd: cmd[1], v: cmd[2] || '+1' });
       }
+      if (give && !give.win && cmd && cmd[1] === 'participer') { give.who.set(user, name); renderPoll(); }
       pollVote(user, text);
       if ((cmd && cfg.hideCmd) || listOf(cfg.chatOpt.bots).includes(user.toLowerCase())) return;
       addChat({ name, user, id: t.id, badges: t.badges, color: t.color, text, emotes: t.emotes, action });
@@ -1521,6 +1685,7 @@ function coverUrl(raw) {
   if (!u) return '';
   if (/^file:|^[a-z]:[\\/]/i.test(u)) return ''; // chemin disque : inchargeable depuis une page web
   if (u.startsWith('//')) u = 'https:' + u;
+  if (u.startsWith('/pochette/')) return location.origin + u;
   if (!/^https?:\/\//i.test(u)) { try { u = new URL(u, cfg.local.url || 'http://localhost:1608/').href; } catch { return ''; } }
   // Cover servie par Tuna (même URL à chaque titre) : on casse le cache, sinon OBS garde l'ancienne image
   try {
@@ -1529,10 +1694,26 @@ function coverUrl(raw) {
   } catch {}
   return u;
 }
+// Couleur dominante de la pochette, éclaircie si elle est trop sombre pour la barre
+function tint(src) {
+  if (!cfg.musicOpt.tint) return;
+  const im = new Image(); im.crossOrigin = 'anonymous'; const id = coverGen;
+  im.onload = () => {
+    try {
+      const c = document.createElement('canvas'); c.width = c.height = 16;
+      const x = c.getContext('2d'); x.drawImage(im, 0, 0, 16, 16);
+      const d = x.getImageData(0, 0, 16, 16).data; let best = null, top = 40; // en dessous : pochette grise, on garde la couleur du style
+      for (let i = 0; i < d.length; i += 4) { const p = [d[i], d[i + 1], d[i + 2]], v = Math.max(...p) - Math.min(...p); if (v > top) { top = v; best = p; } }
+      if (best && id === coverGen) musicEl.style.setProperty('--tint', lum(best) < .4 ? mix(best, 255, .35) : `rgb(${best})`);
+    } catch {} // image d’un site qui interdit la lecture
+  };
+  im.src = src;
+}
 function setCover(raw, tries = 0) {
   const id = ++coverGen, u = coverUrl(raw);
   const none = () => { if (id === coverGen) { M.cover.style.backgroundImage = 'none'; M.cover.innerHTML = icon('musique'); } };
-  const show = src => { if (id === coverGen) { M.cover.style.backgroundImage = 'url("' + src + '")'; M.cover.textContent = ''; } };
+  const show = src => { if (id === coverGen) { M.cover.style.backgroundImage = 'url("' + src + '")'; M.cover.textContent = ''; tint(src); } };
+  musicEl.style.removeProperty('--tint');
   if (!u) return none();
   const retry = () => {
     none();
@@ -1556,6 +1737,8 @@ function renderTrack(tr) {
     return;
   }
   curTrack = tr.id; curImg = tr.img || '';
+  musicEl.classList.remove('hush'); clearTimeout(renderTrack.t);
+  if (MODE === 'overlay' && cfg.musicOpt.flash) renderTrack.t = setTimeout(() => musicEl.classList.add('hush'), cfg.musicOpt.flash * 1000);
   mCard.classList.add('chg');
   setTimeout(() => {
     M.t.textContent = tr.name;
@@ -1627,9 +1810,27 @@ async function localPoll() {
   setStatus('sp', 'on', 'Lecture en cours (Tuna)');
   return 2000;
 }
+/* ---------- Musique jouée sur ce PC : le serveur local l’envoie ---------- */
+let pc = null, pcAt = 0;
+const APPS = { spotify: 'Spotify', deezer: 'Deezer', chrome: 'Chrome', msedge: 'Edge', firefox: 'Firefox', opera: 'Opera', brave: 'Brave', vlc: 'VLC', applemusic: 'Apple Music', itunes: 'iTunes', tidal: 'Tidal', zunemusic: 'Lecteur Windows' };
+const appName = id => APPS[Object.keys(APPS).find(a => id.toLowerCase().includes(a))] || id.split('!')[0].split('_')[0].replace(/\.exe$/i, '').split('.').pop() || id;
+function onMusique(l) {
+  pc = l; pcAt = Date.now();
+  if (MODE === 'edit') {
+    const sel = $('#musicApp'), ids = [...new Set([...l.map(x => x.app), cfg.musicOpt.app])].filter(Boolean);
+    sel.replaceChildren(new Option('Celui qui joue', ''), ...ids.map(i => new Option(appName(i), i))); sel.value = cfg.musicOpt.app;
+  }
+  if (cfg.music.source === 'pc') pcPoll();
+}
+function pcPoll() {
+  const l = (pc || []).filter(x => !cfg.musicOpt.app || x.app === cfg.musicOpt.app), t = l.find(x => x.joue);
+  if (!pc) setStatus('sp', 'wait', LOCAL ? 'En attente de Windows (indisponible sur Mac et Linux)' : 'Marche seulement avec la version sur ton PC');
+  else setStatus('sp', 'on', t ? 'Lecture en cours (' + appName(t.app) + ')' : 'Rien en lecture sur ce PC');
+  renderTrack(t ? { id: t.titre + '|' + t.artiste, name: t.titre, artist: t.artiste, img: t.img && '/pochette/' + t.img, dur: t.duree, prog: t.pos, at: pcAt, playing: true } : null);
+}
 function musicPoll() {
   const src = cfg.music.source;
-  return src === 'lastfm' ? lfPoll() : src === 'local' ? localPoll() : spPoll();
+  return src === 'pc' ? pcPoll() : src === 'lastfm' ? lfPoll() : src === 'local' ? localPoll() : spPoll();
 }
 let musicTimer = null, mGen = 0;
 async function spLoop() {
@@ -1641,7 +1842,7 @@ async function spLoop() {
 }
 function kick() { setStatus('sp', 'wait', 'Vérification…'); renderTrack(null); clearTimeout(musicTimer); spLoop(); }
 function showSrc() {
-  ['spotify', 'lastfm', 'local'].forEach(k => { const el = $('#src-' + k); if (el) el.hidden = k !== cfg.music.source; });
+  ['pc', 'spotify', 'lastfm', 'local'].forEach(k => { const el = $('#src-' + k); if (el) el.hidden = k !== cfg.music.source; });
 }
 
 /* ================= Tests ================= */
@@ -1658,7 +1859,8 @@ const TESTS = {
   giftN: () => A.giftN(rnd(NAMES), 10),
   raid: () => A.raid(rnd(NAMES), Math.floor(20 + Math.random() * 300)),
   bits: () => A.bits(rnd(NAMES), 500, 'Bravo pour le stream !'),
-  reward: () => A.reward(rnd(NAMES), 'Hydrate-toi', 500)
+  reward: () => A.reward(rnd(NAMES), 'Hydrate-toi', 500),
+  so: () => A.so(rnd(NAMES))
 };
 function testChat() {
   const [text, emotes] = rnd(SAMPLES);
@@ -1739,14 +1941,68 @@ function renderBlurs() {
   });
   applyLayout(); attachFx(); startFx(); renderLists();
 }
+const el = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids); return e; };
+const guilds = new Map(); // code d’invitation → infos publiques du serveur
+function guild(url) {
+  const code = (/([\w-]+)\/?$/.exec(url.trim()) || [])[1]; if (!code) return null;
+  const g = guilds.get(code) || {}; guilds.set(code, g);
+  if (Date.now() - (g.at || 0) > 300000) {
+    g.at = Date.now();
+    fetch('https://discord.com/api/v10/invites/' + code + '?with_counts=true').then(r => r.ok ? r.json() : null).then(j => {
+      if (!j || !j.guild) { g.bad = true; } else Object.assign(g, { bad: false, name: j.guild.name, on: j.approximate_presence_count, n: j.approximate_member_count, code,
+        img: j.guild.icon ? `https://cdn.discordapp.com/icons/${j.guild.id}/${j.guild.icon}.png?size=128` : '' });
+      drawBlocs();
+    }).catch(() => {});
+  }
+  return g;
+}
+const nb = n => (n || 0).toLocaleString('fr-FR'), DEMO = MODE === 'edit' || TEST;
+// Contenu de chaque bloc ; null : rien à afficher
+const BLOC = {
+  discord: it => {
+    const g = it.url ? guild(it.url) : null;
+    if (!g || !g.name) return DEMO ? el('div', 'p', el('div', '', el('b', 'cut', g && g.bad ? 'Invitation introuvable' : 'Ton serveur Discord'), el('small', '', 'Colle ton lien discord.gg'))) : null;
+    const im = g.img && new Image(); if (im) { im.src = g.img; im.alt = ''; }
+    return el('div', 'p', im || '', el('div', '', el('b', 'cut', g.name), el('small', 'on', nb(g.on) + ' en ligne'), el('small', 'cut', 'discord.gg/' + g.code)));
+  },
+  social: it => {
+    const l = it.text.split('\n').map(x => x.trim()).filter(Boolean), t = l.length && fill(l[Math.floor(Date.now() / 6000) % l.length], VARS);
+    if (!t) return null;
+    const m = /^(.{1,20}?)\s*:\s+(.+)$/.exec(t); return el('div', 'p', m ? el('small', '', m[1]) : '', el('b', '', m ? m[2] : t));
+  },
+  events: () => {
+    const l = stats.ev.length ? stats.ev : DEMO ? [{ t: 'Lina_Dev', s: DEF.text.follow }, { t: 'PixelFox', s: DEF.text.raid }] : [];
+    return l.length ? el('div', 'p', ...l.map(e => el('div', '', el('b', 'cut', e.t), el('small', 'cut', e.s)))) : null;
+  },
+  count: it => el('div', 'p', el('span', '', it.text), el('b', '', nb(stats.c[it.cmd]))),
+  banner: it => { const t = fill(it.text, VARS).replace(/\s+/g, ' '); const p = el('div', 'p', el('span', '', t), el('span', '', t)); p.style.setProperty('--t', Math.max(15, t.length / 5) + 's'); return p; },
+  cam: it => el('div', 'nm2', it.text),
+  combo: () => {
+    const on = combo.src && combo.n >= 3 && Date.now() - combo.at < 6000; if (!on && !DEMO) return null;
+    const im = new Image(); im.alt = ''; im.src = on ? combo.src : 'https://static-cdn.jtvnw.net/emoticons/v2/25/default/dark/2.0'; const d = document.createDocumentFragment(); d.append(im, '×' + (on ? combo.n : 5)); return d;
+  }
+};
+function drawBlocs() {
+  stage.querySelectorAll('.widget.item').forEach((w, i) => {
+    const it = lay().items[i]; if (!it || !BLOC[it.type]) return;
+    const n = BLOC[it.type](it), c = w.querySelector('.c'), box = el('div', '', n || ''), sig = box.innerHTML;
+    if (c.dataset.sig === sig) return;
+    c.dataset.sig = sig; c.replaceChildren(...box.childNodes); // seulement si ça change, sinon les animations repartent
+  });
+}
+function count({ cmd, v }) {
+  const m = /^([+=-]?)(\d{1,7})$/.exec(String(v).trim()); if (!m) return;
+  const n = stats.c[cmd] || 0; stats.c[cmd] = Math.max(0, m[1] === '=' ? +m[2] : m[1] === '-' ? n - m[2] : n + +m[2]);
+  keep(); drawBlocs();
+}
 function renderItems() {
   stage.querySelectorAll('.widget.item').forEach(e => e.remove());
   lay().items.forEach((it, i) => {
-    const img = it.type === 'image', c = document.createElement(img ? 'img' : 'div');
+    const img = it.type === 'image', bloc = !img && it.type !== 'text', c = document.createElement(img ? 'img' : 'div');
     c.className = 'c';
-    const w = makeWidget('item ' + it.type, 'item:' + i, img ? 'Image' : 'Texte', c);
+    const w = makeWidget('item ' + (bloc ? 'bloc ' : '') + it.type, 'item:' + i, ITEM_N[it.type], c);
     if (img) { c.alt = ''; c.onload = () => w.classList.remove('bad'); c.onerror = () => w.classList.add('bad'); if (it.url) c.src = it.url; else w.classList.add('bad'); }
-    else c.dataset.t = it.text;
+    else if (!bloc) c.dataset.t = it.text;
   });
   applyLayout(); tick(); renderLists();
 }
@@ -1763,9 +2019,9 @@ function select(key) {
   $$('.widget').forEach(w => w.classList.toggle('sel', w.dataset.key === selKey));
   $$('.list li').forEach(l => l.classList.toggle('sel', !!selKey && l.dataset.pick === selKey));
   const it = selKey && selKey.startsWith('item:') ? getObj(selKey) : null;
-  $('#form-text').hidden = !it || it.type !== 'text';
-  $('#form-image').hidden = !it || it.type !== 'image';
-  if (it) $$(`#form-${it.type} [data-i]`).forEach(el => { if (el.type === 'checkbox') el.checked = it[el.dataset.i]; else el.value = it[el.dataset.i]; out(el); });
+  $('#form-item').hidden = !it;
+  if (it) { $('#itemName').textContent = ITEM_N[it.type]; $$('#form-item [data-for]').forEach(e => e.hidden = !e.dataset.for.split(' ').includes(it.type) || (e.classList.contains('pc') && !LOCAL)); }
+  if (it) $$('#form-item [data-i]').forEach(el => { if (!(el.dataset.i in it)) return; if (el.type === 'checkbox') el.checked = it[el.dataset.i]; else el.value = it[el.dataset.i]; out(el); });
   blurInfo();
 }
 function removeSel() {
@@ -1786,7 +2042,7 @@ function renderLists() {
       li.append(nm, del); return li;
     }));
   };
-  fillList($('#items'), lay().items, 'item', o => o.type === 'text' ? o.text.trim() || 'Texte vide' : 'Image ' + (o.url.split('/').pop() || 'sans adresse'));
+  fillList($('#items'), lay().items, 'item', o => o.type === 'text' ? o.text.trim() || 'Texte vide' : ITEM_N[o.type]);
   fillList($('#blurs'), lay().blurs, 'blur', (o, i) => 'Zone ' + (i + 1));
   select(selKey);
 }
@@ -1831,11 +2087,11 @@ function setupDrag() {
       c.y = Math.max(0, Math.min(H - 40, Math.round(o.y + dy)));
       applyLayout();
       if (!e.altKey) snapTo(c, drag.w); else guides();
-    } else if (drag.key === 'chat' || drag.key.startsWith('blur:')) {
+    } else if (drag.key === 'chat' || drag.key.startsWith('blur:') || o.type === 'cam') {
       const mn = drag.key === 'chat' ? [260, 160] : [40, 40];
       c.w = Math.max(mn[0], Math.round(o.w + dx)); c.h = Math.max(mn[1], Math.round(o.h + dy));
-    } else if (o.type === 'image') c.w = Math.max(40, Math.round(o.w + dx));
-    else if (o.type === 'text') c.s = Math.max(14, Math.min(200, Math.round(o.s * (1 + dx / Math.max(60, drag.w.offsetWidth)))));
+    } else if (o.type === 'image' || o.type === 'banner') c.w = Math.max(40, Math.round(o.w + dx));
+    else if (o.type) c.s = Math.max(14, Math.min(200, Math.round(o.s * (1 + dx / Math.max(60, drag.w.offsetWidth)))));
     else c.s = Math.max(.3, Math.min(3, Math.round((o.s + 2 * dx / 520) * 100) / 100));
     applyLayout();
   });
@@ -2003,7 +2259,8 @@ const ACTIONS = {
   clear: () => dropChat(() => true),
   poll: t => pollStart(t),
   pollEnd,
-  cd: min => countdown(min)
+  cd: min => countdown(min),
+  count, give: giveStart, draw: giveDraw, giveStop
 };
 function act(name, v) {
   const r = ACTIONS[name](v);
@@ -2017,6 +2274,7 @@ function listenLocal() {
   const ws = new WebSocket(location.origin.replace('http', 'ws') + '/direct' + (MODE === 'overlay' ? '?overlay' : ''));
   ws.onmessage = e => {
     const m = JSON.parse(e.data);
+    if (m.musique) return onMusique(m.musique);
     if (MODE === 'edit') { if ('sources' in m) { sources = m.sources; obsUI(); } }
     else if (m.action) doAction(m.action);
     else if (m.cfg && secretsOf(m.cfg) !== secretsOf(LOCAL.cfg || DEF)) location.reload(); // un compte a changé
@@ -2096,8 +2354,13 @@ function bind(el) {
 const DECK = [
   ['follow', 'Follow', '#ef7d95', 'nom'], ['sub', 'Sub', '#e5b84a', 'nom, palier, message'], ['prime', 'Prime', '#6aa9ee', 'nom, message'],
   ['resub', 'Réabo', '#58b987', 'nom, mois, palier, message'], ['gift', 'Sub offert', '#e2955a', 'nom, pour, palier'], ['giftN', 'Subs offerts', '#e37a72', 'nom, nb'],
-  ['raid', 'Raid', '#a991e0', 'nom, nb'], ['bits', 'Bits', '#5cc3d0', 'nom, nb, message'], ['reward', 'Points', '#9dc46a', 'nom, recompense, nb']
+  ['raid', 'Raid', '#a991e0', 'nom, nb'], ['bits', 'Bits', '#5cc3d0', 'nom, nb, message'], ['reward', 'Points', '#9dc46a', 'nom, recompense, nb'], ['so', 'Shoutout', '#7fa6d8', 'nom']
 ];
+const PRESETS = {
+  jeu: { n: 'Jeu', alert: { x: 700, y: 36, s: 1 }, chat: { x: 36, y: 560, w: 460, h: 484, s: .9 }, music: { x: 1364, y: 36, s: 1 }, poll: { x: 1364, y: 250, s: 1 } },
+  discussion: { n: 'Discussion', alert: { x: 160, y: 60, s: 1.2 }, chat: { x: 1244, y: 36, w: 640, h: 1008, s: 1.25 }, music: { x: 36, y: 932, s: 1 }, goal: { x: 620, y: 940, s: 1 }, poll: { x: 36, y: 300, s: 1.1 } },
+  minimal: { n: 'Minimal', alert: { x: 700, y: 24, s: .8 }, music: { x: 36, y: 936, s: .8 } }
+};
 const soundOpts = first => (first ? `<option value="">${first}</option>` : '') + Object.entries(SOUNDS).map(([id, s]) => `<option value="${id}">${s[0]}</option>`).join('') + '<option value="perso">Mon propre son</option><option value="aucun">Aucun</option>';
 function buildUI() {
   // Touches de test
@@ -2111,6 +2374,8 @@ function buildUI() {
     <label>Texte <input type="text" data-b="text.${id}" maxlength="120" placeholder="${DEF.text[id]}"></label>
     <p>Infos : ${vars.split(', ').map(v => `<code>{${v}}</code>`).join(' ')}</p>
     ${id in DEF.min ? `<label>Minimum ${id === 'raid' ? 'viewers' : 'bits'} <input type="number" min="1" data-b="min.${id}"></label>` : ''}
+    <label>Image <input type="text" data-b="imgs.${id}" placeholder="https://…/image.gif" spellcheck="false"></label>
+    <div class="row pc"><button class="btn mini" data-pc="imgs.${id}">Choisir sur le PC</button></div>
     <label>Son <select data-b="snds.${id}">${soundOpts('Par défaut')}</select></label></details>`).join('');
   $('.snd').innerHTML = soundOpts();
   $('#themes').innerHTML = Object.entries(THEMES).map(([id, t]) => `<button class="th" data-theme="${id}"><span>Lina te suit</span>${t.n}</button>`).join('');
@@ -2144,6 +2409,8 @@ function setupUI() {
     const key = b.closest('li').dataset.pick; select(key);
     if (b.dataset.go === 'goal') $('#form-goal').scrollIntoView({ block: 'start' }); else tab(b.dataset.go);
   });
+  $('#addImage').insertAdjacentHTML('afterend', Object.keys(BLOC).map(t => `<button class="btn" data-add="${t}">${ITEM_N[t]}</button>`).join(''));
+  $$('[data-add]').forEach(b => b.onclick = () => addItem({ type: b.dataset.add, ...(b.dataset.add === 'banner' && { x: 0, y: SZ().h - 70, w: SZ().w }) }));
   $('#addText').onclick = () => addItem({ type: 'text', text: 'Dernier follow : {dernier_follow}' });
   $('#addImage').onclick = () => addItem({ type: 'image' });
   $$('[data-i]').forEach(el => el.addEventListener('input', () => {
@@ -2154,6 +2421,43 @@ function setupUI() {
   $$('[data-var]').forEach(b => b.onclick = () => {
     const t = $('[data-i=text]'); t.setRangeText('{' + b.dataset.var + '}', t.selectionStart, t.selectionEnd, 'end'); t.dispatchEvent(new Event('input')); t.focus();
   });
+  $$('[data-count]').forEach(b => b.onclick = () => { const it = getObj(selKey); if (it) act('count', { cmd: it.cmd, v: b.dataset.count }); });
+  $('[data-i=cmd]').addEventListener('change', e => { const it = getObj(selKey); if (it) { it.cmd = e.target.value = e.target.value.replace(/\W/g, '').toLowerCase() || 'compteur'; save(); drawBlocs(); } });
+  $('#presets').innerHTML = Object.entries(PRESETS).map(([id, p]) => `<button class="btn" data-preset="${id}">${p.n}</button>`).join('');
+  UIPUTS.push(() => $('#models').hidden = ORI === 'v');
+  $$('[data-preset]').forEach(b => b.onclick = () => { snap(); const p = PRESETS[b.dataset.preset]; for (const key in WID) Object.assign(cfg[key], { on: false }, p[key] && { on: true, ...p[key] }); save(); renderAll(); });
+
+  // Fichiers du PC
+  $$('.pc').forEach(e => { if (!e.dataset.for) e.hidden = !LOCAL; });
+  $$('[data-pc]').forEach(b => b.onclick = () => {
+    const what = b.dataset.pc, f = $('#pcFile'); f.accept = what === 'son' ? '.mp3,.wav,.ogg' : '.png,.jpg,.jpeg,.gif,.webp';
+    f.onchange = async () => {
+      const file = f.files[0]; f.value = ''; if (!file) return;
+      if (file.size > 1e7) { toast('Fichier trop lourd : 10 Mo au maximum'); return; }
+      const ext = file.name.split('.').pop().toLowerCase().replace('jpeg', 'jpg');
+      const data = await new Promise(ok => { const rd = new FileReader(); rd.onload = () => ok(rd.result.split(',')[1] || ''); rd.readAsDataURL(file); });
+      const res = await fetch('/fichier', { method: 'POST', body: JSON.stringify({ ext, data }) }).catch(() => null);
+      if (!res || !res.ok) { toast('Fichier refusé : ' + f.accept.replace(/,/g, ' ')); return; }
+      const url = await res.text(), inp = what === 'image' ? $('#form-item [data-for=image] [data-i=url]') : $(`[data-b="${what === 'son' ? 'sndUrl' : what}"]`);
+      inp.value = url; inp.dispatchEvent(new Event('input'));
+      if (what === 'son') { cfg.snd = 'perso'; save(); UIPUTS.forEach(u => u()); }
+    };
+    f.click();
+  });
+
+  // Profils
+  const profs = json(ls.get('ovl.profils')) || {};
+  const profUI = () => {
+    ls.set('ovl.profils', JSON.stringify(profs)); const n = Object.keys(profs); $('#profs').hidden = !n.length;
+    $('#profs').replaceChildren(...n.map(x => {
+      const go = el('button', 'nm', x), del = el('button', 'btn mini quiet', 'Supprimer');
+      go.onclick = () => { snap(); load(json(profs[x])); selKey = null; save(); renderAll(); toast('Profil « ' + x + ' » appliqué'); };
+      del.onclick = () => { delete profs[x]; profUI(); };
+      return el('li', '', go, del);
+    }));
+  };
+  profUI();
+  $('#profSave').onclick = () => { const n = $('#profName').value.trim(); if (!n || n === '__proto__') { toast('Donne un nom au profil'); return; } profs[n] = shot(); $('#profName').value = ''; profUI(); toast('Profil « ' + n + ' » enregistré'); };
   $('#copyFmt').onclick = copyFormat;
   $('#reset').onclick = () => {
     const L = lay(), D = ORI === 'v' ? DEF.vert : DEF;
@@ -2190,6 +2494,9 @@ function setupUI() {
   $('[data-b="chatOpt.emotes"]').addEventListener('change', loadEmotes);
   $('#pollGo').onclick = () => toast(act('poll', $('#pollTxt').value) ? 'Sondage lancé' : 'Écris la question, puis au moins 2 choix séparés par |');
   $('#pollStop').onclick = () => act('pollEnd');
+  $('#giveGo').onclick = () => { act('give', $('#giveTxt').value); toast('Tirage ouvert'); };
+  $('#giveDraw').onclick = () => { if (!give || !give.who.size) toast('Personne n’a encore participé'); else act('draw', crypto.randomUUID()); };
+  $('#giveStop').onclick = () => act('giveStop');
   renderLog();
 
   // Écrans
@@ -2230,11 +2537,13 @@ function setupUI() {
     ['#obsWs', '#obsLinksT', '#obsLinksP', '#showLink', '#screenManual'].forEach(x => $(x).hidden = true);
     $('#obsScenes').parentElement.hidden = true;
     $('#obsMore').append($('#obsLinks')); $('#obsLink').type = $('#obsLinkV').type = 'text';
-    if (LOCAL.app) { $('[data-tab=application]').hidden = false; $('#appVer').textContent = 'Overlay Twitch ' + LOCAL.app; $('#uninstall').onclick = () => post('/desinstaller', {}); }
+    if (LOCAL.app) { $('[data-tab=application]').hidden = false; $('#appVer').textContent = 'Overlay Twitch ' + LOCAL.app; $('#autoRun').checked = LOCAL.auto; $('#autoRun').onchange = e => post('/demarrage', { on: e.target.checked }); $('#uninstall').onclick = () => post('/desinstaller', {}); }
     $('#oneLink').value = obsLink(); $('#copyOne').onclick = () => copy(obsLink(), 'Lien OBS'); airUI();
     addEventListener('pagehide', () => { if (save.t) { clearTimeout(save.t); navigator.sendBeacon('/reglages', JSON.stringify(cfg)); } }); // réglage fait juste avant de fermer
   }
   refreshLink(); authUI(); obsUI(); snap();
+  $('#optPc').hidden = !LOCAL;
+  if (LOCAL && !LOCAL.cfg) save(); // la source de musique choisie d’office arrive aussi dans OBS
   if (OB.auto && !LOCAL) obsConnect(true);
 }
 

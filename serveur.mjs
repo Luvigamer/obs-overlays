@@ -3,11 +3,15 @@
 import http from 'node:http';
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 
 const PORT = +process.env.OVERLAY_PORT || 17171; // fixe : il est dans le lien collé dans OBS
 const FILE = process.env.OVERLAY_FICHIER || fileURLToPath(new URL('./reglages.json', import.meta.url));
+const FICHIERS = join(dirname(FILE), 'fichiers'); // images et sons choisis sur le PC
+const TYPES = { png: 'image/png', jpg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', mp3: 'audio/mpeg', wav: 'audio/wav', ogg: 'audio/ogg' }; // pas de SVG : il peut contenir du code
 const HOME = `http://localhost:${PORT}`;
 
 let cfg = null;
@@ -30,9 +34,23 @@ function frame(o) {
 const send = o => { const f = frame(o); socks.forEach((_, s) => s.write(f)); };
 const count = () => send({ sources: [...socks.values()].filter(Boolean).length });
 
-const read = q => new Promise((ok, ko) => {
+/* ---------- Musique jouée sur ce PC (Windows seulement) ---------- */
+let musique = null; const pochettes = new Map();
+function ecouterMusique() {
+  if (process.platform !== 'win32') return;
+  const p = spawn('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', fileURLToPath(new URL('./app/musique.ps1', import.meta.url))], { stdio: ['ignore', 'pipe', 'ignore'], windowsHide: true });
+  p.on('error', () => {});
+  process.on('exit', () => p.kill());
+  createInterface({ input: p.stdout }).on('line', l => {
+    let m; try { m = JSON.parse(l); } catch { return; }
+    if (m.id) { if (pochettes.size > 50) pochettes.clear(); pochettes.set(m.id, Buffer.from(m.img, 'base64')); }
+    else if (m.musique) { musique = m.musique; send({ musique }); }
+  });
+}
+
+const read = (q, max) => new Promise((ok, ko) => {
   let n = 0; const parts = [];
-  q.on('data', c => { if ((n += c.length) > 2e6) { ko(new Error('trop gros')); q.destroy(); } else parts.push(c); });
+  q.on('data', c => { if ((n += c.length) > max) { ko(new Error('trop gros')); q.destroy(); } else parts.push(c); });
   q.on('end', () => { try { ok(JSON.parse(Buffer.concat(parts).toString())); } catch (e) { ko(e); } });
   q.on('error', ko);
 });
@@ -48,11 +66,21 @@ const server = http.createServer(async (q, r) => {
     const page = readFileSync(new URL('./index.html', import.meta.url), 'utf8').replace('<script>', () => `<script type="application/json" id="local">${data}</script>\n<script>`);
     return r.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-frame-options': 'DENY' }).end(page);
   }
-  if (q.method !== 'POST' || !['/reglages', '/action'].includes(path)) return end(404);
+  const img = q.method === 'GET' && path.startsWith('/pochette/') && pochettes.get(path.slice(10));
+  if (img) return r.writeHead(200, { 'content-type': 'image/jpeg', 'cache-control': 'no-store' }).end(img);
+  const nom = q.method === 'GET' && /^\/fichier\/([a-f0-9]{32}\.(\w+))$/.exec(path);
+  if (nom && TYPES[nom[2]] && existsSync(join(FICHIERS, nom[1]))) return r.writeHead(200, { 'content-type': TYPES[nom[2]], 'x-content-type-options': 'nosniff', 'cache-control': 'max-age=31536000' }).end(readFileSync(join(FICHIERS, nom[1])));
+  if (q.method !== 'POST' || !['/reglages', '/action', '/fichier'].includes(path)) return end(404);
   if (q.headers.origin !== HOME) return end(403);
   try {
-    const body = await read(q);
+    const body = await read(q, path === '/fichier' ? 16e6 : 2e6);
     if (!body || typeof body !== 'object' || Array.isArray(body)) return end(400);
+    if (path === '/fichier') {
+      if (!Object.hasOwn(TYPES, body.ext) || typeof body.data !== 'string') return end(400);
+      const b = Buffer.from(body.data, 'base64'), n = createHash('md5').update(b).digest('hex') + '.' + body.ext;
+      mkdirSync(FICHIERS, { recursive: true }); writeFileSync(join(FICHIERS, n), b);
+      return end(200, '/fichier/' + n);
+    }
     if (path === '/action') send({ action: body });
     else {
       writeFileSync(FILE + '.tmp', JSON.stringify(body, null, 2)); renameSync(FILE + '.tmp', FILE); // jamais de fichier à moitié écrit
@@ -71,6 +99,7 @@ server.on('upgrade', (q, s) => {
   s.on('data', d => { if ((d[0] & 15) === 8) s.destroy(); });
   s.on('close', () => { socks.delete(s); count(); });
   if (cfg) s.write(frame({ cfg })); // rattrape ce qui a changé pendant une coupure
+  if (musique) s.write(frame({ musique }));
   count();
 });
 
@@ -89,5 +118,5 @@ server.listen(PORT, '127.0.0.1', () => {
   // « localhost » peut aussi désigner ::1 ; absent sur certains PC, sans gravité
   http.createServer().on('request', (q, r) => server.emit('request', q, r)).on('upgrade', (q, s, h) => server.emit('upgrade', q, s, h)).on('error', () => {}).listen(PORT, '::1');
   console.log(`\n  Overlay Twitch tourne sur ce PC.\n\n  Régler l’overlay :  ${HOME}\n  Lien pour OBS :     ${HOME}/?overlay=1\n\n  Laisse cette fenêtre ouverte pendant le live. La fermer arrête l’overlay.\n`);
-  openPage();
+  openPage(); ecouterMusique();
 });

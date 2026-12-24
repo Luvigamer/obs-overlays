@@ -14,13 +14,13 @@ using Microsoft.Web.WebView2.WinForms;
 
 [assembly: AssemblyTitle("Overlay Twitch")]
 [assembly: AssemblyProduct("Overlay Twitch")]
-[assembly: AssemblyVersion("2.1.0.0")]
-[assembly: AssemblyFileVersion("2.1.0.0")]
+[assembly: AssemblyVersion("2.2.0.0")]
+[assembly: AssemblyFileVersion("2.2.0.0")]
 
 public static class Programme
 {
     public const int Port = 17171; // fixe : il est dans le lien collé dans OBS
-    public const string Nom = "Overlay Twitch", Version = "2.1";
+    public const string Nom = "Overlay Twitch", Version = "2.2";
     public static readonly string Dossier = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Nom);
 
     [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);
@@ -61,8 +61,10 @@ public static class Programme
         Directory.CreateDirectory(Dossier);
         var page = System.Text.Encoding.UTF8.GetString(Ressource("index.html"));
         var serveur = new Serveur(Port, Path.Combine(Dossier, "reglages.json"), page, Version);
+        serveur.AvecWindows = AvecWindows;
         try { serveur.Demarrer(); }
         catch (SocketException) { MessageBox.Show("Un autre logiciel utilise déjà le port " + Port + ". Ferme-le, puis relance " + Nom + ".", Nom, MessageBoxButtons.OK, MessageBoxIcon.Warning); return; }
+        new Thread(() => { try { Musique.Suivre(serveur.Musique, serveur.Pochette); } catch (Exception) { } }) { IsBackground = true }.Start(); // sans elle, le reste marche
         var loader = Path.Combine(Dossier, "WebView2Loader.dll"); var b = Ressource("WebView2Loader.dll");
         if (!File.Exists(loader) || new FileInfo(loader).Length != b.Length) File.WriteAllBytes(loader, b);
         CoreWebView2Environment.SetLoaderDllFolderPath(Dossier);
@@ -72,9 +74,20 @@ public static class Programme
         if (f.ADesinstaller) Effacer();
     }
 
+    const string Demarrage = @"Software\Microsoft\Windows\CurrentVersion\Run";
+    static bool AvecWindows(bool? on)
+    {
+        using (var k = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(Demarrage))
+        {
+            if (on == true) k.SetValue(Nom, "\"" + Application.ExecutablePath + "\""); else if (on == false) k.DeleteValue(Nom, false);
+            return k.GetValue(Nom) != null;
+        }
+    }
+
     // L’exe ne peut pas s’effacer pendant qu’il tourne : une commande Windows le fait juste après
     static void Effacer()
     {
+        AvecWindows(false);
         string cmd = "/d /c ping -n 4 127.0.0.1 >nul & rmdir /s /q \"" + Dossier + "\" & del /f /q \"" + Application.ExecutablePath + "\"";
         Process.Start(new ProcessStartInfo("cmd.exe", cmd) { CreateNoWindow = true, UseShellExecute = false, WorkingDirectory = Path.GetTempPath() });
     }

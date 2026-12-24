@@ -1,4 +1,5 @@
 reglages.json*
+fichiers/
 moteur/
 app/obj/
 *.exe

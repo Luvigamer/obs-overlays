@@ -15,7 +15,8 @@ await new Promise(r => site.listen(0, '127.0.0.1', r));
 const HOME = `http://127.0.0.1:${site.address().port}/`;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const within = (p, ms, what) => { let t; return Promise.race([p, new Promise((_, ko) => t = setTimeout(() => ko(new Error('Trop long : ' + what)), ms))]).finally(() => clearTimeout(t)); };
-const waitFor = async (f, what) => { for (let i = 0; i < 80; i++) { if (f()) return; await sleep(60); } throw new Error('Jamais arrivé : ' + what); };
+// Un fichier lu pendant que le serveur l’écrit est refusé par Windows : on réessaie
+const waitFor = async (f, what) => { for (let i = 0; i < 80; i++) { try { if (f()) return; } catch (e) { if (!/EBUSY|EPERM|JSON/.test(e)) throw e; } await sleep(60); } throw new Error('Jamais arrivé : ' + what); };
 const enc = o => Buffer.from(JSON.stringify(o)).toString('base64');
 const dec = url => JSON.parse(Buffer.from(url.split('#')[1], 'base64').toString());
 
@@ -133,17 +134,27 @@ const irc = (p, l) => p.js(`irc(${JSON.stringify(l)})`);
 async function local(kind) {
   const port = 18000 + Math.floor(Math.random() * 9000), home = `http://localhost:${port}`, file = join(dir, kind + '-reglages.json');
   const run = async () => {
-    const here = x => fileURLToPath(new URL(x, import.meta.url)), ps = `Add-Type -ReferencedAssemblies System.Web.Extensions -TypeDefinition ([IO.File]::ReadAllText('${here('./app/Serveur.cs')}')); $s = New-Object Serveur ${port}, '${file}', ([IO.File]::ReadAllText('${here('./index.html')}')), 'test'; $s.Demarrer(); 'pret'; [Threading.Thread]::Sleep(-1)`;
+    const here = x => fileURLToPath(new URL(x, import.meta.url)), ps = `Add-Type -ReferencedAssemblies System.Web.Extensions -TypeDefinition ([IO.File]::ReadAllText('${here('./app/Serveur.cs')}')); $s = New-Object Serveur ${port}, '${file}', ([IO.File]::ReadAllText('${here('./index.html')}')), 'test'; $s.Demarrer(); $s.Pochette('abc', [byte[]](1, 2, 3)); $s.Musique('[{"app":"Lecteur.exe","titre":"Titre PC","artiste":"Artiste","joue":true,"img":"abc","duree":100000,"pos":50000}]'); 'pret'; [Threading.Thread]::Sleep(-1)`;
     const s = spawn(...(kind === 'cs' ? ['powershell', ['-NoProfile', '-Command', ps]] : [process.execPath, [here('./serveur.mjs')]]), { env: { ...process.env, OVERLAY_PORT: port, OVERLAY_FICHIER: file, OVERLAY_SANS_PAGE: '1' }, stdio: ['ignore', 'pipe', 'inherit'] });
     await new Promise((ok, ko) => { s.stdout.once('data', ok); s.once('exit', () => ko(new Error('serveur arrêté'))); }); return s;
   };
   let srv = await run();
   try {
     const open = await context(), e = await open(home + '/');
-    await e.type('#channel', 'ma_chaine'); await waitFor(() => existsSync(file), 'réglages enregistrés');
+    await e.type('#channel', 'ma_chaine'); await waitFor(() => existsSync(file) && readFileSync(file, 'utf8').includes('ma_chaine'), 'réglages enregistrés');
     const link = await e.js(`document.querySelector('#obsLink').value`); assert.equal(link, home + '/?overlay=1');
     const o = await open(link); await e.until(`document.querySelector('#obsPill').textContent.includes('à jour en direct')`);
     await o.js('window.meme = 1');
+    if (kind === 'cs') { // le détecteur de Windows est simulé
+      await o.until(`document.querySelector('#music .t').textContent === 'Titre PC'`);
+      assert.equal(await o.js(`fetch('/pochette/abc').then(r => r.arrayBuffer()).then(b => b.byteLength)`), 3);
+      assert.match(await e.text('#musicApp'), /Lecteur/);
+    }
+    // Fichier choisi sur le PC
+    const put = b => e.js(`fetch('/fichier', { method: 'POST', body: ${JSON.stringify(JSON.stringify(b))} }).then(async r => [r.status, await r.text()])`);
+    const [st, f] = await put({ ext: 'gif', data: 'QUJD' }); assert.equal(st, 200); assert.match(f, /^\/fichier\/[a-f0-9]{32}\.gif$/);
+    assert.deepEqual(await o.js(`fetch('${f}').then(async r => [r.headers.get('content-type'), await r.text()])`), ['image/gif', 'ABC']);
+    for (const ext of ['svg', 'html', '../x', 'toString']) assert.equal((await put({ ext, data: 'QUJD' }))[0], 400, ext);
     await e.click('[data-theme=neon].th'); await o.until(`document.querySelector('#stage').dataset.theme === 'neon'`);
     await e.click('[data-test=raid]'); await o.until(`document.querySelector('#island').classList.contains('on')`);
     assert.equal(await o.js('window.meme'), 1, 'pas de rechargement pour un simple réglage');
@@ -164,9 +175,11 @@ async function local(kind) {
     await e2.type('[data-b=hold]', '11'); await e2.c('Page.navigate', { url: HOME });
     await waitFor(() => JSON.parse(readFileSync(file, 'utf8')).hold === 11, 'dernier réglage gardé');
     // Sécurité : rien pour les autres sites ni les autres noms d’hôte ; retour de Spotify ramené sur localhost
-    const ask = (path, headers, method = 'GET') => new Promise(ok => http.request({ host: '127.0.0.1', port, path, method, headers }, r => { r.resume(); ok([r.statusCode, r.headers.location]); }).end('{}'));
+    const ask = (path, headers, method = 'GET') => new Promise(ok => http.request({ host: '127.0.0.1', port, path, method, headers: { ...headers, ...(method === 'POST' && { 'content-length': 2 }) } }, r => { r.resume(); ok([r.statusCode, r.headers.location]); }).end(method === 'POST' ? '{}' : ''));
     assert.equal((await ask('/', { host: 'pirate.fr' }))[0], 403);
     assert.equal((await ask('/reglages', { host: 'localhost:' + port, origin: 'https://pirate.fr' }, 'POST'))[0], 403);
+    assert.equal((await ask('/fichier', { host: 'localhost:' + port, origin: 'https://pirate.fr' }, 'POST'))[0], 403);
+    assert.equal((await ask('/fichier/..%2Freglages.json', { host: 'localhost:' + port }))[0], 404);
     assert.equal((await ask('/reglages.json', { host: 'localhost:' + port }))[0], 404);
     assert.deepEqual(await ask('//pirate.fr/?code=1', { host: '127.0.0.1:' + port }), [302, home + '/pirate.fr/?code=1']);
     await assert.rejects(new Promise((ok, ko) => { const w = new WebSocket(`ws://localhost:${port}/direct`); w.onopen = ok; w.onerror = () => ko(new Error('refusé')); }), /refusé/);
@@ -208,6 +221,39 @@ const T = {
     assert.match(await p.text('#poll .h'), /3 votes/);
     await irc(p, say('Lina', '!finsondage', 'mod')); assert.match(await p.text('#poll .h'), /Terminé/);
     await irc(p, say('Lina', '!rebours 10', 'mod')); assert.match(await p.text('.item .c'), /^Dans (10:00|09:59)$/);
+  },
+  async 'compteur, tirage, combo, shoutout, subathon'() {
+    const it = (type, o) => ({ type, x: 0, y: 0, ...o }), open = await context(), url = HOME + '?overlay=1#' + enc({ channel: 'ma_chaine', hold: 3, sound: false, confetti: true, add: { sub: 5, bits: 0 }, items: [it('count', { text: 'Morts', cmd: 'mort' }), it('events'), it('combo'), it('banner', { text: '<img src=x onerror=alert(1)>' }), it('text', { text: '{rebours}' })] });
+    const p = await open(url), t = i => p.js(`document.querySelectorAll('.widget.item .c')[${i}].textContent`);
+    await irc(p, say('Max', '!mort')); assert.equal(await t(0), 'Morts0', 'réservé aux modos');
+    for (const c of ['!mort', '!mort 5', '!mort -2', '!mort abc']) await irc(p, say('Lina', c, 'mod'));
+    assert.equal(await t(0), 'Morts4');
+    assert.match(await t(3), /<img src=x/); assert.equal(await p.js(`document.querySelectorAll('.banner img').length`), 0);
+    for (const u of ['A', 'B', 'C']) { assert.equal(await t(2), ''); await irc(p, say(u, 'Kappa', '').replace('id=', 'emotes=25:0-4;id=')); }
+    assert.equal(await t(2), '×3');
+    // Deux sources OBS sortent le même gagnant, quel que soit l’ordre d’arrivée
+    const q = await open(url.replace('?overlay=1', '?overlay=1&vertical=1')), seen = [];
+    for (const [w, l] of [[p, ['U1', 'U2', 'U3', 'U4', 'U5']], [q, ['U4', 'U2', 'U5', 'U1', 'U3']]]) {
+      await irc(w, say('Lina', '!cadeau Un sub', 'mod')); for (const u of l) await irc(w, say(u, '!participer')); await irc(w, say('U1', '!participer'));
+      assert.match(await w.text('#poll .h'), /5 participants/); await irc(w, say('U1', '!tirage')); assert.equal(await w.text('#poll .q'), 'Un sub');
+      await irc(w, say('Lina', '!tirage', 'mod')); seen.push(await w.text('#poll .q'));
+    }
+    assert.match(seen[0], /^Gagné par U\d$/); assert.equal(seen[0], seen[1]);
+    await irc(p, say('Lina', '!so @PixelFox', 'mod')); await p.until(`document.querySelector('#island .s').textContent === 'À suivre sur twitch.tv/PixelFox'`);
+    // Un sub ajoute 5 minutes, et le rebours survit à un rechargement
+    await irc(p, say('Lina', '!rebours 10', 'mod')); await irc(p, '@msg-id=sub;display-name=Zoé;msg-param-sub-plan=1000 :tmi.twitch.tv USERNOTICE #ma_chaine');
+    assert.match(await t(4), /^(15:00|14:5\d)$/); assert.match(await t(1), /Zoé/); await p.until(`document.querySelectorAll('.conf').length > 0`);
+    await p.js('location.reload()'); await sleep(900); assert.match(await t(4), /^14:5\d$/); assert.equal(await t(0), 'Morts4');
+  },
+  async 'profils et modèles'() {
+    const p = await (await context())(HOME, { 'ovl.cfg.v1': { channel: 'ma_chaine' } });
+    await p.click('[data-theme=papier].th'); await p.js(`document.querySelector('#profName').value = 'Chill'`); await p.click('#profSave');
+    await p.click('[data-theme=discord].th'); await p.click('[data-preset=minimal]'); await sleep(400); let c = await cfgOf(p);
+    assert.deepEqual([c.style.theme, c.chat.on, c.music.on], ['discord', false, true]);
+    await p.click('#undo'); assert.equal((await cfgOf(p)).chat.on, true);
+    await p.click('#profs .nm'); c = await cfgOf(p); assert.equal(c.style.theme, 'papier'); assert.equal(c.channel, 'ma_chaine');
+    for (const b of await p.js(`[...document.querySelectorAll('[data-add]')].map(b => b.dataset.add)`)) { await p.click(`[data-add=${b}]`); assert.equal(await p.js(`document.querySelector('#form-item').hidden`), false); }
+    assert.equal((await cfgOf(p)).items.length, 7);
   },
   async 'alertes, seuils et objectif'() {
     const p = await (await context())(HOME + '?overlay=1#' + enc({ channel: 'ma_chaine', hold: 3, sound: false, min: { raid: 10 }, text: { giftN: 'régale {nb} personnes' }, goal: { on: true }, target: { kind: 'subs', title: 'Subs', from: 5, to: 20 } }));
