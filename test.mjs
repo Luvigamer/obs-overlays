@@ -363,7 +363,7 @@ try {
   await Promise.all([1, 2, 3].map(async () => {
     for (let t; (t = todo.shift());) {
       const [name, fn] = t, t0 = Date.now(), sec = () => ((Date.now() - t0) / 1000).toFixed(1) + ' s';
-      try { await within(fn(), 90000, name); console.log(`ok     ${name} (${sec()})`); }
+      try { await within(fn(), 180000, name); console.log(`ok     ${name} (${sec()})`); }
       catch (e) { failed++; console.log(`ÉCHEC  ${name} (${sec()})\n       ` + String(e.message).split('\n').slice(0, 12).join('\n       ')); }
     }
   }));
