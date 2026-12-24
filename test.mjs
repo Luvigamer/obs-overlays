@@ -145,6 +145,16 @@ async function local(kind) {
     const link = await e.js(`document.querySelector('#obsLink').value`); assert.equal(link, home + '/?overlay=1');
     const o = await open(link); await e.until(`document.querySelector('#obsPill').textContent.includes('à jour en direct')`);
     await o.js('window.meme = 1');
+    // Lien vertical (TikTok Studio) ouvert en même temps : sa propre disposition, réglée en direct sans toucher à l’horizontal
+    const linkV = await e.js(`document.querySelector('#obsLinkV').value`); assert.equal(linkV, home + '/?overlay=1&vertical=1');
+    assert.equal(await e.js(`['#obsLink', '#obsLinkV'].every(x => document.querySelector(x).closest('#obsLocal'))`), true, 'les deux liens sont visibles');
+    const tk = await open(linkV), left = p => p.js(`document.querySelector('#chat').style.left`), avant = await left(o);
+    await tk.c('Emulation.setDeviceMetricsOverride', { width: 1080, height: 1920, deviceScaleFactor: 1, mobile: false });
+    await tk.until(`(r => Math.round(r.width) === 1080 && Math.round(r.height) === 1920)(document.querySelector('#stage').getBoundingClientRect())`, 'remplit un écran vertical');
+    assert.equal(await tk.js('getComputedStyle(document.body).backgroundColor'), 'rgba(0, 0, 0, 0)', 'fond transparent');
+    await e.js(`fetch('/reglages', { method: 'POST', body: JSON.stringify((c => (c.vert.chat.x = 123, c.rev = Date.now(), c))(JSON.parse(localStorage.getItem('ovl.cfg.v1')))) })`);
+    await tk.until(`document.querySelector('#chat').style.left === '123px'`, 'vertical réglé en direct'); assert.equal(await left(o), avant);
+    await o.c('Page.bringToFront'); // un onglet caché n’est plus redimensionné par Chrome
     if (kind === 'cs') { // le détecteur de Windows est simulé
       await o.until(`document.querySelector('#music .t').textContent === 'Titre PC'`);
       assert.equal(await o.js(`fetch('/pochette/abc').then(r => r.arrayBuffer()).then(b => b.byteLength)`), 3);

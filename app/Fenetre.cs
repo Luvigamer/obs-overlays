@@ -14,13 +14,13 @@ using Microsoft.Web.WebView2.WinForms;
 
 [assembly: AssemblyTitle("Overlay Twitch")]
 [assembly: AssemblyProduct("Overlay Twitch")]
-[assembly: AssemblyVersion("2.2.0.0")]
-[assembly: AssemblyFileVersion("2.2.0.0")]
+[assembly: AssemblyVersion("2.3.0.0")]
+[assembly: AssemblyFileVersion("2.3.0.0")]
 
 public static class Programme
 {
     public const int Port = 17171; // fixe : il est dans le lien collé dans OBS
-    public const string Nom = "Overlay Twitch", Version = "2.2";
+    public const string Nom = "Overlay Twitch", Version = "2.3";
     public static readonly string Dossier = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Nom);
 
     [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);

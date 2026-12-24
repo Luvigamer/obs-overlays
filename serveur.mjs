@@ -131,6 +131,6 @@ server.on('error', async e => {
 server.listen(PORT, '127.0.0.1', () => {
   // « localhost » peut aussi désigner ::1 ; absent sur certains PC, sans gravité
   http.createServer().on('request', (q, r) => server.emit('request', q, r)).on('upgrade', (q, s, h) => server.emit('upgrade', q, s, h)).on('error', () => {}).listen(PORT, '::1');
-  console.log(`\n  Overlay Twitch tourne sur ce PC.\n\n  Régler l’overlay :  ${HOME}\n  Lien pour OBS :     ${HOME}/?overlay=1\n\n  Laisse cette fenêtre ouverte pendant le live. La fermer arrête l’overlay.\n`);
+  console.log(`\n  Overlay Twitch tourne sur ce PC.\n\n  Régler l’overlay :  ${HOME}\n  Lien horizontal :   ${HOME}/?overlay=1\n  Lien vertical :     ${HOME}/?overlay=1&vertical=1\n\n  Laisse cette fenêtre ouverte pendant le live. La fermer arrête l’overlay.\n`);
   openPage(); ecouterMusique();
 });

@@ -5,7 +5,7 @@
 # Overlay Twitch
 
 **Ton overlay de stream, réglé en direct depuis ton PC.**<br>
-Alertes, chat, musique, Discord, sondages : un seul lien dans OBS, et c'est tout.
+Alertes, chat, musique, Discord, sondages : un lien à coller dans OBS ou TikTok Studio, et c'est tout.
 
 [![Télécharger pour Windows](https://img.shields.io/badge/T%C3%A9l%C3%A9charger-Windows-2f74c0?style=for-the-badge)](https://github.com/Luvigamer/obs-overlays/releases/latest/download/Overlay-Twitch-Windows.exe)
 
@@ -22,7 +22,7 @@ Alertes, chat, musique, Discord, sondages : un seul lien dans OBS, et c'est tout
 
 - **Gratuit et open source.** Pas de compte à créer, pas de version payante.
 - **Tout reste chez toi.** Le logiciel tourne sur ton PC et n'est pas accessible depuis l'extérieur.
-- **Un seul lien dans OBS.** Il ne change jamais, et chaque réglage s'applique en direct.
+- **Un lien par format.** Horizontal pour OBS, vertical pour TikTok Studio. Ils ne changent jamais, et chaque réglage s'applique en direct.
 - **La musique est détectée toute seule** sur Windows : Spotify, Deezer, YouTube, VLC…
 
 ## Démarrer
@@ -33,6 +33,12 @@ Alertes, chat, musique, Discord, sondages : un seul lien dans OBS, et c'est tout
    http://localhost:17171/?overlay=1
    ```
 3. Écris le nom de ta chaîne, puis place tes blocs. OBS suit en direct.
+
+**Tu streames aussi en vertical ?** Dans TikTok Studio, ajoute une source **Lien** sur une scène verticale (1080 × 1920) avec cet autre lien :
+```
+http://localhost:17171/?overlay=1&vertical=1
+```
+Les deux liens marchent en même temps, et chaque format garde sa propre disposition.
 
 <details>
 <summary><b>Windows affiche un avertissement</b></summary>
@@ -137,7 +143,7 @@ node test.mjs       # tester (demande Chrome)
 
 - Windows : `powershell -ExecutionPolicy Bypass -File app\construire.ps1`
 - Mac et Linux : `node app/construire.mjs` (Node 26)
-- Nouvelle version : envoyer une étiquette comme `v2.2.0`. GitHub teste, fabrique les programmes et prépare la version en brouillon.
+- Nouvelle version : envoyer une étiquette comme `v2.3.0`. GitHub teste, fabrique les programmes et prépare la version en brouillon.
 
 `index.html` marche aussi seul, hébergé sur un site, sans la détection de musique ni les fichiers du PC.
 

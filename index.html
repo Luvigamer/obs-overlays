@@ -622,17 +622,20 @@ body.test .widget{outline:2px dashed rgba(255,255,255,.4);outline-offset:4px}
     <section data-panel="obs" hidden>
       <h2>OBS</h2>
       <div id="obsLocal" hidden>
-        <p>Lien de la source « Navigateur » :</p>
-        <div class="linkrow"><input id="oneLink" type="text" readonly aria-label="Lien pour OBS"><button class="btn primary" id="copyOne">Copier</button></div>
+        <h3>Dans OBS</h3>
         <ol>
-          <li>Ajoute une source « Navigateur » et colle le lien.</li>
+          <li>Ajoute une source « Navigateur » et colle le lien horizontal.</li>
           <li>Taille : celle de ton écran (1920 × 1080).</li>
-          <li>Place-la en haut de la liste des sources.</li>
         </ol>
-        <p>Une seule fois : ensuite, OBS suit tes réglages en direct.</p>
+        <h3>Dans TikTok Studio</h3>
+        <ol>
+          <li>Prends une scène verticale, ajoute une source «&nbsp;Lien&nbsp;» et colle le lien vertical.</li>
+          <li>Étire-la sur tout l’écran (1080 × 1920).</li>
+        </ol>
+        <p>Place l’overlay au-dessus des autres sources. Une seule fois : ensuite, il suit tes réglages en direct. Pour placer les blocs du vertical, clique sur « Vertical » au-dessus de l’aperçu.</p>
         <div class="row" id="s-vu"></div>
       </div>
-      <details id="obsMore" hidden><summary>Autres liens : vertical et test</summary></details>
+      <details id="obsMore" hidden><summary>Liens de test</summary></details>
       <div id="obsWs">
       <p>Relie cette page à OBS : elle installe l’overlay, puis chaque réglage s’y applique tout de suite. Plus besoin de recopier le lien.</p>
       <div class="row" id="s-obs">Non relié</div>
@@ -662,22 +665,22 @@ body.test .widget{outline:2px dashed rgba(255,255,255,.4);outline-offset:4px}
       <div id="obsLinks">
       <h3 id="obsLinksT">Sans relier OBS</h3>
       <p id="obsLinksP">Ajoute une source « Navigateur » et colle le lien. Il contient ton jeton Twitch : ne le montre à personne, et recopie-le après chaque changement.</p>
-      <label style="margin-bottom:4px">Horizontal, 1920 × 1080</label>
+      <label style="margin-bottom:4px;white-space:nowrap">Horizontal, 1920 × 1080</label>
       <div class="linkrow">
         <input id="obsLink" type="password" readonly aria-label="Lien OBS horizontal">
         <button id="copyLink" class="btn">Copier</button>
       </div>
-      <label style="margin-bottom:4px">Vertical, 1080 × 1920</label>
+      <label style="margin-bottom:4px;white-space:nowrap">Vertical, 1080 × 1920</label>
       <div class="linkrow">
         <input id="obsLinkV" type="password" readonly aria-label="Lien OBS vertical">
         <button id="copyLinkV" class="btn">Copier</button>
       </div>
-      <div class="row">
+      <div class="row" id="obsTest">
         <button id="showLink" class="btn mini quiet">Afficher les liens</button>
         <button id="copyTest" class="btn mini quiet">Lien de test</button>
         <button id="copyTestV" class="btn mini quiet">Lien de test vertical</button>
       </div>
-      <p>Le lien de test montre les zones, l’état des connexions et lance une démo. Remets ensuite le lien normal.</p>
+      <p id="obsTestP">Le lien de test montre les zones, l’état des connexions et lance une démo. Remets ensuite le lien normal.</p>
       </div>
     </section>
 
@@ -2179,8 +2182,8 @@ function obsUI() {
   if (LOCAL) {
     p.classList.toggle('primary', !sources);
     p.firstElementChild.className = 'dot' + (sources ? ' on' : '');
-    p.lastElementChild.textContent = sources ? 'OBS à jour en direct' : 'Copier le lien OBS';
-    $('#s-vu').textContent = sources ? `Overlay affiché : ${sources} source${sources > 1 ? 's' : ''} à jour en direct` : 'Pas encore ouverte dans OBS';
+    p.lastElementChild.textContent = sources ? 'OBS à jour en direct' : 'Copier le lien';
+    $('#s-vu').textContent = sources ? `Overlay affiché : ${sources} source${sources > 1 ? 's' : ''} à jour en direct` : 'Overlay pas encore ouvert dans OBS ni TikTok Studio';
     setStatus('obs', sources ? 'on' : '', sources ? 'OBS : affiché en direct' : 'OBS : source non ouverte');
     return;
   } p.classList.toggle('primary', !OB.ok);
@@ -2513,14 +2516,14 @@ function setupUI() {
   $('#addH').onclick = () => obsAdd(false);
   $('#addV').onclick = () => obsAdd(true);
   $$('[data-air]').forEach(b => b.onclick = () => { cfg.onAir = b.dataset.air; save(); airUI(); });
-  $('#obsPill').onclick = () => LOCAL ? (tab('obs'), sources || $('#copyOne').click()) : OB.ok && !OB.src.length ? obsAdd(false) : tab('obs');
+  $('#obsPill').onclick = () => LOCAL ? (tab('obs'), sources || $(ORI === 'v' ? '#copyLinkV' : '#copyLink').click()) : OB.ok && !OB.src.length ? obsAdd(false) : tab('obs');
   $('#showLink').onclick = () => {
     const show = $('#obsLink').type === 'password';
     $('#obsLink').type = $('#obsLinkV').type = show ? 'text' : 'password';
     $('#showLink').textContent = show ? 'Masquer les liens' : 'Afficher les liens';
   };
-  $('#copyLink').onclick = () => copy(obsLink(), 'Lien OBS');
-  $('#copyLinkV').onclick = () => copy(obsLink({ v: true }), 'Lien OBS vertical');
+  $('#copyLink').onclick = () => copy(obsLink(), 'Lien horizontal');
+  $('#copyLinkV').onclick = () => copy(obsLink({ v: true }), 'Lien vertical');
   $('#copyTest').onclick = () => copy(obsLink({ test: true }), 'Lien de test');
   $('#copyTestV').onclick = () => copy(obsLink({ test: true, v: true }), 'Lien de test vertical');
 
@@ -2536,9 +2539,9 @@ function setupUI() {
     ['#obsLocal', '#obsMore', '#onAir'].forEach(x => $(x).hidden = false);
     ['#obsWs', '#obsLinksT', '#obsLinksP', '#showLink', '#screenManual'].forEach(x => $(x).hidden = true);
     $('#obsScenes').parentElement.hidden = true;
-    $('#obsMore').append($('#obsLinks')); $('#obsLink').type = $('#obsLinkV').type = 'text';
+    $('#obsMore').append($('#obsTest'), $('#obsTestP')); $('#obsLocal').prepend($('#obsLinks')); $('#obsLink').type = $('#obsLinkV').type = 'text';
     if (LOCAL.app) { $('[data-tab=application]').hidden = false; $('#appVer').textContent = 'Overlay Twitch ' + LOCAL.app; $('#autoRun').checked = LOCAL.auto; $('#autoRun').onchange = e => post('/demarrage', { on: e.target.checked }); $('#uninstall').onclick = () => post('/desinstaller', {}); }
-    $('#oneLink').value = obsLink(); $('#copyOne').onclick = () => copy(obsLink(), 'Lien OBS'); airUI();
+    airUI();
     addEventListener('pagehide', () => { if (save.t) { clearTimeout(save.t); navigator.sendBeacon('/reglages', JSON.stringify(cfg)); } }); // réglage fait juste avant de fermer
   }
   refreshLink(); authUI(); obsUI(); snap();
