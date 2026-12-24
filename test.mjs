@@ -16,7 +16,7 @@ const HOME = `http://127.0.0.1:${site.address().port}/`;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const within = (p, ms, what) => { let t; return Promise.race([p, new Promise((_, ko) => t = setTimeout(() => ko(new Error('Trop long : ' + what)), ms))]).finally(() => clearTimeout(t)); };
 // Un fichier lu pendant que le serveur l’écrit est refusé par Windows : on réessaie
-const waitFor = async (f, what) => { for (let i = 0; i < 300; i++) { try { if (f()) return; } catch (e) { if (!/EBUSY|EPERM|JSON/.test(e)) throw e; } await sleep(60); } throw new Error('Jamais arrivé : ' + what); };
+const waitFor = async (f, what) => { for (let i = 0; i < 300; i++) { try { if (f()) return; } catch (e) { if (!/EBUSY|EPERM|ENOENT|JSON/.test(e)) throw e; } await sleep(60); } throw new Error('Jamais arrivé : ' + what); };
 const enc = o => Buffer.from(JSON.stringify(o)).toString('base64');
 const dec = url => JSON.parse(Buffer.from(url.split('#')[1], 'base64').toString());
 
