@@ -3,7 +3,7 @@ chcp 65001 >nul
 title Overlay Twitch
 cd /d "%~dp0"
 set "NODE=node"
-node -e "process.exit(+process.versions.node.split('.')[0]<18?1:0)" >nul 2>&1 && goto run
+node -e "process.exit(+process.versions.node.split('.')[0]<22?1:0)" >nul 2>&1 && goto run
 set "NODE=%~dp0moteur\node.exe"
 if exist "%NODE%" goto run
 echo Premier lancement : telechargement du moteur Node.js, environ 90 Mo...

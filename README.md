@@ -1,121 +1,149 @@
+<div align="center">
+
+<img src="docs/logo.png" width="96" alt="">
+
 # Overlay Twitch
 
-Un logiciel gratuit et open source pour créer son overlay de stream : alertes, chat, musique, Discord, sondages, compteurs, écrans d'attente. Une seule source dans OBS, et tout se règle en direct depuis ton PC.
+**Ton overlay de stream, réglé en direct depuis ton PC.**<br>
+Alertes, chat, musique, Discord, sondages : un seul lien dans OBS, et c'est tout.
 
-![L'éditeur](docs/editeur.png)
+[![Télécharger pour Windows](https://img.shields.io/badge/T%C3%A9l%C3%A9charger-Windows-2f74c0?style=for-the-badge)](https://github.com/Luvigamer/obs-overlays/releases/latest/download/Overlay-Twitch-Windows.exe)
 
-- **Tout reste sur ton PC.** Pas de compte à créer, pas de serveur à nous.
-- **Un seul lien dans OBS**, qui ne change jamais.
+[Mac (Apple Silicon)](https://github.com/Luvigamer/obs-overlays/releases/latest/download/Overlay-Twitch-Mac-Apple.zip) &nbsp;|&nbsp;
+[Mac (Intel)](https://github.com/Luvigamer/obs-overlays/releases/latest/download/Overlay-Twitch-Mac-Intel.zip) &nbsp;|&nbsp;
+[Linux](https://github.com/Luvigamer/obs-overlays/releases/latest/download/Overlay-Twitch-Linux.tar.gz) &nbsp;|&nbsp;
+[Toutes les versions](https://github.com/Luvigamer/obs-overlays/releases)
+
+<img src="docs/apercu.png" alt="Un overlay complet : alerte de raid, chat, musique, sondage, objectif et cadre webcam">
+
+</div>
+
+## Pourquoi celui-ci
+
+- **Gratuit et open source.** Pas de compte à créer, pas de version payante.
+- **Tout reste chez toi.** Le logiciel tourne sur ton PC et n'est pas accessible depuis l'extérieur.
+- **Un seul lien dans OBS.** Il ne change jamais, et chaque réglage s'applique en direct.
 - **La musique est détectée toute seule** sur Windows : Spotify, Deezer, YouTube, VLC…
 
-## Installer
+## Démarrer
 
-### Windows
+1. [Télécharge](https://github.com/Luvigamer/obs-overlays/releases/latest) le logiciel, lance-le et laisse-le ouvert pendant le live.
+2. Dans OBS, ajoute une source **Navigateur** de la taille de ton écran avec ce lien :
+   ```
+   http://localhost:17171/?overlay=1
+   ```
+3. Écris le nom de ta chaîne, puis place tes blocs. OBS suit en direct.
 
-1. Lance **Overlay Twitch.exe** et laisse-le ouvert (ou réduit) pendant le live.
-2. Dans OBS, ajoute une source « Navigateur » de la taille de ton écran avec ce lien :
-   `http://localhost:17171/?overlay=1`
-3. Place et règle tout dans le logiciel : OBS suit en direct.
+<details>
+<summary><b>Windows affiche un avertissement</b></summary>
 
-L'exe n'est pas signé. Windows peut afficher « Windows a protégé votre ordinateur » : Informations complémentaires, puis Exécuter quand même. Si **Smart App Control** est activé, il bloque l'exe complètement : utilise alors `Overlay Twitch.bat`.
+Le logiciel n'est pas signé, car un certificat est payant.
 
-### Mac et Linux (ou Windows sans l'exe)
+- « Windows a protégé votre ordinateur » : clique sur **Informations complémentaires**, puis **Exécuter quand même**.
+- Si **Smart App Control** est activé, Windows le bloque complètement. [Télécharge le code](https://github.com/Luvigamer/obs-overlays/archive/refs/heads/main.zip), décompresse-le et lance `Overlay Twitch.bat` : mêmes fonctions, dans ton navigateur.
 
-Télécharge le dépôt et lance **Overlay Twitch.command** (Mac, Linux) ou **Overlay Twitch.bat** (Windows). Les réglages s'ouvrent dans le navigateur. Si Node.js manque, il est téléchargé dans le dossier `moteur` (environ 90 Mo).
+</details>
 
-### En ligne
+<details>
+<summary><b>Mac</b></summary>
 
-`index.html` marche aussi seul, hébergé sur n'importe quel site. L'onglet **OBS** explique la suite. La détection de musique du PC et les fichiers du PC n'existent que dans la version locale.
+Décompresse le fichier et ouvre **Overlay Twitch**. Au premier lancement, macOS le bloque : va dans **Réglages Système > Confidentialité et sécurité**, puis clique sur **Ouvrir quand même**. Une fenêtre de terminal reste ouverte et les réglages s'affichent dans ton navigateur.
 
-## Ce qu'il y a dedans
+</details>
 
-**Musique**
-- Détection de ce qui joue sur le PC, avec pochette et progression (Windows 10 et 11, rien à connecter)
-- Sinon Spotify, Last.fm ou le plugin Tuna
-- 4 présentations : carte, vinyle, fine, texte seul
-- Barre à la couleur de la pochette, affichage seulement au changement de morceau
+<details>
+<summary><b>Linux</b></summary>
 
-**Blocs à placer où tu veux**
-- Serveur Discord : icône, nombre de personnes en ligne, invitation
-- Réseaux sociaux qui tournent, bandeau défilant, cadre de webcam
-- Derniers événements, compteur (morts, victoires…), combo d'emotes
-- Objectif de followers, subs ou bits
-- Textes avec infos en direct : heure, viewers, dernier follow, musique, top du chat…
-- Images et logos, zones floutées
+```
+tar xzf Overlay-Twitch-Linux.tar.gz
+"./Overlay Twitch"
+```
 
-**Alertes**
-- Follow, sub, Prime, réabo, subs offerts, raid, bits, points de chaîne, shoutout
-- Texte, image ou GIF, son et seuil pour chaque type
-- Confettis, journal des dernières alertes à rejouer
+Pour PC 64 bits (x64). Les réglages s'affichent dans ton navigateur.
 
-**Chat**
-- Emotes 7TV, BetterTTV et FrankerFaceZ, rôles, mots et liens masqués, pluie d'emotes
-- Sondage et tirage au sort
+</details>
 
-**Éditeur**
-- 9 styles, dont Discord, Terminal et Papier
-- Formats horizontal et vertical, modèles prêts à l'emploi, profils
-- Annuler et rétablir, aimantation, export et import sans tes comptes
-- Écrans Début, Pause et Fin, compte à rebours, mode subathon
+## L'éditeur
 
-![Les styles](docs/styles.png)
+<img src="docs/editeur.png" alt="L'éditeur : blocs à gauche dans l'aperçu, réglages à droite">
+
+| | |
+|---|---|
+| **Blocs** | Alertes, chat, musique, objectif, sondage, serveur Discord, réseaux sociaux, derniers événements, compteur, bandeau défilant, cadre webcam, combo d'emotes, textes, images, zones floutées |
+| **Alertes** | Follow, sub, Prime, réabo, subs offerts, raid, bits, points de chaîne, shoutout. Texte, image ou GIF et son pour chacune |
+| **Musique** | Détection sur Windows, ou Spotify, Last.fm et Tuna. Carte, vinyle, fine ou texte seul |
+| **Chat** | Emotes 7TV, BetterTTV et FrankerFaceZ, rôles, mots et liens masqués |
+| **Styles** | 9 styles, la couleur de ta chaîne, des profils et des modèles prêts |
+| **Écrans** | Début, Pause et Fin avec compte à rebours, mode subathon |
+| **Formats** | Horizontal et vertical, chacun avec sa disposition |
+
+<img src="docs/styles.png" alt="Les 9 styles, ici avec le style Papier">
 
 ## Commandes du chat
 
-Pour toi et tes modos, sauf `!participer` et le vote.
+| Commande | Effet | Qui |
+|---|---|---|
+| `!sondage Question \| A \| B` | Lance un sondage, on vote en tapant 1, 2, 3… | Modos |
+| `!finsondage` | Termine le sondage | Modos |
+| `!cadeau Lot` puis `!tirage` | Ouvre un tirage au sort, puis choisit un gagnant | Modos |
+| `!participer` | S'inscrit au tirage | Tout le monde |
+| `!rebours 10` | Compte à rebours en minutes, 0 pour arrêter | Modos |
+| `!so pseudo` | Présente un autre streamer | Modos |
+| `!mort`, `!mort -1`, `!mort =0` | Change le compteur (nom au choix) | Modos |
 
-| Commande | Effet |
+## Questions fréquentes
+
+**Comment afficher qui parle dans Discord ?**
+Discord ne permet pas de l'intégrer ici. Ajoute une deuxième source Navigateur avec le lien créé sur [StreamKit](https://streamkit.discord.com/overlay).
+
+**Où sont mes réglages ?**
+
+| Version | Dossier |
 |---|---|
-| `!sondage Question \| A \| B` | Lance un sondage. On vote en tapant 1, 2, 3… |
-| `!finsondage` | Termine le sondage |
-| `!cadeau Lot` | Ouvre un tirage au sort |
-| `!participer` | S'inscrire au tirage (tout le monde) |
-| `!tirage` | Tire un gagnant |
-| `!rebours 10` | Compte à rebours en minutes, 0 pour arrêter |
-| `!so pseudo` | Présente un autre streamer |
-| `!mort`, `!mort -1`, `!mort =0` | Compteur : ajoute, retire, remet à zéro. Le nom se choisit dans le bloc. |
+| Windows | `%LOCALAPPDATA%\Overlay Twitch` |
+| Mac | `~/Library/Application Support/Overlay Twitch` |
+| Linux | `~/.config/overlay-twitch` |
+| Depuis le code | `reglages.json`, à côté de `serveur.mjs` |
 
-## Afficher qui parle dans Discord
+Ce dossier contient ta connexion Twitch : ne le partage pas.
 
-Discord interdit d'intégrer son affichage vocal dans une autre page. Ajoute-le comme deuxième source « Navigateur » dans OBS, avec le lien créé sur [streamkit.discord.com/overlay](https://streamkit.discord.com/overlay).
+**Comment désinstaller ?**
+Sur Windows : onglet **Application**, puis **Désinstaller**. Sur Mac et Linux : supprime le programme et le dossier ci-dessus.
 
-## Tes données
+**À quels sites se connecte-t-il ?**
+Twitch, les services d'emotes et Google Fonts. Spotify, Last.fm et Discord seulement si tu t'en sers.
 
-- Réglages et comptes sont dans `%LOCALAPPDATA%\Overlay Twitch` (exe) ou `reglages.json` et `fichiers` (autres versions). Ils contiennent ta connexion Twitch : **ne les partage pas**.
-- Le serveur n'écoute que sur ton PC et refuse les demandes des autres sites.
-- La page contacte seulement Twitch, les services d'emotes, Google Fonts, et ceux que tu actives (Spotify, Last.fm, Discord).
-- Désinstaller : onglet **Application**. Le programme et tous les réglages sont supprimés.
+## Participer
 
-## Développer
+Une idée ou un bug : [ouvre une issue](https://github.com/Luvigamer/obs-overlays/issues). Les pull requests sont bienvenues.
 
-Aucune dépendance à installer.
+Il n'y a aucune dépendance à installer, seulement [Node.js](https://nodejs.org) 22 ou plus récent :
+
+```
+node serveur.mjs    # lancer
+node test.mjs       # tester (demande Chrome)
+```
+
+<details>
+<summary><b>Organisation du code et fabrication</b></summary>
 
 | Fichier | Rôle |
 |---|---|
 | `index.html` | Toute la page : l'éditeur, et l'overlay avec `?overlay=1` |
-| `serveur.mjs` | Serveur local en Node (Mac, Linux, Windows) |
-| `app/Serveur.cs` | Le même serveur pour l'exe. **À modifier en même temps que `serveur.mjs`.** |
-| `app/Musique.cs` | Détection de la musique jouée sur Windows |
-| `app/Fenetre.cs` | Fenêtre de l'application (WebView2) |
+| `serveur.mjs` | Serveur local pour Mac, Linux et le lancement depuis le code |
+| `app/Serveur.cs` | Le même serveur pour Windows. **À modifier en même temps que `serveur.mjs`** |
+| `app/Musique.cs` | Détection de la musique sur Windows |
+| `app/Fenetre.cs` | Fenêtre Windows (WebView2) |
 
-```
-node serveur.mjs                                              # lancer
-node test.mjs                                                 # tester (Node 22+ et Chrome)
-powershell -ExecutionPolicy Bypass -File app\construire.ps1   # fabriquer l'exe
-```
+- Windows : `powershell -ExecutionPolicy Bypass -File app\construire.ps1`
+- Mac et Linux : `node app/construire.mjs` (Node 26)
+- Nouvelle version : envoyer une étiquette comme `v2.2.0`. GitHub teste, fabrique les programmes et prépare la version en brouillon.
 
-Les tests simulent Twitch et OBS. `node test.mjs sondage` ne lance que les scénarios dont le nom contient ce mot.
+`index.html` marche aussi seul, hébergé sur un site, sans la détection de musique ni les fichiers du PC.
 
-## Idées pour la suite
+</details>
 
-- [ ] Raccourcis clavier et Stream Deck
-- [ ] Lecture des messages à voix haute
-- [ ] Alertes de dons
-- [ ] YouTube et Kick
-- [ ] Interface en anglais
-- [ ] Exe signé
-
-Une idée ou un bug : ouvre une *issue*. Les *pull requests* sont bienvenues, avec `node test.mjs` qui passe.
+**Idées pour la suite :** Stream Deck, lecture des messages à voix haute, dons, YouTube et Kick, interface en anglais.
 
 ## Licence
 

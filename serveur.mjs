@@ -4,12 +4,18 @@ import http from 'node:http';
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { createInterface } from 'node:readline';
+import { getAsset, isSea } from 'node:sea';
 import { fileURLToPath } from 'node:url';
 
 const PORT = +process.env.OVERLAY_PORT || 17171; // fixe : il est dans le lien collé dans OBS
-const FILE = process.env.OVERLAY_FICHIER || fileURLToPath(new URL('./reglages.json', import.meta.url));
+// Programme en un seul fichier (Mac, Linux) : réglages dans le dossier prévu par le système. Sinon, à côté de serveur.mjs
+const DOSSIER = !isSea() ? fileURLToPath(new URL('.', import.meta.url))
+  : process.platform === 'darwin' ? join(homedir(), 'Library/Application Support/Overlay Twitch') : join(process.env.XDG_CONFIG_HOME || join(homedir(), '.config'), 'overlay-twitch');
+const FILE = process.env.OVERLAY_FICHIER || join(DOSSIER, 'reglages.json');
+const page = () => isSea() ? getAsset('index.html', 'utf8') : readFileSync(new URL('./index.html', import.meta.url), 'utf8');
 const FICHIERS = join(dirname(FILE), 'fichiers'); // images et sons choisis sur le PC
 const TYPES = { png: 'image/png', jpg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', mp3: 'audio/mpeg', wav: 'audio/wav', ogg: 'audio/ogg' }; // pas de SVG : il peut contenir du code
 const HOME = `http://localhost:${PORT}`;
@@ -48,6 +54,13 @@ function ecouterMusique() {
   });
 }
 
+// Windows refuse de remplacer un fichier qu’un autre programme lit (antivirus, sauvegarde) : on réessaie pendant 5 s
+function remplacer() {
+  for (let i = 0; ; i++) {
+    try { return renameSync(FILE + '.tmp', FILE); }
+    catch (e) { if (i >= 100 || !['EPERM', 'EBUSY', 'EACCES'].includes(e.code)) throw e; Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 50); }
+  }
+}
 const read = (q, max) => new Promise((ok, ko) => {
   let n = 0; const parts = [];
   q.on('data', c => { if ((n += c.length) > max) { ko(new Error('trop gros')); q.destroy(); } else parts.push(c); });
@@ -63,8 +76,8 @@ const server = http.createServer(async (q, r) => {
   const path = q.url.split('?')[0];
   if (q.method === 'GET' && path === '/') {
     const data = JSON.stringify({ cfg }).replace(/</g, '\\u003c');
-    const page = readFileSync(new URL('./index.html', import.meta.url), 'utf8').replace('<script>', () => `<script type="application/json" id="local">${data}</script>\n<script>`);
-    return r.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-frame-options': 'DENY' }).end(page);
+    const html = page().replace('<script>', () => `<script type="application/json" id="local">${data}</script>\n<script>`);
+    return r.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-frame-options': 'DENY' }).end(html);
   }
   const img = q.method === 'GET' && path.startsWith('/pochette/') && pochettes.get(path.slice(10));
   if (img) return r.writeHead(200, { 'content-type': 'image/jpeg', 'cache-control': 'no-store' }).end(img);
@@ -83,7 +96,8 @@ const server = http.createServer(async (q, r) => {
     }
     if (path === '/action') send({ action: body });
     else {
-      writeFileSync(FILE + '.tmp', JSON.stringify(body, null, 2)); renameSync(FILE + '.tmp', FILE); // jamais de fichier à moitié écrit
+      mkdirSync(dirname(FILE), { recursive: true });
+      writeFileSync(FILE + '.tmp', JSON.stringify(body, null, 2)); remplacer(); // jamais de fichier à moitié écrit
       cfg = body; send({ cfg });
     }
     end(204);

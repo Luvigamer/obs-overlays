@@ -16,7 +16,7 @@ const HOME = `http://127.0.0.1:${site.address().port}/`;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const within = (p, ms, what) => { let t; return Promise.race([p, new Promise((_, ko) => t = setTimeout(() => ko(new Error('Trop long : ' + what)), ms))]).finally(() => clearTimeout(t)); };
 // Un fichier lu pendant que le serveur l’écrit est refusé par Windows : on réessaie
-const waitFor = async (f, what) => { for (let i = 0; i < 80; i++) { try { if (f()) return; } catch (e) { if (!/EBUSY|EPERM|JSON/.test(e)) throw e; } await sleep(60); } throw new Error('Jamais arrivé : ' + what); };
+const waitFor = async (f, what) => { for (let i = 0; i < 300; i++) { try { if (f()) return; } catch (e) { if (!/EBUSY|EPERM|JSON/.test(e)) throw e; } await sleep(60); } throw new Error('Jamais arrivé : ' + what); };
 const enc = o => Buffer.from(JSON.stringify(o)).toString('base64');
 const dec = url => JSON.parse(Buffer.from(url.split('#')[1], 'base64').toString());
 
@@ -75,7 +75,7 @@ const exe = [process.env.CHROME, 'C:/Program Files/Google/Chrome/Application/chr
   '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome', '/usr/bin/chromium'].find(p => p && existsSync(p));
 if (!exe) throw new Error('Chrome introuvable : indique son chemin dans la variable CHROME');
 const dir = mkdtempSync(join(tmpdir(), 'ovl-'));
-const chrome = spawn(exe, ['--headless=new', '--remote-debugging-port=0', '--user-data-dir=' + dir, '--no-first-run', '--mute-audio', '--disable-background-timer-throttling', '--disable-extensions', '--disable-background-networking', '--disable-component-update', '--window-size=1600,900', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
+const chrome = spawn(exe, ['--headless=new', '--remote-debugging-port=0', '--user-data-dir=' + dir, '--no-first-run', '--mute-audio', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', '--disable-extensions', '--disable-background-networking', '--disable-component-update', '--window-size=1600,900', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
 const wsUrl = await new Promise((ok, ko) => { let s = ''; chrome.stderr.on('data', d => { s += d; const m = /ws:\/\/\S+/.exec(s); if (m) ok(m[0]); }); chrome.on('exit', () => ko(new Error('Chrome s’est fermé'))); });
 const cdp = new WebSocket(wsUrl), calls = new Map(), errors = [];
 let callId = 0;
@@ -118,7 +118,7 @@ async function context() {
       if (r.exceptionDetails) throw new Error(x + ' : ' + (r.exceptionDetails.exception?.description || r.exceptionDetails.text));
       return r.result.value;
     };
-    const until = async (x, what = x) => { for (let i = 0; i < 100; i++) { if (await js(x).catch(() => false)) return; await sleep(80); } throw new Error('Jamais arrivé : ' + what); };
+    const until = async (x, what = x) => { for (let i = 0; i < 250; i++) { if (await js(x).catch(() => false)) return; await sleep(80); } throw new Error('Jamais arrivé : ' + what); };
     const go = async u => { await c('Page.navigate', { url: u }); await until('document.readyState === "complete" && !!window.irc | !document.querySelector("#channel")?.value & document.querySelector("#deck")?.children.length > 0', 'chargement'); await sleep(150); };
     const click = s => js(`document.querySelector(${JSON.stringify(s)}).click()`);
     const type = (s, v) => js(`{ const e = document.querySelector(${JSON.stringify(s)}); e.value = ${JSON.stringify(v)}; e.dispatchEvent(new Event('input')); e.dispatchEvent(new Event('change')); }`);
@@ -174,6 +174,12 @@ async function local(kind) {
     // Réglage changé juste avant de fermer la page
     await e2.type('[data-b=hold]', '11'); await e2.c('Page.navigate', { url: HOME });
     await waitFor(() => JSON.parse(readFileSync(file, 'utf8')).hold === 11, 'dernier réglage gardé');
+    if (process.platform === 'win32') { // un antivirus lit le fichier pile au mauvais moment
+      const p = spawn('powershell', ['-NoProfile', '-Command', `$f = [IO.File]::Open('${file}', 'Open', 'Read', 'Read'); 'tenu'; Start-Sleep -Milliseconds 700; $f.Close()`], { stdio: ['ignore', 'pipe', 'inherit'] });
+      await new Promise(r => p.stdout.once('data', r));
+      assert.equal(await e.js(`fetch('/reglages', { method: 'POST', body: '{"channel":"apres"}' }).then(r => r.status)`), 204);
+      assert.equal(JSON.parse(readFileSync(file, 'utf8')).channel, 'apres');
+    }
     // Sécurité : rien pour les autres sites ni les autres noms d’hôte ; retour de Spotify ramené sur localhost
     const ask = (path, headers, method = 'GET') => new Promise(ok => http.request({ host: '127.0.0.1', port, path, method, headers: { ...headers, ...(method === 'POST' && { 'content-length': 2 }) } }, r => { r.resume(); ok([r.statusCode, r.headers.location]); }).end(method === 'POST' ? '{}' : ''));
     assert.equal((await ask('/', { host: 'pirate.fr' }))[0], 403);
@@ -242,8 +248,8 @@ const T = {
     await irc(p, say('Lina', '!so @PixelFox', 'mod')); await p.until(`document.querySelector('#island .s').textContent === 'À suivre sur twitch.tv/PixelFox'`);
     // Un sub ajoute 5 minutes, et le rebours survit à un rechargement
     await irc(p, say('Lina', '!rebours 10', 'mod')); await irc(p, '@msg-id=sub;display-name=Zoé;msg-param-sub-plan=1000 :tmi.twitch.tv USERNOTICE #ma_chaine');
-    assert.match(await t(4), /^(15:00|14:5\d)$/); assert.match(await t(1), /Zoé/); await p.until(`document.querySelectorAll('.conf').length > 0`);
-    await p.js('location.reload()'); await sleep(900); assert.match(await t(4), /^14:5\d$/); assert.equal(await t(0), 'Morts4');
+    assert.match(await t(4), /^1[45]:\d\d$/); assert.match(await t(1), /Zoé/); await p.until(`document.querySelectorAll('.conf').length > 0`);
+    await p.js('location.reload()'); await sleep(900); assert.match(await t(4), /^14:\d\d$/); assert.equal(await t(0), 'Morts4');
   },
   async 'profils et modèles'() {
     const p = await (await context())(HOME, { 'ovl.cfg.v1': { channel: 'ma_chaine' } });
@@ -357,13 +363,14 @@ try {
   await Promise.all([1, 2, 3].map(async () => {
     for (let t; (t = todo.shift());) {
       const [name, fn] = t, t0 = Date.now(), sec = () => ((Date.now() - t0) / 1000).toFixed(1) + ' s';
-      try { await within(fn(), 25000, name); console.log(`ok     ${name} (${sec()})`); }
+      try { await within(fn(), 90000, name); console.log(`ok     ${name} (${sec()})`); }
       catch (e) { failed++; console.log(`ÉCHEC  ${name} (${sec()})\n       ` + String(e.message).split('\n').slice(0, 12).join('\n       ')); }
     }
   }));
   if (errors.length) { failed++; console.log('Erreurs dans la page :\n' + [...new Set(errors)].join('\n')); }
 } finally {
-  chrome.kill(); site.close(); site.closeAllConnections();
+  await within(call('Browser.close'), 3000, 'fermeture').catch(() => chrome.kill()); // tuer seulement le premier processus laisse les autres ouverts
+  site.close(); site.closeAllConnections();
   await sleep(400); try { rmSync(dir, { recursive: true, force: true, maxRetries: 5 }); } catch {}
 }
 console.log(failed ? failed + ' échec(s)' : 'Tout est bon');

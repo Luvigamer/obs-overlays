@@ -1,0 +1,54 @@
+# Teste chaque changement. Une étiquette « v2.2.0 » fabrique en plus les programmes et prépare une version en brouillon.
+name: Tests et version
+on:
+  push:
+    branches: [main, v2]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  programme:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+      - run: node test.mjs
+      - name: Fabriquer (Windows)
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          .\app\construire.ps1
+          New-Item -ItemType Directory -Force sortie | Out-Null
+          Copy-Item "Overlay Twitch.exe" sortie\Overlay-Twitch-Windows.exe
+      - name: Fabriquer (Mac, Linux)
+        if: runner.os != 'Windows'
+        run: node app/construire.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.os }}
+          path: sortie/
+          if-no-files-found: error
+  version:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: programme
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: sortie
+          merge-multiple: true
+      - run: gh release create "$GITHUB_REF_NAME" sortie/* --draft --generate-notes --title "Overlay Twitch ${GITHUB_REF_NAME#v}"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}

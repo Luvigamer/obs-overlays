@@ -115,7 +115,13 @@ public class Serveur
             lock (verrouFichier)
             {
                 File.WriteAllText(fichier + ".tmp", corps, new UTF8Encoding(false)); // jamais de fichier à moitié écrit
-                if (File.Exists(fichier)) File.Replace(fichier + ".tmp", fichier, null); else File.Move(fichier + ".tmp", fichier);
+                // Windows refuse de remplacer un fichier qu’un autre programme lit (antivirus, sauvegarde) : on réessaie pendant 5 s
+                for (int i = 0; ; i++)
+                {
+                    try { if (File.Exists(fichier)) File.Replace(fichier + ".tmp", fichier, null); else File.Move(fichier + ".tmp", fichier); break; }
+                    catch (IOException) { if (i >= 100) throw; } catch (UnauthorizedAccessException) { if (i >= 100) throw; }
+                    Thread.Sleep(50);
+                }
                 cfg = corps;
             }
             Envoyer("{\"cfg\":" + corps + "}");
