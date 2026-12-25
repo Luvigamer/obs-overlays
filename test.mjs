@@ -2,10 +2,12 @@
 // Le chat Twitch, les API et OBS sont simulés. Chrome ailleurs : CHROME=/chemin node test.mjs
 import http from 'node:http';
 import { spawn } from 'node:child_process';
-import { createHash } from 'node:crypto';
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { createHash, createHmac, generateKeyPairSync, pbkdf2Sync, sign } from 'node:crypto';
+import dgram from 'node:dgram';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import tls from 'node:tls';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 
@@ -131,13 +133,99 @@ const cfgOf = p => p.js(`JSON.parse(localStorage.getItem('ovl.cfg.v1'))`);
 const say = (user, text, tags = '') => `@badges=${tags.includes('mod') ? 'moderator/1' : ''};display-name=${user};id=${user}1;color=#ff0000 :${user.toLowerCase()}!u@u PRIVMSG #ma_chaine :${text}`;
 const irc = (p, l) => p.js(`irc(${JSON.stringify(l)})`);
 
+async function lancer(kind, port, file) {
+  const here = x => fileURLToPath(new URL(x, import.meta.url)), ps = `Add-Type -ReferencedAssemblies System.Core, System.Web.Extensions, System.Security -Path '${here('./app/Serveur.cs')}', '${here('./app/Telephone.cs')}'; $s = New-Object Serveur ${port}, '${file}', ([IO.File]::ReadAllText('${here('./index.html')}')), 'test'; $s.Demarrer(); $s.Pochette('abc', [byte[]](1, 2, 3)); $s.Musique('[{"app":"Lecteur.exe","titre":"Titre PC","artiste":"Artiste","joue":true,"img":"abc","duree":100000,"pos":50000}]'); 'pret'; [Threading.Thread]::Sleep(-1)`;
+  const s = spawn(...(kind === 'cs' ? ['powershell', ['-NoProfile', '-Command', ps]] : [process.execPath, [here('./serveur.mjs')]]), { env: { ...process.env, OVERLAY_PORT: port, OVERLAY_FICHIER: file, OVERLAY_SANS_PAGE: '1' }, stdio: ['ignore', 'pipe', 'inherit'] });
+  await new Promise((ok, ko) => { s.stdout.once('data', ok); s.once('exit', () => ko(new Error('serveur arrêté'))); }); return s;
+}
+
+/* ---------- Faux téléphone : même protocole que l’appli Android ---------- */
+async function joindre(port) {
+  const s = tls.connect({ host: '127.0.0.1', port: port + 1, rejectUnauthorized: false }), file = []; let t = '', reveil = () => {}, clos = false;
+  s.setEncoding('utf8'); s.on('error', () => {}); s.on('close', () => { clos = true; reveil(); });
+  s.on('data', d => { t += d; const l = t.split('\n'); t = l.pop(); file.push(...l.map(x => JSON.parse(x))); reveil(); });
+  const lire = async () => { while (!file.length && !clos) await within(new Promise(r => reveil = r), 10000, 'réponse au téléphone'); return file.shift() ?? null; };
+  const jusqua = async cle => { for (let m; (m = await lire());) if (cle in m) return m; return null; };
+  const { defi } = await lire() || {}, empreinte = defi && createHash('sha256').update(s.getPeerCertificate().raw).digest('hex');
+  return { s, defi, empreinte, lire, jusqua, dire: o => s.write(JSON.stringify(o) + '\n'), chiffre: s.getCipher()?.name };
+}
+const CLES = () => generateKeyPairSync('ec', { namedCurve: 'P-256' });
+async function associer(port, code, { publicKey }, nom = 'Téléphone de test') {
+  const p = await joindre(port), cle = publicKey.export({ type: 'spki', format: 'der' }).toString('base64'), k = pbkdf2Sync(code, p.defi, 200000, 32, 'sha256');
+  const hm = qui => createHmac('sha256', k).update([qui, p.defi, p.empreinte, cle, nom].join('|')).digest('base64');
+  p.dire({ cle, nom, preuve: hm('tel') }); const r = await p.lire();
+  if (r.id) assert.equal(r.preuve, hm('pc'), 'le PC prouve qu’il connaît le code');
+  return { ...p, ...r };
+}
+async function revenir(port, id, { privateKey }, defi) {
+  const p = await joindre(port);
+  p.dire({ id, sig: sign('sha256', Buffer.from(['overlay-telephone', defi || p.defi, p.empreinte].join('|')), privateKey).toString('base64') });
+  return { ...p, r: await p.lire() };
+}
+async function telephone(kind) {
+  const port = 27000 + Math.floor(Math.random() * 4000), home = `http://localhost:${port}`, file = join(dir, kind + '-tel', 'reglages.json');
+  mkdirSync(join(dir, kind + '-tel')); let srv = await lancer(kind, port, file);
+  try {
+    const open = await context(), e = await open(home + '/');
+    // Fermé tant qu’on ne l’a pas demandé
+    assert.equal((await joindre(port)).defi, undefined, 'porte fermée par défaut');
+    const moi = CLES(), pirate = CLES();
+    await e.click('#telOn'); await e.until(`!document.querySelector('#telPlus').hidden`);
+    assert.equal((await associer(port, 'AAAAAAAAAA', pirate)).ko, 'code', 'aucun code affiché');
+    await e.type('#channel', 'ma_chaine'); await e.type('[data-b=clientId]', 'SECRET-TWITCH'); await waitFor(() => readFileSync(file, 'utf8').includes('SECRET-TWITCH'), 'réglages');
+    const o = await open(home + '/?overlay=1');
+    const code = async () => { await e.js(`document.querySelector('#telTexte').textContent = ''`); await e.click('#telCode'); await e.until(`document.querySelector('#telTexte').textContent`); return (await e.text('#telTexte')).replace('-', ''); };
+    // Repérage sur le Wi-Fi : une réponse qui ne dit rien du PC
+    const u = dgram.createSocket('udp4'), rep = new Promise(r => u.once('message', m => r(m.toString()))); u.send('overlay-twitch?', port + 1, '127.0.0.1');
+    assert.equal(await within(rep, 5000, 'repérage'), 'overlay-twitch!'); u.close();
+    // Mauvais code, code déjà utilisé, cinq erreurs
+    let c = await code(); assert.match(c, /^[2-9A-HJ-NP-Z]{10}$/);
+    assert.equal((await associer(port, 'AAAAAAAAAA', pirate)).ko, 'code');
+    let p = await associer(port, c, moi); assert.match(p.id, /^[a-f0-9]{32}$/); assert.match(p.chiffre, /^(ECDHE|TLS_)/, 'une clé neuve à chaque connexion');
+    assert.equal((await associer(port, c, pirate)).ko, 'code', 'code à usage unique');
+    c = await code(); for (let i = 0; i < 5; i++) assert.equal((await associer(port, 'AAAAAAAAAA', pirate)).ko, 'code');
+    assert.equal((await associer(port, c, pirate)).ko, 'code', 'cinq erreurs annulent le code');
+    const { etat } = await p.jusqua('etat'); assert.deepEqual([etat.regles.onAir, etat.regles['chat.on'], etat.regles['goal.on'], etat.sources], ['', true, false, 1]);
+    assert.doesNotMatch(JSON.stringify(etat), /SECRET|ma_chaine/, 'aucun compte envoyé au téléphone');
+    await e.until(`document.querySelector('#tels').textContent.includes('Téléphone de test') && document.querySelector('#tels').textContent.includes('relié')`);
+    // Commandes : l’overlay suit, et l’éditeur ouvert ne les efface pas
+    const faire = async (d, v) => { await sleep(60); /* sous la limite de 20 par seconde */ p.dire({ do: d, v }); for (let m; (m = await p.lire());) if (m.fait || m.ko) return m.fait === d; };
+    const ecran = `getComputedStyle(document.querySelector('#screen')).display === 'block'`;
+    assert.equal(await faire('onAir', 'pause'), true); await o.until(ecran); await e.until(`document.querySelector('[data-air=pause]').getAttribute('aria-pressed') === 'true'`);
+    assert.equal(await faire('chat.on', false), true); await o.until(`getComputedStyle(document.querySelector('#chat')).display === 'none'`);
+    await sleep(700); await e.type('[data-b=hold]', '9'); await waitFor(() => JSON.parse(readFileSync(file, 'utf8')).hold === 9, 'réglage du PC');
+    const g = JSON.parse(readFileSync(file, 'utf8')); assert.deepEqual([g.onAir, g.chat.on, g.vert.chat.on, g.clientId], ['pause', false, true, 'SECRET-TWITCH']);
+    assert.equal(await faire('onAir', ''), true); await o.until('!(' + ecran + ')');
+    assert.equal(await faire('test', 'raid'), true); await o.until(`document.querySelector('#island').classList.contains('on')`);
+    assert.equal(await faire('poll', 'Pizza ? | Oui | Non'), true); await o.until(`document.querySelector('#poll .q').textContent === 'Pizza ?'`);
+    assert.equal(await faire('count', { cmd: 'mort', v: '+1' }), true); await o.until(`Object.values(localStorage).some(x => x.includes('"mort":1'))`);
+    for (const [d, v] of [['clientId', 'x'], ['channel', 'pirate'], ['token'], ['alert', { title: 'x' }], ['chat.on', 'oui'], ['onAir', 'x'], ['constructor'], ['__proto__.x', true], ['test', 'toString'], ['cd', -1], ['cd', 1.5], ['poll', 'x'.repeat(301)], ['count', { cmd: 'a b', v: '+1' }], ['count', { cmd: 'mort', v: '=999' }], ['desinstaller'], [{}], [null]])
+      assert.equal(await faire(d, v), false, 'refusé : ' + d);
+    // Retour avec la clé du téléphone ; sans elle, ou avec une ancienne signature, rien
+    const vieux = p.defi; p.s.destroy();
+    p = await revenir(port, p.id && (await e.js(`fetch('/telephone', { method: 'POST', body: '{"do":"etat"}' }).then(r => r.json())`)).tels[0].id, moi); assert.ok(p.r.etat);
+    const id = (await e.js(`fetch('/telephone', { method: 'POST', body: '{"do":"etat"}' }).then(r => r.json())`)).tels[0].id;
+    assert.equal((await revenir(port, id, pirate)).r.ko, 'inconnu'); assert.equal((await revenir(port, id, moi, vieux)).r.ko, 'inconnu'); assert.equal((await revenir(port, 'x', moi)).r.ko, 'inconnu');
+    const brut = async t => { const q = await joindre(port); q.s.write(t); return q.lire(); };
+    assert.notEqual((await brut('{"do":"onAir","v":"fin"}\n'))?.fait, 'onAir', 'aucune commande avant de se présenter');
+    assert.equal(await brut('x'.repeat(9000)), null); assert.equal(await brut('pas du json\n'), null); assert.equal(await brut('null\n'), null);
+    for (let i = 0; i < 60; i++) p.dire({ do: 'ping' }); let n = 0; while ((await p.lire())) n++; assert.ok(n < 60, 'trop de messages : coupé');
+    // Le PC redémarre : toujours associé, même certificat
+    srv.kill(); await new Promise(r => srv.once('exit', r)); srv = await lancer(kind, port, file);
+    for (let i = 0; i < 50 && !(await joindre(port)).defi; i++) await sleep(100);
+    const p2 = await revenir(port, id, moi); assert.ok(p2.r.etat); assert.equal(p2.empreinte, p.empreinte);
+    // Retiré : coupé tout de suite, et pour de bon
+    await e.until(`document.querySelector('#tels').textContent.includes('relié')`); await e.click('#tels button'); while (await p2.lire()); 
+    assert.equal((await revenir(port, id, moi)).r.ko, 'inconnu');
+    // Un site ouvert sur le PC ne peut ni l’activer ni lire le code
+    const st = await new Promise(ok => http.request({ host: '127.0.0.1', port, path: '/telephone', method: 'POST', headers: { host: 'localhost:' + port, origin: 'https://pirate.fr', 'content-length': 13 } }, r => { r.resume(); ok(r.statusCode); }).end('{"do":"code"}')); assert.equal(st, 403);
+    await e.click('#telOn'); await e.until(`document.querySelector('#telPlus').hidden`); assert.equal((await joindre(port)).defi, undefined, 'désactivé : porte fermée');
+  } finally { srv.kill(); }
+}
+
 async function local(kind) {
   const port = 18000 + Math.floor(Math.random() * 9000), home = `http://localhost:${port}`, file = join(dir, kind + '-reglages.json');
-  const run = async () => {
-    const here = x => fileURLToPath(new URL(x, import.meta.url)), ps = `Add-Type -ReferencedAssemblies System.Web.Extensions -TypeDefinition ([IO.File]::ReadAllText('${here('./app/Serveur.cs')}')); $s = New-Object Serveur ${port}, '${file}', ([IO.File]::ReadAllText('${here('./index.html')}')), 'test'; $s.Demarrer(); $s.Pochette('abc', [byte[]](1, 2, 3)); $s.Musique('[{"app":"Lecteur.exe","titre":"Titre PC","artiste":"Artiste","joue":true,"img":"abc","duree":100000,"pos":50000}]'); 'pret'; [Threading.Thread]::Sleep(-1)`;
-    const s = spawn(...(kind === 'cs' ? ['powershell', ['-NoProfile', '-Command', ps]] : [process.execPath, [here('./serveur.mjs')]]), { env: { ...process.env, OVERLAY_PORT: port, OVERLAY_FICHIER: file, OVERLAY_SANS_PAGE: '1' }, stdio: ['ignore', 'pipe', 'inherit'] });
-    await new Promise((ok, ko) => { s.stdout.once('data', ok); s.once('exit', () => ko(new Error('serveur arrêté'))); }); return s;
-  };
+  const run = () => lancer(kind, port, file);
   let srv = await run();
   try {
     const open = await context(), e = await open(home + '/');
@@ -349,6 +437,8 @@ const T = {
   },
   'version locale : un lien fixe, réglé en direct': () => local('node'),
   ...(process.platform === 'win32' && { 'application Windows : même serveur, en C#': () => local('cs') }),
+  'téléphone : association, commandes et tricheries': () => telephone('node'),
+  ...(process.platform === 'win32' && { 'téléphone avec l’application Windows': () => telephone('cs') }),
   async 'un seul son avec deux sources ouvertes'() {
     const open = await context(), c = enc({ channel: 'ma_chaine' }), pages = [await open(HOME + '?overlay=1#' + c), await open(HOME + '?overlay=1&vertical=1#' + c)];
     for (const p of pages) await p.js(`window.sons = 0; window.AudioContext = function () { window.sons++; throw 0; }`);

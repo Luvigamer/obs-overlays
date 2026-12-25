@@ -1,0 +1,64 @@
+# Blocs et style
+
+[Retour au guide](README.md)
+
+<img src="../docs/editeur.png" alt="L'éditeur : aperçu au centre, réglages à droite">
+
+## Placer un bloc
+
+- **Déplacer** : glisse-le dans l'aperçu. Il s'aligne sur le centre et les bords.
+- **Agrandir** : tire le coin blanc.
+- **Au pixel près** : flèches du clavier, 10 pixels à la fois avec Maj.
+- **Annuler / rétablir** : Ctrl+Z et Ctrl+Y.
+- **Afficher ou masquer** : la case devant son nom, dans l'onglet **Blocs**.
+
+**Image de fond**, au-dessus de l'aperçu, met une capture de ton jeu derrière les blocs pour mieux les placer. Elle n'apparaît pas dans OBS.
+
+## Les blocs de base
+
+Alertes, chat, musique, objectif et sondage. L'**objectif** compte les followers, les nouveaux subs ou les bits, avec un départ et un but.
+
+## Les blocs à ajouter
+
+| Bloc | Ce qu'il fait |
+|---|---|
+| **Texte** | Un texte, avec des infos en direct |
+| **Image** | Un logo ou un GIF, par adresse ou depuis ton PC |
+| **Serveur Discord** | Présente ton serveur à partir de son invitation |
+| **Réseaux sociaux** | Une ligne par réseau, qui tournent toutes les 6 secondes |
+| **Derniers événements** | Les derniers soutiens reçus |
+| **Compteur** | Un nombre à faire monter, comme tes morts dans un jeu |
+| **Bandeau défilant** | Un texte qui traverse l'écran |
+| **Cadre webcam** | Un cadre vide à poser autour de ta caméra |
+| **Combo d'emotes** | Apparaît quand la même emote revient dans 3 messages de suite |
+
+### Infos en direct
+
+À écrire dans un texte, un bandeau ou les réseaux sociaux :
+
+| Code | Affiche |
+|---|---|
+| `{heure}` | L'heure |
+| `{rebours}` | Le compte à rebours |
+| `{followers}`, `{viewers}` | Le nombre de followers, de viewers |
+| `{duree}`, `{jeu}` | La durée du live, le jeu en cours |
+| `{dernier_follow}`, `{dernier_sub}` | Le dernier follow, le dernier sub |
+| `{dernier_raid}`, `{derniers_bits}` | Le dernier raid, les derniers bits |
+| `{musique}` | Le morceau en cours |
+| `{top_chat}` | La personne qui écrit le plus |
+
+### Compteur
+
+Choisis le nom de sa commande, par exemple `mort`. Toi et tes modos écrivez `!mort` pour ajouter 1, `!mort -1` pour retirer, `!mort =0` pour remettre à zéro.
+
+## Modèles
+
+**Jeu**, **Discussion** et **Minimal** placent tous les blocs d'un coup. Ctrl+Z revient en arrière.
+
+## Style
+
+<img src="../docs/styles.png" alt="Les 9 styles, ici avec le style Papier">
+
+Neuf thèmes : Îlot, Voile, Néon, Bulle, Pixel, Affiche, Discord, Terminal et Papier. Choisis ensuite ta couleur. Tu peux aussi activer la pluie d'emotes, et les confettis pour les subs et les raids.
+
+**Profils** garde plusieurs styles, un par jeu par exemple. **Exporter** crée un fichier avec ton style et ta disposition, sans tes comptes.

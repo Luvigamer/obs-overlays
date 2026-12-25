@@ -1,0 +1,271 @@
+﻿// Télécommande sur le même Wi-Fi : mêmes règles que la partie « Téléphone » de serveur.mjs, où elles sont expliquées. À modifier en même temps.
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Net;
+using System.Net.NetworkInformation;
+using System.Net.Security;
+using System.Net.Sockets;
+using System.Runtime.InteropServices;
+using System.Security.Authentication;
+using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
+using System.Text;
+using System.Text.RegularExpressions;
+using System.Threading;
+using System.Web.Script.Serialization;
+
+public partial class Serveur
+{
+    class Appareil { public string id, nom, cle; public long vu; }
+    class Registre { public bool actif; public string certificat; public List<Appareil> tels = new List<Appareil>(); }
+    class Ligne
+    {
+        public Appareil Qui; public SslStream Flux; public TcpClient Prise;
+        public void Dire(object o) { var b = Encoding.UTF8.GetBytes(Json(o) + "\n"); lock (this) { Flux.Write(b, 0, b.Length); Flux.Flush(); } }
+    }
+
+    readonly object verrouTel = new object();
+    readonly List<Ligne> enLigne = new List<Ligne>();
+    Registre tel = new Registre(); X509Certificate2 certificat; string empreinte, telErreur = "";
+    TcpListener porte; UdpClient reperage; int ouvertes;
+    string code; DateTime codeFin; int codeEssais;
+    int PortTel { get { return port + 1; } }
+    string FichierTel { get { return Path.Combine(Path.GetDirectoryName(fichier), "telephone.json"); } }
+
+    static readonly string[] Blocs = new[] { "", "vert." }.SelectMany(f => new[] { "alert", "chat", "music", "goal", "poll" }.Select(b => f + b + ".on")).ToArray();
+    static readonly string[] Tests = { "follow", "sub", "prime", "resub", "gift", "giftN", "raid", "bits", "reward", "so" }, Ecrans = { "", "debut", "pause", "fin" };
+
+    static string Json(object o) { return new JavaScriptSerializer { MaxJsonLength = int.MaxValue }.Serialize(o); }
+    static Dictionary<string, object> D(params object[] kv) { var d = new Dictionary<string, object>(); for (int i = 0; i < kv.Length; i += 2) d[(string)kv[i]] = kv[i + 1]; return d; }
+    static object Val(object o, string cle) { var d = o as Dictionary<string, object>; object v; return d != null && d.TryGetValue(cle, out v) ? v : null; }
+    static object Chemin(object o, string chemin) { foreach (var k in chemin.Split('.')) o = Val(o, k); return o; }
+    static long Maintenant() { return (long)(DateTime.UtcNow - new DateTime(1970, 1, 1)).TotalMilliseconds; }
+    static bool Texte(object v, int max) { var s = v as string; return s != null && s.Trim() != "" && s.Length <= max; }
+    // Seulement les adresses d’un réseau local, jamais internet
+    static bool Maison(IPAddress ip)
+    {
+        var b = ip.GetAddressBytes();
+        return b.Length == 4 && (b[0] == 10 || b[0] == 127 || (b[0] == 172 && b[1] >= 16 && b[1] < 32) || (b[0] == 192 && b[1] == 168) || (b[0] == 169 && b[1] == 254));
+    }
+
+    void ChargerTel()
+    {
+        if (!File.Exists(FichierTel)) return;
+        try { tel = new JavaScriptSerializer().Deserialize<Registre>(File.ReadAllText(FichierTel, Encoding.UTF8)) ?? new Registre(); } catch (Exception) { tel = new Registre(); } // illisible : il faudra associer à nouveau
+        if (tel.actif) OuvrirTel();
+    }
+    void GarderTel() { lock (verrouTel) Ecrire(FichierTel, Json(tel)); }
+    void DireTel() { Envoyer("{\"telephone\":1}"); }
+
+    /* ---------- Ouvrir et fermer la porte ---------- */
+    // La clé privée est chiffrée par Windows pour cette session : copiée ailleurs, elle ne sert à rien
+    void PreparerCertificat()
+    {
+        if (certificat != null) return;
+        if (tel.certificat == null)
+        {
+            using (var cle = ECDsa.Create(ECCurve.NamedCurves.nistP256))
+            using (var c = new CertificateRequest("CN=Overlay Twitch", cle, HashAlgorithmName.SHA256).CreateSelfSigned(new DateTimeOffset(2020, 1, 1, 0, 0, 0, TimeSpan.Zero), new DateTimeOffset(2049, 12, 31, 0, 0, 0, TimeSpan.Zero)))
+                tel.certificat = Convert.ToBase64String(ProtectedData.Protect(c.Export(X509ContentType.Pfx, ""), null, DataProtectionScope.CurrentUser));
+            GarderTel();
+        }
+        certificat = new X509Certificate2(ProtectedData.Unprotect(Convert.FromBase64String(tel.certificat), null, DataProtectionScope.CurrentUser), "", X509KeyStorageFlags.UserKeySet);
+        using (var sha = SHA256.Create()) empreinte = BitConverter.ToString(sha.ComputeHash(certificat.RawData)).Replace("-", "").ToLowerInvariant();
+    }
+    void OuvrirTel()
+    {
+        telErreur = "";
+        try
+        {
+            PreparerCertificat();
+            var l = new TcpListener(IPAddress.Any, PortTel) { ExclusiveAddressUse = true }; l.Start(); porte = l;
+            Fond(() => { for (;;) { TcpClient c; try { c = l.AcceptTcpClient(); } catch (Exception) { return; } Fond(() => Accueillir(c)); } });
+            // L’appli demande « qui est là ? » sur le Wi-Fi. La réponse ne dit rien de plus que « moi »
+            var u = new UdpClient(PortTel); reperage = u;
+            u.Client.IOControl(-1744830452, new byte[4], null); // Windows ferme sinon la prise quand un téléphone est déjà reparti
+            Fond(() =>
+            {
+                var moi = Encoding.ASCII.GetBytes("overlay-twitch!");
+                for (;;)
+                {
+                    var de = new IPEndPoint(IPAddress.Any, 0);
+                    try { if (Encoding.ASCII.GetString(u.Receive(ref de)) == "overlay-twitch?" && Maison(de.Address)) u.Send(moi, moi.Length, de); }
+                    catch (ObjectDisposedException) { return; } catch (SocketException) { if (reperage != u) return; }
+                }
+            });
+        }
+        catch (SocketException) { telErreur = "Le port " + PortTel + " est pris par un autre logiciel."; FermerTel(); }
+        catch (CryptographicException e) { telErreur = "Windows refuse la clé de sécurité : " + e.Message; FermerTel(); }
+    }
+    void FermerTel()
+    {
+        if (porte != null) porte.Stop(); var u = reperage; porte = null; reperage = null; code = null; if (u != null) u.Close();
+        Couper(t => true);
+    }
+    void Couper(Func<Appareil, bool> qui) { Ligne[] l; lock (verrouTel) l = enLigne.Where(x => qui(x.Qui)).ToArray(); foreach (var x in l) x.Prise.Close(); }
+    static void Fond(ThreadStart f) { new Thread(f) { IsBackground = true }.Start(); }
+
+    /* ---------- Un téléphone se présente ---------- */
+    void Accueillir(TcpClient c)
+    {
+        Ligne moi = null;
+        if (Interlocked.Increment(ref ouvertes) <= 20) try
+        {
+            if (!Maison(((IPEndPoint)c.Client.RemoteEndPoint).Address)) return;
+            c.NoDelay = true; c.SendTimeout = 4000; c.ReceiveTimeout = 60000; // l’appli donne signe de vie toutes les 15 s
+            using (var trop = new Timer(x => { if (moi == null) c.Close(); }, null, 15000, Timeout.Infinite))
+            using (var f = new SslStream(c.GetStream()))
+            {
+                f.AuthenticateAsServer(certificat, false, SslProtocols.Tls12, false);
+                var ligne = new Ligne { Flux = f, Prise = c }; var lu = new StringBuilder(); var tampon = new byte[4096];
+                string defi = Hasard(32); ligne.Dire(D("defi", defi));
+                int n = 0; long seconde = 0; var utf8 = Encoding.UTF8.GetDecoder(); var car = new char[4097];
+                for (int k; (k = f.Read(tampon, 0, tampon.Length)) > 0;)
+                {
+                    lu.Append(car, 0, utf8.GetChars(tampon, 0, k, car, 0));
+                    for (int i; (i = lu.ToString().IndexOf('\n')) >= 0;)
+                    {
+                        var m = Objet(lu.ToString(0, i)); lu.Remove(0, i + 1);
+                        if (m == null) return;
+                        if (moi == null)
+                        {
+                            string refus = Val(m, "cle") != null ? Associer(ligne, m, defi) : Reconnaitre(ligne, m, defi);
+                            if (refus != null) { ligne.Dire(D("ko", refus)); return; }
+                            ligne.Qui.vu = Maintenant(); moi = ligne; lock (verrouTel) { if (!tel.tels.Contains(ligne.Qui)) return; enLigne.Add(ligne); } GarderTel();
+                            ligne.Dire(D("etat", Etat())); DireTel(); continue;
+                        }
+                        long s = Maintenant() / 1000; if (s != seconde) { seconde = s; n = 0; }
+                        if (++n > 20) return;
+                        var d = Val(m, "do") as string;
+                        ligne.Dire(d == "ping" || (d != null && Commande(d, Val(m, "v"))) ? D("fait", d) : D("ko", "refuse"));
+                    }
+                    if (lu.Length > 4096) return;
+                }
+            }
+        }
+        catch (Exception) { } // connexion coupée ou message abîmé : on raccroche
+        finally { Interlocked.Decrement(ref ouvertes); if (moi != null) { lock (verrouTel) enLigne.Remove(moi); DireTel(); } c.Close(); }
+        else { Interlocked.Decrement(ref ouvertes); c.Close(); }
+    }
+    static string Hasard(int n) { var b = new byte[n]; using (var r = RandomNumberGenerator.Create()) r.GetBytes(b); return Convert.ToBase64String(b); }
+
+    const string EnteteP256 = "3059301306072A8648CE3D020106082A8648CE3D03010703420004";
+    string Reconnaitre(Ligne l, Dictionary<string, object> m, string defi)
+    {
+        Appareil t; lock (verrouTel) t = tel.tels.FirstOrDefault(x => x.id == Val(m, "id") as string);
+        if (t == null || !(Val(m, "sig") is string)) return "inconnu";
+        var cle = Convert.FromBase64String(t.cle); var p = new ECParameters { Curve = ECCurve.NamedCurves.nistP256, Q = new ECPoint { X = cle.Skip(27).Take(32).ToArray(), Y = cle.Skip(59).ToArray() } };
+        using (var ec = ECDsa.Create(p))
+            if (!ec.VerifyData(Encoding.UTF8.GetBytes("overlay-telephone|" + defi + "|" + empreinte), Signature(Convert.FromBase64String((string)Val(m, "sig"))), HashAlgorithmName.SHA256)) return "inconnu";
+        l.Qui = t; return null;
+    }
+    // Android signe au format DER (deux nombres précédés de leur taille), Windows attend les deux nombres de 32 octets collés
+    static byte[] Signature(byte[] der)
+    {
+        var r = new byte[64]; int i = 2;
+        for (int k = 0; k < 2; k++)
+        {
+            int n = der[i + 1]; var x = der.Skip(i + 2).Take(n).SkipWhile(b => b == 0).ToArray();
+            if (der[i] != 2 || x.Length > 32) throw new CryptographicException();
+            x.CopyTo(r, k * 32 + 32 - x.Length); i += 2 + n;
+        }
+        return r;
+    }
+    // Rfc2898DeriveBytes donne le même résultat, mais met plus d’une seconde au lieu d’un dixième, et bien plus pendant un jeu
+    [DllImport("bcrypt.dll", CharSet = CharSet.Unicode)] static extern int BCryptOpenAlgorithmProvider(out IntPtr h, string nom, string source, int options);
+    [DllImport("bcrypt.dll")] static extern int BCryptDeriveKeyPBKDF2(IntPtr h, byte[] code, int tailleCode, byte[] sel, int tailleSel, long tours, byte[] cle, int tailleCle, int options);
+    [DllImport("bcrypt.dll")] static extern int BCryptCloseAlgorithmProvider(IntPtr h, int options);
+    static byte[] Pbkdf2(byte[] code, byte[] sel)
+    {
+        IntPtr h; var cle = new byte[32]; int e = BCryptOpenAlgorithmProvider(out h, "SHA256", null, 8); // 8 : HMAC
+        if (e == 0) { e = BCryptDeriveKeyPBKDF2(h, code, code.Length, sel, sel.Length, 200000, cle, 32, 0); BCryptCloseAlgorithmProvider(h, 0); }
+        if (e != 0) throw new CryptographicException(e); return cle;
+    }
+    string Associer(Ligne l, Dictionary<string, object> m, string defi)
+    {
+        string cle = Val(m, "cle") as string, nom = Val(m, "nom") as string, c; byte[] recu;
+        lock (verrouTel) c = code != null && DateTime.UtcNow < codeFin ? code : null;
+        if (c == null) return "code";
+        var k = Pbkdf2(Encoding.UTF8.GetBytes(c), Encoding.UTF8.GetBytes(defi));
+        Func<string, byte[]> hm = qui => { using (var h = new HMACSHA256(k)) return h.ComputeHash(Encoding.UTF8.GetBytes(string.Join("|", qui, defi, empreinte, cle, nom))); };
+        try { recu = Convert.FromBase64String(Val(m, "preuve") as string ?? ""); } catch (FormatException) { recu = new byte[0]; }
+        var attendu = hm("tel"); int ecart = recu.Length ^ 32; for (int i = 0; i < 32 && i < recu.Length; i++) ecart |= recu[i] ^ attendu[i]; // durée constante
+        lock (verrouTel)
+        {
+            if (code != c) return "code"; // déjà utilisé par un autre
+            if (ecart != 0) { if (++codeEssais >= 5) code = null; DireTel(); return "code"; }
+            var spki = Convert.FromBase64String(cle);
+            if (spki.Length != 91 || !BitConverter.ToString(spki, 0, 27).Replace("-", "").Equals(EnteteP256) || !Texte(nom, 40)) return "refuse";
+            code = null; l.Qui = new Appareil { id = Guid.NewGuid().ToString("N"), nom = nom, cle = cle }; tel.tels.Add(l.Qui);
+        }
+        l.Dire(D("id", l.Qui.id, "preuve", Convert.ToBase64String(hm("pc")))); return null;
+    }
+
+    /* ---------- Ce qu’un téléphone associé peut faire, et rien d’autre ---------- */
+    bool Commande(string d, object v)
+    {
+        if (d == "onAir" ? Ecrans.Contains(v as string) : (d == "sound" || Blocs.Contains(d)) && v is bool)
+        {
+            lock (verrouFichier)
+            {
+                var racine = Objet(cfg); if (racine == null) return false;
+                var o = racine; var ks = d.Split('.');
+                foreach (var k in ks.Take(ks.Length - 1)) { var x = Val(o, k) as Dictionary<string, object>; if (x == null) o[k] = x = D(); o = x; }
+                o[ks.Last()] = v; racine["rev"] = Maintenant();
+                Enregistrer(Json(racine), Json(D(d, v)));
+            }
+            return true;
+        }
+        bool ok;
+        switch (d)
+        {
+            case "test": ok = Tests.Contains(v as string); break;
+            case "clear": case "pollEnd": case "giveStop": ok = v == null; break;
+            case "draw": ok = v == null; v = Guid.NewGuid().ToString(); break;
+            case "poll": ok = Texte(v, 300); break;
+            case "give": ok = Texte(v, 100); break;
+            case "cd": ok = v is int && (int)v >= 0 && (int)v <= 600; break;
+            case "count":
+                string c = Val(v, "cmd") as string, x = Val(v, "v") as string;
+                ok = c != null && Regex.IsMatch(c, @"^[A-Za-z0-9_]{1,30}\z") && (x == "+1" || x == "-1" || x == "=0"); v = D("cmd", c, "v", x); break;
+            default: return false;
+        }
+        if (ok) Envoyer("{\"action\":" + Json(D("do", d, "v", v)) + ",\"tel\":{}}");
+        return ok;
+    }
+    object Etat()
+    {
+        var c = Objet(cfg); var regles = D("onAir", Val(c, "onAir") as string ?? "", "sound", !false.Equals(Val(c, "sound")));
+        foreach (var b in Blocs) regles[b] = Chemin(c, b) ?? !b.Contains("goal");
+        var compteurs = new[] { Val(c, "items"), Chemin(c, "vert.items") }.OfType<object[]>().SelectMany(x => x).Where(i => Val(i, "type") as string == "count")
+            .GroupBy(i => Val(i, "cmd") as string ?? "").Select(g => D("cmd", g.Key, "nom", string.IsNullOrEmpty(Val(g.First(), "text") as string) ? g.Key : Val(g.First(), "text"))).ToArray();
+        return D("regles", regles, "sources", Sources, "compteurs", compteurs);
+    }
+    void DireEtat()
+    {
+        Ligne[] l; lock (verrouTel) l = enLigne.ToArray();
+        foreach (var x in l) { var y = x; ThreadPool.QueueUserWorkItem(z => { try { lock (y) y.Dire(D("etat", Etat())); } catch (Exception) { y.Prise.Close(); } }); }
+    }
+
+    /* ---------- Appelé par l’éditeur, donc seulement depuis ce PC ---------- */
+    string ReglerTel(Dictionary<string, object> m)
+    {
+        var quoi = Val(m, "do") as string; var id = Val(m, "id") as string;
+        lock (verrouTel)
+        {
+            if (quoi == "activer" && Val(m, "on") is bool) { FermerTel(); tel.actif = (bool)Val(m, "on"); GarderTel(); if (tel.actif) OuvrirTel(); }
+            else if (quoi == "code" && porte != null && tel.tels.Count < 10)
+            {
+                const string lettres = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"; // 32 signes, sans 0, 1, I ni O, qui se confondent
+                code = string.Concat(Convert.FromBase64String(Hasard(10)).Select(b => lettres[b & 31])); codeFin = DateTime.UtcNow.AddMinutes(2); codeEssais = 0;
+            }
+            else if (quoi == "retirer") { tel.tels.RemoveAll(t => t.id == id); GarderTel(); Couper(t => t.id == id); }
+            if (code != null && DateTime.UtcNow > codeFin) code = null;
+            return Json(D("actif", porte != null, "erreur", telErreur, "code", code, "reste", code == null ? null : (object)(int)Math.Ceiling((codeFin - DateTime.UtcNow).TotalSeconds),
+                "adresses", NetworkInterface.GetAllNetworkInterfaces().Where(n => n.OperationalStatus == OperationalStatus.Up && n.NetworkInterfaceType != NetworkInterfaceType.Loopback).SelectMany(n => n.GetIPProperties().UnicastAddresses).Select(a => a.Address).Where(Maison).Select(a => a.ToString()).ToArray(),
+                "tels", tel.tels.Select(t => D("id", t.id, "nom", t.nom, "vu", t.vu, "la", enLigne.Any(l => l.Qui.id == t.id))).ToArray()));
+        }
+    }
+}

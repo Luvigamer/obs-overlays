@@ -1,6 +1,9 @@
 reglages.json*
+telephone.json*
 fichiers/
 moteur/
 app/obj/
 *.exe
 sortie/
+telephone/obj/
+telephone/essai.p12

@@ -12,7 +12,10 @@ Alertes, chat, musique, Discord, sondages : un lien à coller dans OBS ou TikTok
 [Mac (Apple Silicon)](https://github.com/Luvigamer/obs-overlays/releases/latest/download/Overlay-Twitch-Mac-Apple.zip) &nbsp;|&nbsp;
 [Mac (Intel)](https://github.com/Luvigamer/obs-overlays/releases/latest/download/Overlay-Twitch-Mac-Intel.zip) &nbsp;|&nbsp;
 [Linux](https://github.com/Luvigamer/obs-overlays/releases/latest/download/Overlay-Twitch-Linux.tar.gz) &nbsp;|&nbsp;
+[Télécommande Android](https://github.com/Luvigamer/obs-overlays/releases/latest/download/Overlay-Twitch-Android.apk) &nbsp;|&nbsp;
 [Toutes les versions](https://github.com/Luvigamer/obs-overlays/releases)
+
+**[Lire le guide complet](wiki/README.md)**
 
 <img src="docs/apercu.png" alt="Un overlay complet : alerte de raid, chat, musique, sondage, objectif et cadre webcam">
 
@@ -21,9 +24,10 @@ Alertes, chat, musique, Discord, sondages : un lien à coller dans OBS ou TikTok
 ## Pourquoi celui-ci
 
 - **Gratuit et open source.** Pas de compte à créer, pas de version payante.
-- **Tout reste chez toi.** Le logiciel tourne sur ton PC et n'est pas accessible depuis l'extérieur.
+- **Tout reste chez toi.** Le logiciel tourne sur ton PC et n'est pas accessible depuis internet.
 - **Un lien par format.** Horizontal pour OBS, vertical pour TikTok Studio. Ils ne changent jamais, et chaque réglage s'applique en direct.
 - **La musique est détectée toute seule** sur Windows : Spotify, Deezer, YouTube, VLC…
+- **Ton téléphone devient la télécommande** sur le même Wi-Fi, avec tes propres raccourcis (Android).
 
 ## Démarrer
 
@@ -85,6 +89,32 @@ Pour PC 64 bits (x64). Les réglages s'affichent dans ton navigateur.
 
 <img src="docs/styles.png" alt="Les 9 styles, ici avec le style Papier">
 
+## Télécommande Android
+
+Pour Android 8 ou plus récent, sur le même Wi-Fi que le PC. Tout est expliqué dans [le guide](wiki/Telephone.md).
+
+<img src="docs/telephone.png" width="300" alt="L'onglet Téléphone du logiciel, avec un code d'association">
+
+1. Télécharge [Overlay-Twitch-Android.apk](https://github.com/Luvigamer/obs-overlays/releases/latest/download/Overlay-Twitch-Android.apk) sur le téléphone et ouvre-le. Android demande d'autoriser l'installation, car l'appli ne vient pas du Play Store.
+2. Sur le PC, onglet **Téléphone** : coche **Autoriser mes téléphones**, puis clique sur **Associer un téléphone**.
+3. Tape le code dans l'appli.
+
+Touche **Modifier** pour ajouter, renommer, déplacer ou supprimer un raccourci, ou le mettre sur l'écran d'accueil.
+
+<details>
+<summary><b>Sécurité</b></summary>
+
+- **Fermé par défaut.** Rien n'écoute sur le Wi-Fi tant que tu n'as pas coché la case, et seules les adresses du réseau local sont acceptées.
+- **Chiffré, sans serveur au milieu.** Le téléphone retient l'identité du PC et refuse tout autre appareil qui se ferait passer pour lui.
+- **Un code par association** : 2 minutes, un seul usage, annulé après 5 erreurs.
+- **Une clé par téléphone**, gardée dans la puce de sécurité quand il en a une. Elle ne peut pas être copiée. Si le téléphone a un code ou une empreinte, il doit avoir été déverrouillé depuis moins d'une heure.
+- **Commandes limitées.** Un téléphone change l'écran, les blocs, le son, les sondages, les tirages et les compteurs. Il ne voit jamais tes comptes ni tes fichiers.
+- **Téléphone perdu ?** Clique sur **Retirer** sur le PC : il est coupé tout de suite.
+
+</details>
+
+**« PC introuvable » ?** Vérifie que les deux sont sur le même Wi-Fi, pas un réseau invité, et accepte la demande du pare-feu Windows. Sinon, tape l'adresse affichée dans l'onglet Téléphone.
+
 ## Commandes du chat
 
 | Commande | Effet | Qui |
@@ -138,12 +168,16 @@ node test.mjs       # tester (demande Chrome)
 | `index.html` | Toute la page : l'éditeur, et l'overlay avec `?overlay=1` |
 | `serveur.mjs` | Serveur local pour Mac, Linux et le lancement depuis le code |
 | `app/Serveur.cs` | Le même serveur pour Windows. **À modifier en même temps que `serveur.mjs`** |
+| `app/Telephone.cs` | Liaison avec le téléphone sur Windows, même chose que la partie « Téléphone » de `serveur.mjs` |
+| `telephone/` | L'appli Android, en Java, sans bibliothèque, et son APK signé |
+| `wiki/` | Le guide d'utilisation |
 | `app/Musique.cs` | Détection de la musique sur Windows |
 | `app/Fenetre.cs` | Fenêtre Windows (WebView2) |
 
 - Windows : `powershell -ExecutionPolicy Bypass -File app\construire.ps1`
 - Mac et Linux : `node app/construire.mjs` (Node 26)
-- Nouvelle version : envoyer une étiquette comme `v2.3.0`. GitHub teste, fabrique les programmes et prépare la version en brouillon.
+- Android : `node telephone/construire.mjs`, avec les outils Android et Java indiqués dans le fichier. GitHub ne fabrique pas l'APK, car la clé de signature reste privée : copie `sortie/Overlay-Twitch-Android.apk` dans `telephone/`, il sera joint à la version suivante.
+- Nouvelle version : envoyer une étiquette comme `v2.4.0`. GitHub teste, fabrique les programmes et prépare la version en brouillon.
 
 `index.html` marche aussi seul, hébergé sur un site, sans la détection de musique ni les fichiers du PC.
 

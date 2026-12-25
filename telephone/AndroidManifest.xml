@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="io.github.luvigamer.overlaytwitch">
+    <!-- Rien d’autre : ni caméra, ni contacts, ni stockage, ni position -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+    <application android:label="Overlay Twitch" android:icon="@mipmap/ic" android:theme="@style/Theme" android:supportsRtl="true"
+        android:allowBackup="false" android:fullBackupContent="false" android:dataExtractionRules="@xml/sauvegarde" android:usesCleartextTraffic="false">
+        <activity android:name=".Ecran" android:exported="true" android:launchMode="singleTask" android:windowSoftInputMode="adjustResize"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|keyboard|keyboardHidden|navigation|uiMode|fontScale">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

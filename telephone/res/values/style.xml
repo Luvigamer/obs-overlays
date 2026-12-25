@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme" parent="android:Theme.Material.NoActionBar">
+        <item name="android:colorPrimary">#1b1b1c</item>
+        <item name="android:colorAccent">#6aa9ee</item>
+        <item name="android:windowBackground">@color/fond</item>
+        <item name="android:statusBarColor">@color/fond</item>
+        <item name="android:navigationBarColor">@color/fond</item>
+        <item name="android:alertDialogTheme">@style/Boite</item>
+    </style>
+    <style name="Boite" parent="android:Theme.Material.Dialog.Alert">
+        <item name="android:colorAccent">#6aa9ee</item>
+        <item name="android:colorBackground">#2a2a2c</item>
+    </style>
+    <color name="fond">#1b1b1c</color>
+    <color name="bleu">#2f74c0</color>
+</resources>

@@ -1,4 +1,4 @@
-﻿// Même rôle que serveur.mjs, pour l’application Windows : la page et les réglages restent sur ce PC.
+﻿// Même rôle que serveur.mjs, pour l’application Windows : la page et les réglages restent sur ce PC. La télécommande est dans Telephone.cs.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -11,7 +11,7 @@ using System.Text.RegularExpressions;
 using System.Threading;
 using System.Web.Script.Serialization;
 
-public class Serveur
+public partial class Serveur
 {
     class Client { public NetworkStream Flux; public bool Source; }
     class Demande { public string Methode, Url; public Dictionary<string, string> Tetes; public byte[] Corps; }
@@ -58,8 +58,9 @@ public class Serveur
                 }
             }) { IsBackground = true }.Start();
         }
+        ChargerTel();
     }
-    public void Arreter() { foreach (var l in ecoutes) l.Stop(); }
+    public void Arreter() { foreach (var l in ecoutes) l.Stop(); FermerTel(); }
 
     static Dictionary<string, object> Objet(string t)
     {
@@ -94,10 +95,11 @@ public class Serveur
         {
             Repondre(f, "200 OK", File.ReadAllBytes(Path.Combine(Fichiers, nom.Groups[1].Value)), "Content-Type: " + Types[nom.Groups[2].Value] + "\r\nX-Content-Type-Options: nosniff\r\n"); return;
         }
-        if (q.Methode != "POST" || (chemin != "/fichier" && chemin != "/demarrage" && chemin != "/reglages" && chemin != "/action" && chemin != "/desinstaller")) { Repondre(f, "404 Not Found"); return; }
+        if (q.Methode != "POST" || (chemin != "/fichier" && chemin != "/demarrage" && chemin != "/reglages" && chemin != "/action" && chemin != "/telephone" && chemin != "/desinstaller")) { Repondre(f, "404 Not Found"); return; }
         if (!ici) { Repondre(f, "403 Forbidden"); return; }
         string corps = Encoding.UTF8.GetString(q.Corps);
         if (!EstObjet(corps)) { Repondre(f, "400 Bad Request"); return; }
+        if (chemin == "/telephone") { Repondre(f, "200 OK", ReglerTel(Objet(corps)), "Content-Type: application/json; charset=utf-8\r\n"); return; }
         if (chemin == "/action") Envoyer("{\"action\":" + corps + "}");
         else if (chemin == "/fichier")
         {
@@ -110,23 +112,24 @@ public class Serveur
         }
         else if (chemin == "/demarrage") { object v; if (AvecWindows != null && Objet(corps).TryGetValue("on", out v) && v is bool) AvecWindows((bool)v); }
         else if (chemin == "/desinstaller") { if (Desinstaller != null) Desinstaller(); }
-        else
-        {
-            lock (verrouFichier)
-            {
-                File.WriteAllText(fichier + ".tmp", corps, new UTF8Encoding(false)); // jamais de fichier à moitié écrit
-                // Windows refuse de remplacer un fichier qu’un autre programme lit (antivirus, sauvegarde) : on réessaie pendant 5 s
-                for (int i = 0; ; i++)
-                {
-                    try { if (File.Exists(fichier)) File.Replace(fichier + ".tmp", fichier, null); else File.Move(fichier + ".tmp", fichier); break; }
-                    catch (IOException) { if (i >= 100) throw; } catch (UnauthorizedAccessException) { if (i >= 100) throw; }
-                    Thread.Sleep(50);
-                }
-                cfg = corps;
-            }
-            Envoyer("{\"cfg\":" + corps + "}");
-        }
+        else Enregistrer(corps, null);
         Repondre(f, "204 No Content");
+    }
+    void Enregistrer(string corps, string tel)
+    {
+        lock (verrouFichier) { Ecrire(fichier, corps); cfg = corps; }
+        Envoyer("{\"cfg\":" + corps + (tel == null ? "" : ",\"tel\":" + tel) + "}"); DireEtat();
+    }
+    static void Ecrire(string fichier, string texte)
+    {
+        File.WriteAllText(fichier + ".tmp", texte, new UTF8Encoding(false)); // jamais de fichier à moitié écrit
+        // Windows refuse de remplacer un fichier qu’un autre programme lit (antivirus, sauvegarde) : on réessaie pendant 5 s
+        for (int i = 0; ; i++)
+        {
+            try { if (File.Exists(fichier)) File.Replace(fichier + ".tmp", fichier, null); else File.Move(fichier + ".tmp", fichier); break; }
+            catch (IOException) { if (i >= 100) throw; } catch (UnauthorizedAccessException) { if (i >= 100) throw; }
+            Thread.Sleep(50);
+        }
     }
 
     static string Tete(Demande q, string nom) { string v; return q.Tetes.TryGetValue(nom, out v) ? v : ""; }
@@ -172,7 +175,7 @@ public class Serveur
         catch (IOException) { }
         finally { lock (verrou) clients.Remove(moi); Compter(); }
     }
-    void Compter() { Envoyer("{\"sources\":" + Sources + "}"); }
+    void Compter() { Envoyer("{\"sources\":" + Sources + "}"); DireEtat(); }
     void Envoyer(string json)
     {
         var t = Trame(json);

@@ -12,8 +12,8 @@ if (-not (Test-Path "$wv\lib")) {
 $l = "$wv\lib\net462"; $w = "$env:WINDIR\System32\WinMetadata"; $n = "$env:WINDIR\Microsoft.NET\assembly\GAC_MSIL"
 $win = @('Foundation', 'Media', 'Storage' | ForEach-Object { "/r:$w\Windows.$_.winmd" }) + @('System.Runtime', 'System.Runtime.InteropServices.WindowsRuntime' | ForEach-Object { '/r:' + (Get-ChildItem "$n\$_" -Recurse -Filter "$_.dll")[0].FullName })
 & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /platform:x64 /optimize+ /codepage:65001 "/out:$out" "/win32icon:$PSScriptRoot\icone.ico" "/win32manifest:$PSScriptRoot\app.manifest" `
-  $win /r:System.Web.Extensions.dll /r:System.Windows.Forms.dll /r:System.Drawing.dll "/r:$l\Microsoft.Web.WebView2.Core.dll" "/r:$l\Microsoft.Web.WebView2.WinForms.dll" `
+  $win /r:System.Web.Extensions.dll /r:System.Security.dll /r:System.Windows.Forms.dll /r:System.Drawing.dll "/r:$l\Microsoft.Web.WebView2.Core.dll" "/r:$l\Microsoft.Web.WebView2.WinForms.dll" `
   "/res:$PSScriptRoot\..\index.html,index.html" "/res:$l\Microsoft.Web.WebView2.Core.dll,Microsoft.Web.WebView2.Core.dll" "/res:$l\Microsoft.Web.WebView2.WinForms.dll,Microsoft.Web.WebView2.WinForms.dll" `
-  "/res:$wv\build\native\x64\WebView2Loader.dll,WebView2Loader.dll" "/res:$wv\LICENSE.txt,WebView2-licence.txt" "$PSScriptRoot\Serveur.cs" "$PSScriptRoot\Musique.cs" "$PSScriptRoot\Fenetre.cs"
+  "/res:$wv\build\native\x64\WebView2Loader.dll,WebView2Loader.dll" "/res:$wv\LICENSE.txt,WebView2-licence.txt" "$PSScriptRoot\Serveur.cs" "$PSScriptRoot\Telephone.cs" "$PSScriptRoot\Musique.cs" "$PSScriptRoot\Fenetre.cs"
 if ($LASTEXITCODE) { throw 'Compilation ratée' }
 Get-Item $out | Select-Object Name, Length

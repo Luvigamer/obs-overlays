@@ -82,6 +82,7 @@ summary{color:var(--tx)}
 .panel ol{padding-left:18px;margin:8px 0;color:var(--mut);font-size:12px}
 .panel ol li{margin-bottom:5px}
 code{background:var(--champ);padding:1px 4px;border-radius:2px;font:12px Consolas,Menlo,monospace;word-break:break-all}
+.telcode{margin:0 0 10px;padding:10px;background:var(--champ);border-radius:3px;font:600 22px Consolas,Menlo,monospace;letter-spacing:2px;text-align:center;user-select:text}
 .linkrow{display:flex;gap:6px;margin-bottom:8px}
 .linkrow input{flex:1}
 .list{list-style:none;margin:0 -14px 10px;padding:0}
@@ -326,6 +327,7 @@ body.test .widget{outline:2px dashed rgba(255,255,255,.4);outline-offset:4px}
     <button data-tab="flou" title="Flou">Flou</button>
     <button data-tab="ecrans" title="Écrans">Écrans</button>
     <button data-tab="obs" title="OBS">OBS</button>
+    <button data-tab="telephone" title="Téléphone" hidden>Téléphone</button>
     <button data-tab="application" title="Application" class="bas" hidden>Application</button>
   </nav>
 
@@ -681,6 +683,27 @@ body.test .widget{outline:2px dashed rgba(255,255,255,.4);outline-offset:4px}
         <button id="copyTestV" class="btn mini quiet">Lien de test vertical</button>
       </div>
       <p id="obsTestP">Le lien de test montre les zones, l’état des connexions et lance une démo. Remets ensuite le lien normal.</p>
+      </div>
+    </section>
+
+    <section data-panel="telephone" hidden>
+      <h2>Téléphone</h2>
+      <p>Pilote l’overlay depuis l’appli Android, sur le même Wi-Fi que ce PC.</p>
+      <label class="chk"><input type="checkbox" id="telOn"> Autoriser mes téléphones</label>
+      <p id="telErr" role="alert" hidden></p>
+      <div id="telPlus" hidden>
+        <p>Si Windows demande l’autorisation, clique sur «&nbsp;Autoriser&nbsp;».</p>
+        <div class="row"><button class="btn primary" id="telCode">Associer un téléphone</button></div>
+        <div id="telSaisie" hidden>
+          <p>Tape ce code dans l’appli :</p>
+          <div class="telcode" id="telTexte"></div>
+          <p>Il marche une seule fois, encore <span id="telReste"></span>. Ne le montre pas en live.</p>
+        </div>
+        <p>Adresse de ce PC : <code id="telIp"></code></p>
+        <h3>Téléphones associés</h3>
+        <p id="telVide">Aucun pour l’instant.</p>
+        <ul class="list" id="tels"></ul>
+        <p>Téléphone perdu ? Retire-le : il est coupé tout de suite.</p>
       </div>
     </section>
 
@@ -1111,6 +1134,7 @@ const PATHS = {
   style: 'M12 3s6.500 6.600 6.500 11a6.500 6.500 0 0 1-13 0C5.500 9.600 12 3 12 3z', alertes: 'M6 17v-6a6 6 0 0 1 12 0v6l1.500 1.500h-15zM10 21.500h4',
   chat: 'M4 4.500h16V16h-9.500L6 20v-4H4z', flou: 'M3 3l18 18M9.500 5.900A9 9 0 0 1 12 5.500c5.500 0 9 6.500 9 6.500a17 17 0 0 1-2.700 3.400M6.300 7.500A16 16 0 0 0 3 12s3.500 6.500 9 6.500a9 9 0 0 0 4.500-1.200',
   ecrans: 'M3 4.500h18v12H3zM8 20.500h8M12 16.500v4', obs: 'M12 11v2M8.500 8.500a5 5 0 0 0 0 7M15.500 8.500a5 5 0 0 1 0 7M5.600 5.600a9 9 0 0 0 0 12.800M18.400 5.600a9 9 0 0 1 0 12.800',
+  telephone: 'M7 2.500h10v19H7zM11 18.500h2',
   application: 'M4 7h10M18 7h2M4 17h2M10 17h10M16 4.500v5M8 14.500v5', undo: 'M8 4 4 8l4 4M4 8h10a6 6 0 0 1 0 12h-3', redo: 'm16 4 4 4-4 4M20 8H10a6 6 0 0 0 0 12h3'
 };
 const icon = id => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${PATHS[id] || PATHS.sub}"/></svg>`;
@@ -2263,7 +2287,8 @@ const ACTIONS = {
   poll: t => pollStart(t),
   pollEnd,
   cd: min => countdown(min),
-  count, give: giveStart, draw: giveDraw, giveStop
+  count, give: giveStart, draw: giveDraw, giveStop,
+  test: k => { if (Object.keys(TESTS).includes(k)) push(TESTS[k](), true); } // envoyée par le téléphone
 };
 function act(name, v) {
   const r = ACTIONS[name](v);
@@ -2278,12 +2303,40 @@ function listenLocal() {
   ws.onmessage = e => {
     const m = JSON.parse(e.data);
     if (m.musique) return onMusique(m.musique);
-    if (MODE === 'edit') { if ('sources' in m) { sources = m.sources; obsUI(); } }
+    if (MODE === 'edit') {
+      if ('sources' in m) { sources = m.sources; obsUI(); }
+      if (m.telephone) telUI();
+      if (m.tel) fromTel(m);
+    }
     else if (m.action) doAction(m.action);
     else if (m.cfg && secretsOf(m.cfg) !== secretsOf(LOCAL.cfg || DEF)) location.reload(); // un compte a changé
     else if (m.cfg && m.cfg.rev !== cfg.rev) applyLive(m.cfg);
   };
   ws.onclose = () => { sources = 0; if (MODE === 'edit') obsUI(); setTimeout(listenLocal, 2000); };
+}
+// Changement fait sur le téléphone : l’éditeur le reprend, sinon son prochain enregistrement l’effacerait
+function fromTel(m) {
+  if (m.action) return doAction(m.action);
+  for (const k in m.tel) { const ks = k.split('.'), last = ks.pop(); ks.reduce((o, x) => o[x], cfg)[last] = m.tel[k]; }
+  save(); renderAll(); airUI();
+}
+let telT = 0;
+async function telUI(body = { do: 'etat' }) {
+  let t; try { t = await (await fetch('/telephone', { method: 'POST', body: JSON.stringify(body) })).json(); } catch { return; }
+  $('#telOn').checked = t.actif; $('#telPlus').hidden = !t.actif;
+  $('#telErr').hidden = !t.erreur; $('#telErr').textContent = t.erreur;
+  $('#telIp').textContent = t.adresses.join(' ou ') || 'pas de réseau';
+  $('#telCode').disabled = t.tels.length >= 10;
+  $('#telVide').hidden = !!t.tels.length;
+  $('#tels').replaceChildren(...t.tels.map(x => {
+    const nm = el('span', 'nm', x.nom), b = el('button', 'btn mini quiet', 'Retirer');
+    b.onclick = () => telUI({ do: 'retirer', id: x.id });
+    return el('li', '', el('span', 'dot' + (x.la ? ' on' : '')), nm, el('small', '', x.la ? 'relié' : 'vu le ' + new Date(x.vu).toLocaleDateString('fr-FR')), b);
+  }));
+  clearInterval(telT); $('#telSaisie').hidden = !t.code; if (!t.code) return;
+  $('#telTexte').textContent = t.code.slice(0, 5) + '-' + t.code.slice(5);
+  const end = Date.now() + t.reste * 1000, left = () => { const s = Math.ceil((end - Date.now()) / 1000); $('#telReste').textContent = clock(s); if (s <= 0) { clearInterval(telT); $('#telSaisie').hidden = true; } };
+  left(); telT = setInterval(left, 1000);
 }
 const doAction = d => { if (Object.keys(ACTIONS).includes(d.do)) ACTIONS[d.do](d.v); };
 function applyLive(detail) {
@@ -2542,6 +2595,9 @@ function setupUI() {
     $('#obsMore').append($('#obsTest'), $('#obsTestP')); $('#obsLocal').prepend($('#obsLinks')); $('#obsLink').type = $('#obsLinkV').type = 'text';
     if (LOCAL.app) { $('[data-tab=application]').hidden = false; $('#appVer').textContent = 'Overlay Twitch ' + LOCAL.app; $('#autoRun').checked = LOCAL.auto; $('#autoRun').onchange = e => post('/demarrage', { on: e.target.checked }); $('#uninstall').onclick = () => post('/desinstaller', {}); }
     airUI();
+    $('[data-tab=telephone]').hidden = false; telUI();
+    $('#telOn').onchange = e => telUI({ do: 'activer', on: e.target.checked });
+    $('#telCode').onclick = () => telUI({ do: 'code' });
     addEventListener('pagehide', () => { if (save.t) { clearTimeout(save.t); navigator.sendBeacon('/reglages', JSON.stringify(cfg)); } }); // réglage fait juste avant de fermer
   }
   refreshLink(); authUI(); obsUI(); snap();

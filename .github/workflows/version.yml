@@ -2,7 +2,7 @@
 name: Tests et version
 on:
   push:
-    branches: [main, v2]
+    branches: [main]
     tags: ['v*']
   pull_request:
   workflow_dispatch:
@@ -32,6 +32,9 @@ jobs:
       - name: Fabriquer (Mac, Linux)
         if: runner.os != 'Windows'
         run: node app/construire.mjs
+      - name: Joindre l’appli Android, déjà signée
+        if: runner.os == 'Linux'
+        run: cp telephone/Overlay-Twitch-Android.apk sortie/
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.os }}

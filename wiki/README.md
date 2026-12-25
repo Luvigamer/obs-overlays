@@ -1,0 +1,43 @@
+# Guide d'Overlay Twitch
+
+Tout ce que fait le logiciel, et comment s'en servir.
+
+| Page | Pour |
+|---|---|
+| [Installation](Installation.md) | Installer, mettre à jour ou supprimer le logiciel |
+| [OBS et TikTok Studio](OBS-et-TikTok.md) | Coller le bon lien au bon endroit |
+| [Connexions](Connexions.md) | Relier ta chaîne Twitch, et Spotify si besoin |
+| [Blocs et style](Blocs-et-style.md) | Placer, ajouter et décorer ce qui s'affiche |
+| [Alertes](Alertes.md) | Follows, subs, raids, bits et leurs sons |
+| [Chat, sondages et tirages](Chat-sondages-tirages.md) | Afficher le chat et faire participer les viewers |
+| [Musique](Musique.md) | Afficher le morceau en cours |
+| [Écrans d'attente](Ecrans-d-attente.md) | Début, pause, fin, compte à rebours et subathon |
+| [Zones floutées](Zones-floutees.md) | Cacher une partie de l'écran |
+| [Téléphone](Telephone.md) | Piloter l'overlay depuis un téléphone Android |
+| [Dépannage](Depannage.md) | Quand quelque chose ne marche pas |
+
+## Le plus court chemin
+
+1. [Installe](Installation.md) le logiciel et laisse-le ouvert.
+2. Onglet **Connexion** : écris le nom de ta chaîne.
+3. Onglet **OBS** : copie le lien et colle-le dans une source **Navigateur** de [OBS](OBS-et-TikTok.md).
+4. Onglet **Blocs** : clique sur un modèle, puis déplace les blocs.
+5. Clique sur les boutons **Tester**, sous l'aperçu, pour voir chaque alerte.
+
+## Les onglets
+
+| Onglet | Contenu |
+|---|---|
+| **Connexion** | Chaîne et compte Twitch |
+| **Blocs** | Ce qui est affiché, objectif, modèles |
+| **Style** | Thème, couleur, effets, profils |
+| **Alertes** | Texte, image et son de chaque alerte |
+| **Chat** | Chat, sondage, tirage au sort |
+| **Musique** | Source et présentation du morceau |
+| **Flou** | Zones cachées |
+| **Écrans** | Début, pause, fin, compte à rebours |
+| **OBS** | Liens à coller |
+| **Téléphone** | Télécommande Android |
+| **Application** | Démarrage avec Windows, désinstallation (version Windows) |
+
+Tout s'enregistre tout seul et s'applique en direct dans OBS.
