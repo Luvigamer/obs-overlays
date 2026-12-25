@@ -11,7 +11,7 @@ Les fichiers sont sur la page des [versions](https://github.com/Luvigamer/obs-ov
 
 Pour l'ouvrir avec le PC : onglet **Application**, puis **Lancer avec Windows**.
 
-**Smart App Control** peut bloquer complètement le logiciel. Dans ce cas, [télécharge le code](https://github.com/Luvigamer/obs-overlays/archive/refs/heads/v2.zip), décompresse-le et lance `Overlay Twitch.bat` : mêmes fonctions, dans ton navigateur.
+**Smart App Control** peut bloquer complètement le logiciel. Dans ce cas, [télécharge le code](https://github.com/Luvigamer/obs-overlays/archive/refs/heads/main.zip), décompresse-le et lance `Overlay Twitch.bat` : mêmes fonctions, dans ton navigateur.
 
 ## Mac
 
