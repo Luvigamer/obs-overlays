@@ -2,7 +2,7 @@
 name: Tests et version
 on:
   push:
-    branches: [main]
+    branches: [v2]
     tags: ['v*']
   pull_request:
   workflow_dispatch:

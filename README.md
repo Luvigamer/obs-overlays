@@ -50,7 +50,7 @@ Les deux liens marchent en même temps, et chaque format garde sa propre disposi
 Le logiciel n'est pas signé, car un certificat est payant.
 
 - « Windows a protégé votre ordinateur » : clique sur **Informations complémentaires**, puis **Exécuter quand même**.
-- Si **Smart App Control** est activé, Windows le bloque complètement. [Télécharge le code](https://github.com/Luvigamer/obs-overlays/archive/refs/heads/main.zip), décompresse-le et lance `Overlay Twitch.bat` : mêmes fonctions, dans ton navigateur.
+- Si **Smart App Control** est activé, Windows le bloque complètement. [Télécharge le code](https://github.com/Luvigamer/obs-overlays/archive/refs/heads/v2.zip), décompresse-le et lance `Overlay Twitch.bat` : mêmes fonctions, dans ton navigateur.
 
 </details>
 
