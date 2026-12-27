@@ -29,6 +29,13 @@ jobs:
           .\app\construire.ps1
           New-Item -ItemType Directory -Force sortie | Out-Null
           Copy-Item "Overlay Twitch.exe" sortie\Overlay-Twitch-Windows.exe
+      - name: Essayer la version du Microsoft Store
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          reg add HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock /t REG_DWORD /f /v AllowDevelopmentWithoutDevLicense /d 1
+          .\app\boutique.ps1
+          .\app\essai-boutique.ps1
       - name: Fabriquer (Mac, Linux)
         if: runner.os != 'Windows'
         run: node app/construire.mjs

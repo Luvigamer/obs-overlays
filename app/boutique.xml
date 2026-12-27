@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Modèle : boutique.ps1 remplace les mots entre accolades -->
+<Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10" xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10" xmlns:uap7="http://schemas.microsoft.com/appx/manifest/uap/windows10/7" xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10" xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities" IgnorableNamespaces="uap uap7 desktop rescap">
+  <Identity Name="{identite}" Publisher="{editeur}" Version="{version}" ProcessorArchitecture="x64"/>
+  <Properties><DisplayName>{nom}</DisplayName><PublisherDisplayName>{editeurAffiche}</PublisherDisplayName><Logo>Images\Store.png</Logo></Properties>
+  <Dependencies><TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.17763.0" MaxVersionTested="10.0.26100.0"/></Dependencies>
+  <Resources><Resource Language="fr-FR"/></Resources>
+  <Applications>
+    <Application Id="App" Executable="Overlay.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements DisplayName="{nom}" Description="Overlay de stream pour OBS et TikTok Studio" BackgroundColor="transparent" Square150x150Logo="Images\Tuile.png" Square44x44Logo="Images\Icone.png"/>
+      <Extensions>
+        <desktop:Extension Category="windows.startupTask" Executable="Overlay.exe" EntryPoint="Windows.FullTrustApplication"><desktop:StartupTask TaskId="demarrage" Enabled="false" DisplayName="{nom}"/></desktop:Extension>
+      </Extensions>
+    </Application>
+  </Applications>
+  <Capabilities>
+    <Capability Name="internetClient"/>
+    <uap7:Capability Name="globalMediaControl"/>
+    <rescap:Capability Name="runFullTrust"/>
+  </Capabilities>
+</Package>

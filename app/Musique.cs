@@ -58,7 +58,7 @@ public static class Musique
         }
     }
     // « await » demanderait le kit de développement de Windows, absent de la plupart des PC
-    static T Fin<T>(IAsyncOperation<T> o)
+    public static T Fin<T>(IAsyncOperation<T> o)
     {
         for (int i = 0; o.Status == AsyncStatus.Started; i++) { if (i > 200) { o.Cancel(); throw new TimeoutException(); } Thread.Sleep(10); }
         return o.GetResults();

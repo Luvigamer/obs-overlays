@@ -11,6 +11,7 @@ using System.Threading;
 using System.Windows.Forms;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
+using Windows.ApplicationModel;
 
 [assembly: AssemblyTitle("Overlay Twitch")]
 [assembly: AssemblyProduct("Overlay Twitch")]
@@ -20,8 +21,9 @@ using Microsoft.Web.WebView2.WinForms;
 public static class Programme
 {
     public const int Port = 17171; // fixe : il est dans le lien collé dans OBS
-    public const string Nom = "Overlay Twitch", Version = "2.4";
-    public static readonly string Dossier = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Nom);
+    public const string Version = "2.4";
+    public static readonly string Nom = Boutique.Nom ?? "Overlay Twitch";
+    public static readonly string Dossier = Boutique.Dossier ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Nom);
 
     [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);
     [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr h, int n);
@@ -59,7 +61,7 @@ public static class Programme
     static void Lancer()
     {
         Directory.CreateDirectory(Dossier);
-        var page = System.Text.Encoding.UTF8.GetString(Ressource("index.html"));
+        var page = System.Text.Encoding.UTF8.GetString(Ressource("index.html")).Replace("Overlay Twitch", Nom);
         var serveur = new Serveur(Port, Path.Combine(Dossier, "reglages.json"), page, Version);
         serveur.AvecWindows = AvecWindows;
         try { serveur.Demarrer(); }
@@ -77,6 +79,7 @@ public static class Programme
     const string Demarrage = @"Software\Microsoft\Windows\CurrentVersion\Run";
     static bool AvecWindows(bool? on)
     {
+        if (Boutique.Nom != null) return Boutique.AvecWindows(on);
         using (var k = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(Demarrage))
         {
             if (on == true) k.SetValue(Nom, "\"" + Application.ExecutablePath + "\""); else if (on == false) k.DeleteValue(Nom, false);
@@ -93,12 +96,31 @@ public static class Programme
     }
 }
 
+// Version du Microsoft Store : son nom, son dossier et son démarrage sont gérés par Windows. Nom reste null pour l’exe seul.
+static class Boutique
+{
+    public static readonly string Nom, Dossier;
+    static Boutique()
+    {
+        try { Nom = Package.Current.DisplayName; } catch (InvalidOperationException) { return; }
+        Dossier = Windows.Storage.ApplicationData.Current.LocalFolder.Path;
+    }
+    public static bool AvecWindows(bool? on)
+    {
+        var t = Musique.Fin(StartupTask.GetAsync("demarrage"));
+        if (on == false) t.Disable();
+        // Coupé dans les réglages de Windows : seule la personne peut le remettre
+        else if (on == true && Musique.Fin(t.RequestEnableAsync()) == StartupTaskState.DisabledByUser) Process.Start("ms-settings:startupapps");
+        return t.State == StartupTaskState.Enabled;
+    }
+}
+
 public class Fenetre : Form
 {
     [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr h, int a, ref int v, int t);
     readonly Serveur serveur; readonly string home, profil;
     readonly WebView2 web = new WebView2 { Dock = DockStyle.Fill, DefaultBackgroundColor = Color.FromArgb(27, 27, 28) };
-    readonly Button retour = new Button { Dock = DockStyle.Top, Text = "← Retour à Overlay Twitch", Visible = false, FlatStyle = FlatStyle.Flat, ForeColor = Color.White, BackColor = Color.FromArgb(42, 42, 44), TextAlign = ContentAlignment.MiddleLeft };
+    readonly Button retour = new Button { Dock = DockStyle.Top, Text = "← Retour à " + Programme.Nom, Visible = false, FlatStyle = FlatStyle.Flat, ForeColor = Color.White, BackColor = Color.FromArgb(42, 42, 44), TextAlign = ContentAlignment.MiddleLeft };
     public bool ADesinstaller;
 
     public Fenetre(Serveur serveur, string home, string profil)
@@ -144,6 +166,7 @@ public class Fenetre : Form
     }
     void Desinstaller()
     {
+        if (Boutique.Nom != null) { Process.Start("ms-settings:appsfeatures"); return; } // Windows s’en charge, réglages compris
         if (ADesinstaller || MessageBox.Show(this, "Désinstaller Overlay Twitch ?\n\nLe programme, tes réglages et tes connexions seront supprimés de ce PC.", Programme.Nom, MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
         ADesinstaller = true; Close();
     }
