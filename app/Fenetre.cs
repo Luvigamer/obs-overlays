@@ -19,13 +19,13 @@ using Windows.ApplicationModel;
 [assembly: AssemblyDescription("Overlay de stream pour OBS et TikTok Studio")]
 [assembly: AssemblyCompany("Luvigamer")]
 [assembly: AssemblyCopyright("Licence MIT, github.com/Luvigamer/obs-overlays")]
-[assembly: AssemblyVersion("2.4.1.0")]
-[assembly: AssemblyFileVersion("2.4.1.0")]
+[assembly: AssemblyVersion("2.5.0.0")]
+[assembly: AssemblyFileVersion("2.5.0.0")]
 
 public static class Programme
 {
     public const int Port = 17171; // fixe : il est dans le lien collé dans OBS
-    public const string Version = "2.4.1";
+    public const string Version = "2.5.0";
     public static readonly string Nom = Boutique.Nom ?? "Overlay Twitch";
     public static readonly string Dossier = Boutique.Dossier ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Nom);
 

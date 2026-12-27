@@ -32,6 +32,8 @@ Alertes, chat, musique, objectif et sondage. L'**objectif** compte les followers
 | **Cadre webcam** | Un cadre vide à poser autour de ta caméra |
 | **Combo d'emotes** | Apparaît quand la même emote revient dans 3 messages de suite |
 
+Un format relié à TikTok a [12 blocs en plus](TikTok.md#les-blocs-tiktok).
+
 ### Infos en direct
 
 À écrire dans un texte, un bandeau ou les réseaux sociaux :

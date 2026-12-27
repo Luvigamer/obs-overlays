@@ -24,6 +24,8 @@ Une seule source suffit : alertes, chat, musique et écrans d'attente passent to
 
 Si TikTok Studio refuse l'adresse, remplace `localhost` par `127.0.0.1`.
 
+Ce lien affiche tes blocs. Pour qu'ils suivent ton live TikTok (follows, cadeaux, j'aime), [relie ton compte](TikTok.md).
+
 ## Les deux en même temps
 
 Les deux liens marchent ensemble. Chaque format garde sa propre disposition : choisis **Horizontal** ou **Vertical** au-dessus de l'aperçu, puis place les blocs. **Blocs > Copier l'autre format** reprend la disposition de l'autre.

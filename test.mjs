@@ -93,6 +93,11 @@ const call = (method, params = {}, sessionId) => new Promise((ok, ko) => { const
 const STUB = `(() => {
   const Real = WebSocket;
   window.WebSocket = function (u) {
+    if (/21213|eulerstream/.test(u)) { // faux TikFinity, faux Euler Stream : window.tt(message) fait arriver un événement
+      const s = { close() {} }; window.ttUrl = u; window.ttN = (window.ttN || 0) + 1;
+      window.tt = m => s.onmessage({ data: JSON.stringify(m) }); window.ttFin = code => s.onclose({ code }); setTimeout(() => s.onopen());
+      return s;
+    }
     if (!u.includes('twitch.tv')) return new Real(u);
     const s = { readyState: 1, send() {}, close() {} };
     if (u.includes('irc')) { window.irc = l => s.onmessage({ data: l + '\\r\\n' }); setTimeout(() => s.onopen()); }
@@ -121,7 +126,7 @@ async function context() {
       return r.result.value;
     };
     const until = async (x, what = x) => { for (let i = 0; i < 250; i++) { if (await js(x).catch(() => false)) return; await sleep(80); } throw new Error('Jamais arrivé : ' + what); };
-    const go = async u => { await c('Page.navigate', { url: u }); await until('document.readyState === "complete" && !!window.irc | !document.querySelector("#channel")?.value & document.querySelector("#deck")?.children.length > 0', 'chargement'); await sleep(150); };
+    const go = async u => { await c('Page.navigate', { url: u }); await until('document.readyState === "complete" && !!(window.irc || window.tt) | !document.querySelector("#channel")?.value & document.querySelector("#deck")?.children.length > 0', 'chargement'); await sleep(150); };
     const click = s => js(`document.querySelector(${JSON.stringify(s)}).click()`);
     const type = (s, v) => js(`{ const e = document.querySelector(${JSON.stringify(s)}); e.value = ${JSON.stringify(v)}; e.dispatchEvent(new Event('input')); e.dispatchEvent(new Event('change')); }`);
     const text = s => js(`document.querySelector(${JSON.stringify(s)}).textContent`);
@@ -356,7 +361,7 @@ const T = {
     assert.deepEqual([c.style.theme, c.chat.on, c.music.on], ['discord', false, true]);
     await p.click('#undo'); assert.equal((await cfgOf(p)).chat.on, true);
     await p.click('#profs .nm'); c = await cfgOf(p); assert.equal(c.style.theme, 'papier'); assert.equal(c.channel, 'ma_chaine');
-    for (const b of await p.js(`[...document.querySelectorAll('[data-add]')].map(b => b.dataset.add)`)) { await p.click(`[data-add=${b}]`); assert.equal(await p.js(`document.querySelector('#form-item').hidden`), false); }
+    for (const b of await p.js(`[...document.querySelectorAll('[data-add]:not(#addTk *)')].map(b => b.dataset.add)`)) { await p.click(`[data-add=${b}]`); assert.equal(await p.js(`document.querySelector('#form-item').hidden`), false); }
     assert.equal((await cfgOf(p)).items.length, 7);
   },
   async 'alertes, seuils et objectif'() {
@@ -369,6 +374,67 @@ const T = {
     assert.match(await p.text('#goal .l'), /15 \/ 20/);
     await p.go(await p.js('location.href') ); await p.js('location.reload()'); await sleep(900);
     assert.match(await p.text('#goal .l'), /15 \/ 20/, 'le compteur survit à un rechargement');
+  },
+  async 'TikTok par TikFinity : alertes, blocs, chat et objectif'() {
+    const items = ['likes', 'viewers', 'topgift', 'toplike', 'lastgift', 'serie', 'bilan', 'bocal', 'hearts'].map(type => ({ type, x: 0, y: 0 }));
+    const cfg = { channel: 'ma_chaine', hold: 3, sound: false, tiktok: { user: 'moi' }, min: { like: 100, tgift: 5 }, tkTarget: { kind: 'coins', title: 'Pièces', from: 0, to: 10, auto: true },
+      vert: { compte: 'tiktok', goal: { on: true }, items: [...items, { type: 'wish', gift: 'rose', to: 20 }] } };
+    const p = await (await context())(HOME + '?overlay=1&vertical=1#' + enc(cfg));
+    assert.equal(await p.js('ttUrl'), 'ws://localhost:21213/'); assert.equal(await p.js('typeof irc'), 'undefined', 'pas de chat Twitch sur ce format');
+    let n = 0; const ev = (event, d) => p.js(`tt(${JSON.stringify({ event, data: { msgId: String(++n), uniqueId: 'zoe', nickname: 'Zoé', ...d } })})`), bloc = t => p.text('.item.' + t + ' .c');
+    const alerte = async (t, s) => { await p.until(`document.querySelector('#island').classList.contains('on') && document.querySelector('#island .t').textContent === ${JSON.stringify(t)} && document.querySelector('#island .s').textContent.includes(${JSON.stringify(s)})`, 'alerte ' + t + ' ' + s); };
+    // Rafale de 12 roses : une seule alerte, avec le total ; un message reçu deux fois compte une fois
+    const rose = { giftId: 5655, giftName: 'Rose', diamondCount: 1, giftType: 1, groupId: 'g' };
+    await ev('gift', { ...rose, repeatCount: 4, repeatEnd: false }); await p.until(`document.querySelector('.item.serie .c').textContent.includes('×4')`);
+    assert.doesNotMatch(await bloc('topgift'), /Zoé/, 'rafale pas encore comptée');
+    await ev('gift', { ...rose, repeatCount: 12, repeatEnd: true }); n--; await ev('gift', { ...rose, repeatCount: 12, repeatEnd: true });
+    await alerte('Zoé', '12 × Rose');
+    assert.match(await bloc('topgift'), /Zoé12 pièces/); assert.match(await bloc('lastgift'), /Rose × 12de Zoé/); assert.match(await bloc('wish'), /rose12 \/ 20/);
+    assert.equal(await p.js(`document.querySelectorAll('.item.bocal .ic').length`), 10);
+    assert.match(await p.text('#goal .l'), /12 \/ 20/, 'l’objectif atteint repart plus haut');
+    await ev('gift', { giftName: 'Coeur', diamondCount: 1, giftType: 2, repeatCount: 1, nickname: 'Petit', uniqueId: 'petit' }); // sous le minimum : compté, sans alerte
+    await ev('like', { likeCount: 15, totalLikeCount: 90 }); assert.match(await bloc('likes'), /90/);
+    assert.ok(await p.js(`document.querySelectorAll('.item.hearts .h').length`) > 0);
+    await ev('like', { likeCount: 15, totalLikeCount: 230 }); await alerte('200 j’aime', 'Merci');
+    await ev('follow', {}); await ev('follow', {}); await alerte('Zoé', 'suit'); await ev('share', {}); await alerte('Zoé', 'partagé');
+    await ev('roomUser', { viewerCount: 77, topViewers: [{ user: { uniqueId: 'max', nickname: 'Max' }, coinCount: 500 }] });
+    await p.until(`document.querySelector('.item.viewers .c').textContent.includes('77')`); assert.match(await bloc('topgift'), /Max500 pièces.*Zoé12 pièces/);
+    assert.match(await bloc('bilan'), /230j’aime13pièces1nouveaux abonnés1partages/);
+    await ev('chat', { comment: '<img src=x onerror=alert(1)> salut' }); await p.until(`document.querySelector('.msgs').textContent.includes('salut')`);
+    assert.equal(await p.js(`document.querySelectorAll('.msgs img[src=x]').length`), 0);
+    // Seuls les modos et le compte du live commandent
+    await ev('chat', { comment: '!sondage Quoi ? | A | B' }); assert.doesNotMatch(await p.text('#poll'), /Quoi/);
+    await ev('chat', { comment: '!sondage Quoi ? | A | B', uniqueId: 'moi' }); await p.until(`document.querySelector('#poll').textContent.includes('Quoi ?')`);
+    // Messages tordus : rien ne casse
+    for (const m of [[], null, { event: 'constructor', data: {} }, { event: 'gift' }, { event: 'gift', data: { user: null, giftType: 1 } }, { event: 'like', data: { user: 'x', likeCount: 'abc' } }, { event: 'roomUser', data: { topViewers: [{}] } }]) await p.js(`tt(${JSON.stringify(m)})`);
+    await sleep(1200); await p.js('location.reload()'); await sleep(900); assert.match(await bloc('likes'), /23\d/, 'gardé après un rechargement');
+  },
+  async 'TikTok par Euler Stream, et un compte par format'() {
+    const user = { userId: '9', uniqueId: 'lea', nickname: 'Léa', profilePicture: { url: ['https://x.fr/a.jpg'] } }, W = (type, data) => ({ type: 'Webcast' + type + 'Message', data: { common: { msgId: type }, user, ...data } });
+    const open = await context(), cfg = { channel: 'ma_chaine', hold: 3, sound: false, tiktok: { user: '@moi', via: 'euler', key: 'CLE&1' }, vert: { compte: 'tiktok', items: [{ type: 'likes' }, { type: 'topgift' }, { type: 'join' }] } };
+    const v = await open(HOME + '?overlay=1&vertical=1#' + enc(cfg)), h = await open(HOME + '?overlay=1#' + enc(cfg));
+    const u = new URL(await v.js('ttUrl')); assert.equal(u.host, 'ws.eulerstream.com'); assert.deepEqual([u.searchParams.get('uniqueId'), u.searchParams.get('apiKey')], ['moi', 'CLE&1']);
+    assert.equal(await h.js('typeof tt'), 'undefined', 'l’horizontal reste sur Twitch'); assert.equal(await h.js('typeof irc'), 'function');
+    const env = messages => v.js(`tt(${JSON.stringify({ messages })})`);
+    await env([{ type: 'roomInfo', data: {} }, W('Member', {}), W('Chat', { comment: 'coucou' }), W('Like', { likeCount: 5, totalLikeCount: 55 }), W('Gift', { giftId: 1, giftDetails: { giftName: 'Rose', diamondCount: 3, giftType: 1 }, repeatCount: 2, repeatEnd: 1 })]);
+    await v.until(`document.querySelector('#island .s').textContent.includes('2 × Rose')`); assert.match(await v.text('.msgs'), /Léa.*coucou/s);
+    assert.match(await v.text('.item.likes .c'), /55/); assert.match(await v.text('.item.topgift .c'), /Léa6 pièces/); assert.match(await v.text('.item.join .c'), /Léavient d’arriver/);
+    await env([W('Social', { common: { msgId: 's1', displayText: { displayType: 'pm_main_follow_message_viewer_2' } } })]); await v.until(`document.querySelector('#island .s').textContent.includes('suit')`);
+    await v.js('ttFin(4401)'); await sleep(300); assert.equal(await v.js('ttN'), 1, 'clé refusée : on n’insiste pas');
+  },
+  async 'éditeur : passer un format sur TikTok'() {
+    const p = await (await context())(HOME, { 'ovl.cfg.v1': { channel: 'ma_chaine', token: 'JETON' }, 'ovl.ori': 'h' }), vu = s => p.js(`getComputedStyle(document.querySelector('${s}')).display !== 'none'`);
+    assert.equal(await vu('[data-test=raid]'), true); assert.equal(await vu('[data-test=tgift]'), false);
+    await p.type('[data-b="vert.compte"]', 'tiktok'); await p.type('#tkUser', 'https://www.tiktok.com/@moi.meme/live'); await p.type('#tkKey', 'CLE'); await sleep(400);
+    let c = await cfgOf(p); assert.deepEqual([c.compte, c.vert.compte, c.tiktok.user], ['twitch', 'tiktok', 'moi.meme']); assert.equal(await p.js('typeof tt'), 'undefined');
+    await p.click('[data-ori=v]'); await p.until('!!window.tt'); assert.equal(await vu('[data-test=raid]'), false); assert.equal(await vu('[data-test=tgift]'), true);
+    for (const b of await p.js(`[...document.querySelectorAll('#addTk [data-add]')].map(b => b.dataset.add)`)) { await p.click(`#addTk [data-add=${b}]`); assert.ok(b === 'hearts' || b === 'wish' || (await p.js(`document.querySelector('.item.${b} .c').textContent.length + document.querySelectorAll('.item.${b} .c *').length`)) > 0, b); }
+    assert.equal((await cfgOf(p)).vert.items.length, 12);
+    await p.click('[data-preset=tkComplet]'); await sleep(400); c = await cfgOf(p); assert.equal(c.vert.items.length, 7); assert.equal(c.vert.goal.on, true); assert.equal(c.items.length, 0, 'l’horizontal ne bouge pas');
+    await p.click('#tkSim'); await p.until(`/[1-9]/.test(document.querySelector('.item.likes .c').textContent) && document.querySelector('.item.serie .c').textContent.includes('×')`);
+    await p.js(`tt({ event: 'like', data: { uniqueId: 'a', likeCount: 1, totalLikeCount: 7 } })`); assert.match(await p.text('.item.likes .c'), /^7j/, 'un vrai live arrête le faux');
+    await p.js(`URL.createObjectURL = b => { window.blob = b; return 'blob:x'; }; HTMLAnchorElement.prototype.click = () => {}`); await p.click('#export'); assert.doesNotMatch(await p.js('blob.text()'), /moi\.meme|CLE|JETON/);
+    await p.click('[data-ori=h]'); await sleep(300); assert.equal(await vu('[data-test=raid]'), true); assert.equal(await vu('.tk-only:has(#addTk)'), false);
   },
   async 'éditeur : blocs, annuler, export et import'() {
     const p = await (await context())(HOME, { 'ovl.cfg.v1': { channel: 'ma_chaine', token: 'JETON', clientId: 'CLIENT', uid: '7', types: { gift: false } } });

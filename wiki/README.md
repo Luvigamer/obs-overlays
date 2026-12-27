@@ -7,6 +7,7 @@ Tout ce que fait le logiciel, et comment s'en servir.
 | [Installation](Installation.md) | Installer, mettre à jour ou supprimer le logiciel |
 | [OBS et TikTok Studio](OBS-et-TikTok.md) | Coller le bon lien au bon endroit |
 | [Connexions](Connexions.md) | Relier ta chaîne Twitch, et Spotify si besoin |
+| [TikTok](TikTok.md) | Relier ton live TikTok, ses alertes et ses blocs |
 | [Blocs et style](Blocs-et-style.md) | Placer, ajouter et décorer ce qui s'affiche |
 | [Alertes](Alertes.md) | Follows, subs, raids, bits et leurs sons |
 | [Chat, sondages et tirages](Chat-sondages-tirages.md) | Afficher le chat et faire participer les viewers |
@@ -28,7 +29,7 @@ Tout ce que fait le logiciel, et comment s'en servir.
 
 | Onglet | Contenu |
 |---|---|
-| **Connexion** | Chaîne et compte Twitch |
+| **Connexion** | Compte de chaque format, Twitch et TikTok |
 | **Blocs** | Ce qui est affiché, objectif, modèles |
 | **Style** | Thème, couleur, effets, profils |
 | **Alertes** | Texte, image et son de chaque alerte |

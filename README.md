@@ -26,6 +26,7 @@ Alertes, chat, musique, Discord, sondages : un lien à coller dans OBS ou TikTok
 - **Gratuit et open source.** Pas de compte à créer, pas de version payante.
 - **Tout reste chez toi.** Le logiciel tourne sur ton PC et n'est pas accessible depuis internet.
 - **Un lien par format.** Horizontal pour OBS, vertical pour TikTok Studio. Ils ne changent jamais, et chaque réglage s'applique en direct.
+- **Twitch et TikTok.** Chaque format suit son compte : follows, cadeaux, j'aime et chat TikTok en vertical, subs et raids Twitch en horizontal.
 - **La musique est détectée toute seule** sur Windows : Spotify, Deezer, YouTube, VLC…
 - **Ton téléphone devient la télécommande** sur le même Wi-Fi, avec tes propres raccourcis (Android).
 
@@ -42,7 +43,7 @@ Alertes, chat, musique, Discord, sondages : un lien à coller dans OBS ou TikTok
 ```
 http://localhost:17171/?overlay=1&vertical=1
 ```
-Les deux liens marchent en même temps, et chaque format garde sa propre disposition.
+Les deux liens marchent en même temps, et chaque format garde sa propre disposition. Pour les alertes et le chat de ton live TikTok, suis [le guide TikTok](wiki/TikTok.md).
 
 <details>
 <summary><b>Windows affiche un avertissement</b></summary>
@@ -81,11 +82,14 @@ Pour PC 64 bits (x64). Les réglages s'affichent dans ton navigateur.
 |---|---|
 | **Blocs** | Alertes, chat, musique, objectif, sondage, serveur Discord, réseaux sociaux, derniers événements, compteur, bandeau défilant, cadre webcam, combo d'emotes, textes, images, zones floutées |
 | **Alertes** | Follow, sub, Prime, réabo, subs offerts, raid, bits, points de chaîne, shoutout. Texte, image ou GIF et son pour chacune |
+| **TikTok** | Cadeaux, j'aime, partages, classements, combo, bocal à cadeaux, cadeau souhaité, pluie de cœurs, 3 modèles verticaux |
 | **Musique** | Détection sur Windows, ou Spotify, Last.fm et Tuna. Carte, vinyle, fine ou texte seul |
 | **Chat** | Emotes 7TV, BetterTTV et FrankerFaceZ, rôles, mots et liens masqués |
 | **Styles** | 9 styles, la couleur de ta chaîne, des profils et des modèles prêts |
 | **Écrans** | Début, Pause et Fin avec compte à rebours, mode subathon |
-| **Formats** | Horizontal et vertical, chacun avec sa disposition |
+| **Formats** | Horizontal et vertical, chacun avec sa disposition et son compte |
+
+<img src="docs/tiktok.png" alt="Le format vertical relié à TikTok">
 
 <img src="docs/styles.png" alt="Les 9 styles, ici avec le style Papier">
 
@@ -141,13 +145,13 @@ Discord ne permet pas de l'intégrer ici. Ajoute une deuxième source Navigateur
 | Linux | `~/.config/overlay-twitch` |
 | Depuis le code | `reglages.json`, à côté de `serveur.mjs` |
 
-Ce dossier contient ta connexion Twitch : ne le partage pas.
+Ce dossier contient tes connexions (Twitch, TikTok…) : ne le partage pas.
 
 **Comment désinstaller ?**
 Sur Windows : onglet **Application**, puis **Désinstaller**. Sur Mac et Linux : supprime le programme et le dossier ci-dessus.
 
 **À quels sites se connecte-t-il ?**
-Twitch, les services d'emotes et Google Fonts. Spotify, Last.fm et Discord seulement si tu t'en sers.
+Twitch, les services d'emotes et Google Fonts. Spotify, Last.fm, Discord et TikTok (par TikFinity ou Euler Stream) seulement si tu t'en sers.
 
 ## Participer
 
@@ -177,7 +181,7 @@ node test.mjs       # tester (demande Chrome)
 - Windows : `powershell -ExecutionPolicy Bypass -File app\construire.ps1`
 - Mac et Linux : `node app/construire.mjs` (Node 26)
 - Android : `node telephone/construire.mjs`, avec les outils Android et Java indiqués dans le fichier. GitHub ne fabrique pas l'APK, car la clé de signature reste privée : copie `sortie/Overlay-Twitch-Android.apk` dans `telephone/`, il sera joint à la version suivante.
-- Nouvelle version : envoyer une étiquette comme `v2.4.1`. GitHub teste, fabrique les programmes et publie la version.
+- Nouvelle version : envoyer une étiquette comme `v2.5.0`. GitHub teste, fabrique les programmes et publie la version.
 
 `index.html` marche aussi seul, hébergé sur un site, sans la détection de musique ni les fichiers du PC.
 
@@ -187,4 +191,4 @@ node test.mjs       # tester (demande Chrome)
 
 ## Licence
 
-[MIT](LICENSE). Projet indépendant, sans lien avec Twitch, Discord, Spotify ou OBS.
+[MIT](LICENSE). Projet indépendant, sans lien avec Twitch, TikTok, TikFinity, Euler Stream, Discord, Spotify ou OBS.

@@ -9,6 +9,9 @@
 | **Le chat ne s'affiche pas** | Vérifie le nom de ta chaîne dans l'onglet Connexion, et la case **Chat** dans l'onglet Blocs. |
 | **Pas d'alerte de follow** | Il faut relier ton [compte Twitch](Connexions.md#ton-compte-twitch). |
 | **Pas d'alerte de raid ou de bits** | Regarde le **minimum** de cette alerte. |
+| **« TikFinity introuvable »** | TikFinity Desktop doit être ouvert sur le même PC, avec ton pseudo TikTok. |
+| **TikTok est relié mais rien n'arrive** | Il faut être en live. Vérifie le pseudo, puis clique sur **Réessayer** dans l'onglet Connexion. |
+| **« Limite gratuite atteinte »** | Euler Stream limite les connexions par jour : attends, ou passe par TikFinity. |
 | **La musique n'est pas détectée** | Lance un morceau. Sur Mac et Linux, choisis [une autre source](Musique.md). |
 | **La mauvaise musique s'affiche** | Choisis le bon **Logiciel** dans l'onglet Musique. |
 | **« PC introuvable » sur le téléphone** | Même Wi-Fi des deux côtés, pas un réseau invité, et accepte la demande du pare-feu Windows. Sinon, tape l'adresse affichée dans l'onglet Téléphone. |

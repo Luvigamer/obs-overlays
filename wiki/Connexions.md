@@ -2,6 +2,10 @@
 
 [Retour au guide](README.md)
 
+## Un compte par format
+
+En haut de l'onglet **Connexion**, choisis **Twitch** ou **TikTok** pour l'horizontal et pour le vertical. Pour TikTok, suis [le guide TikTok](TikTok.md). La suite de cette page concerne Twitch.
+
 ## Le nom de ta chaîne
 
 Onglet **Connexion**, écris ton pseudo Twitch. Ça suffit pour le chat, les subs, les raids et les bits.
@@ -23,4 +27,4 @@ Sur Windows, tu n'en as pas besoin : la musique est détectée toute seule. Pour
 
 ## Où vont ces informations
 
-Elles restent sur ton PC. Le logiciel contacte seulement Twitch, les services d'emotes et Google Fonts, plus Spotify, Last.fm ou Discord si tu t'en sers.
+Elles restent sur ton PC. Le logiciel contacte seulement Twitch, les services d'emotes et Google Fonts, plus Spotify, Last.fm, Discord ou Euler Stream si tu t'en sers.
