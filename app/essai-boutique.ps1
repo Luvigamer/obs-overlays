@@ -9,6 +9,15 @@ function Wait-Titre($titre) {
   if (-not $page.Contains("<title>$titre</title>")) { throw "Mauvais nom, attendu : $titre" }
 }
 
+# Désinstaller : tout part, même un fichier occupé un instant, sauf les composants
+$t = "$env:TEMP\essai-vider-$PID"; New-Item -ItemType Directory -Force "$t\Navigateur\a", "$t\Composants" | Out-Null
+'x' | Set-Content "$t\reglages.json"; 'x' | Set-Content "$t\Navigateur\a\b"; 'x' | Set-Content "$t\Composants\c.dll"
+$occupe = Start-Job { param($f) $s = [IO.File]::Open($f, 'Open', 'Read', 'None'); 'pris'; Start-Sleep 2; $s.Close() } -ArgumentList "$t\reglages.json"
+while (-not (Receive-Job $occupe)) { Start-Sleep -Milliseconds 100 }
+$ok = [Reflection.Assembly]::LoadFile((Resolve-Path "$PSScriptRoot\..\Overlay Twitch.exe").Path).GetType('Programme').GetMethod('Vider').Invoke($null, @($t))
+$reste = (Get-ChildItem $t -Recurse -File).Name; Remove-Item $t -Recurse -Force
+if (-not $ok -or $reste -ne 'c.dll') { throw "Désinstaller laisse : $reste" }
+
 # L’exe seul garde son nom et marche sans le Store
 $seul = Start-Process "$PSScriptRoot\..\Overlay Twitch.exe" -PassThru
 Wait-Titre 'Overlay Twitch'; Stop-Process $seul; $seul.WaitForExit()

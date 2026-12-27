@@ -50,5 +50,5 @@ Ce dossier contient ta connexion Twitch : ne le partage pas. Pour partager ton o
 
 ## Désinstaller
 
-- **Windows :** onglet **Application**, puis **Désinstaller**.
+- **Windows :** onglet **Application**, puis **Désinstaller**. Tes réglages et tes connexions sont supprimés, puis le dossier du programme s'ouvre pour que tu le mettes à la corbeille. Il reste seulement `Composants` dans le dossier ci-dessus : trois fichiers de Microsoft, sans rien de personnel, que tu peux effacer aussi.
 - **Mac et Linux :** supprime le programme et le dossier ci-dessus.

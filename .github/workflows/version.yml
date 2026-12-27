@@ -1,4 +1,4 @@
-# Teste chaque changement. Une étiquette « v2.2.0 » fabrique en plus les programmes et prépare une version en brouillon.
+# Teste chaque changement. Une étiquette « v2.2.0 » publie en plus la version avec tous les programmes.
 name: Tests et version
 on:
   push:
@@ -48,7 +48,8 @@ jobs:
           path: sortie/
           if-no-files-found: error
   version:
-    if: startsWith(github.ref, 'refs/tags/v')
+    # GitHub manque parfois de machines Mac : on publie quand même Windows et Linux. Relancer l’essai raté ajoute ensuite les fichiers Mac.
+    if: ${{ !cancelled() && startsWith(github.ref, 'refs/tags/v') }}
     needs: programme
     runs-on: ubuntu-latest
     permissions:
@@ -58,7 +59,12 @@ jobs:
         with:
           path: sortie
           merge-multiple: true
-      - run: gh release create "$GITHUB_REF_NAME" sortie/* --draft --generate-notes --title "Overlay Twitch ${GITHUB_REF_NAME#v}"
+      - run: |
+          test -f sortie/Overlay-Twitch-Windows.exe
+          test -f sortie/Overlay-Twitch-Linux.tar.gz
+          gh release view "$GITHUB_REF_NAME" || gh release create "$GITHUB_REF_NAME" --draft --generate-notes --title "Overlay Twitch ${GITHUB_REF_NAME#v}"
+          gh release upload "$GITHUB_REF_NAME" sortie/* --clobber
+          gh release edit "$GITHUB_REF_NAME" --draft=false --latest
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}

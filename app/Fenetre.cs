@@ -3,6 +3,7 @@ using System;
 using System.Diagnostics;
 using System.Drawing;
 using System.IO;
+using System.Linq;
 using System.Net.Sockets;
 using System.Reflection;
 using System.Runtime.CompilerServices;
@@ -15,13 +16,16 @@ using Windows.ApplicationModel;
 
 [assembly: AssemblyTitle("Overlay Twitch")]
 [assembly: AssemblyProduct("Overlay Twitch")]
-[assembly: AssemblyVersion("2.4.0.0")]
-[assembly: AssemblyFileVersion("2.4.0.0")]
+[assembly: AssemblyDescription("Overlay de stream pour OBS et TikTok Studio")]
+[assembly: AssemblyCompany("Luvigamer")]
+[assembly: AssemblyCopyright("Licence MIT, github.com/Luvigamer/obs-overlays")]
+[assembly: AssemblyVersion("2.4.1.0")]
+[assembly: AssemblyFileVersion("2.4.1.0")]
 
 public static class Programme
 {
     public const int Port = 17171; // fixe : il est dans le lien collé dans OBS
-    public const string Version = "2.4";
+    public const string Version = "2.4.1";
     public static readonly string Nom = Boutique.Nom ?? "Overlay Twitch";
     public static readonly string Dossier = Boutique.Dossier ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Nom);
 
@@ -38,11 +42,20 @@ public static class Programme
         }
     }
 
+    // Posés sur le disque plutôt que chargés en mémoire : un antivirus peut y vérifier la signature de Microsoft
+    static string Composant(string nom)
+    {
+        var f = Path.Combine(Dossier, "Composants", nom); var b = Ressource(nom);
+        if (b == null) return null;
+        if (!File.Exists(f) || !File.ReadAllBytes(f).SequenceEqual(b)) { Directory.CreateDirectory(Path.GetDirectoryName(f)); File.WriteAllBytes(f, b); }
+        return f;
+    }
+
     [STAThread]
     static void Main()
     {
         // Les composants de Microsoft sont rangés dans l’exe
-        AppDomain.CurrentDomain.AssemblyResolve += (o, e) => { var b = Ressource(new AssemblyName(e.Name).Name + ".dll"); return b == null ? null : Assembly.Load(b); };
+        AppDomain.CurrentDomain.AssemblyResolve += (o, e) => { var f = Composant(new AssemblyName(e.Name).Name + ".dll"); return f == null ? null : Assembly.LoadFrom(f); };
         bool premier;
         using (new Mutex(true, "OverlayTwitch-" + Port, out premier))
         {
@@ -67,9 +80,7 @@ public static class Programme
         try { serveur.Demarrer(); }
         catch (SocketException) { MessageBox.Show("Un autre logiciel utilise déjà le port " + Port + ". Ferme-le, puis relance " + Nom + ".", Nom, MessageBoxButtons.OK, MessageBoxIcon.Warning); return; }
         new Thread(() => { try { Musique.Suivre(serveur.Musique, serveur.Pochette); } catch (Exception) { } }) { IsBackground = true }.Start(); // sans elle, le reste marche
-        var loader = Path.Combine(Dossier, "WebView2Loader.dll"); var b = Ressource("WebView2Loader.dll");
-        if (!File.Exists(loader) || new FileInfo(loader).Length != b.Length) File.WriteAllBytes(loader, b);
-        CoreWebView2Environment.SetLoaderDllFolderPath(Dossier);
+        CoreWebView2Environment.SetLoaderDllFolderPath(Path.GetDirectoryName(Composant("WebView2Loader.dll")));
         var f = new Fenetre(serveur, "http://localhost:" + Port + "/", Path.Combine(Dossier, "Navigateur"));
         Application.Run(f);
         serveur.Arreter();
@@ -87,12 +98,29 @@ public static class Programme
         }
     }
 
-    // L’exe ne peut pas s’effacer pendant qu’il tourne : une commande Windows le fait juste après
     static void Effacer()
     {
         AvecWindows(false);
-        string cmd = "/d /c ping -n 4 127.0.0.1 >nul & rmdir /s /q \"" + Dossier + "\" & del /f /q \"" + Application.ExecutablePath + "\"";
-        Process.Start(new ProcessStartInfo("cmd.exe", cmd) { CreateNoWindow = true, UseShellExecute = false, WorkingDirectory = Path.GetTempPath() });
+        // Un programme ouvert ne peut pas s’effacer : on le montre, la personne le met à la corbeille
+        MessageBox.Show((Vider(Dossier) ? "Tes réglages et tes connexions sont supprimés." : "Certains fichiers n’ont pas pu être supprimés. Efface ce dossier :\n" + Dossier)
+            + "\n\nPour finir, mets le programme à la corbeille : son dossier va s’ouvrir.", Nom, MessageBoxButtons.OK, MessageBoxIcon.Information);
+        Process.Start("explorer.exe", "/select,\"" + Application.ExecutablePath + "\"");
+    }
+    // Efface tout sauf Composants, encore utilisé par ce programme et sans rien de personnel
+    public static bool Vider(string dossier)
+    {
+        for (int i = 0; ; i++)
+        {
+            try
+            {
+                foreach (var d in Directory.GetDirectories(dossier)) if (Path.GetFileName(d) != "Composants") Directory.Delete(d, true);
+                foreach (var f in Directory.GetFiles(dossier)) File.Delete(f);
+                return true;
+            }
+            catch (IOException) { } catch (UnauthorizedAccessException) { }
+            if (i >= 50) return false; // WebView2 met parfois quelques secondes à lâcher ses fichiers
+            Thread.Sleep(200);
+        }
     }
 }
 
@@ -167,7 +195,7 @@ public class Fenetre : Form
     void Desinstaller()
     {
         if (Boutique.Nom != null) { Process.Start("ms-settings:appsfeatures"); return; } // Windows s’en charge, réglages compris
-        if (ADesinstaller || MessageBox.Show(this, "Désinstaller Overlay Twitch ?\n\nLe programme, tes réglages et tes connexions seront supprimés de ce PC.", Programme.Nom, MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
+        if (ADesinstaller || MessageBox.Show(this, "Désinstaller Overlay Twitch ?\n\nTes réglages et tes connexions seront supprimés de ce PC.", Programme.Nom, MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
         ADesinstaller = true; Close();
     }
 }

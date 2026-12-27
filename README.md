@@ -47,7 +47,7 @@ Les deux liens marchent en même temps, et chaque format garde sa propre disposi
 <details>
 <summary><b>Windows affiche un avertissement</b></summary>
 
-Le logiciel n'est pas signé, car un certificat est payant.
+Cet avertissement ne veut pas dire qu'un virus a été trouvé : Windows se méfie des programmes récents et sans signature, car un certificat est payant. Tout le code est ici, et GitHub fabrique lui-même le programme à partir de ce code.
 
 - « Windows a protégé votre ordinateur » : clique sur **Informations complémentaires**, puis **Exécuter quand même**.
 - Si **Smart App Control** est activé, Windows le bloque complètement. [Télécharge le code](https://github.com/Luvigamer/obs-overlays/archive/refs/heads/main.zip), décompresse-le et lance `Overlay Twitch.bat` : mêmes fonctions, dans ton navigateur.
@@ -177,7 +177,7 @@ node test.mjs       # tester (demande Chrome)
 - Windows : `powershell -ExecutionPolicy Bypass -File app\construire.ps1`
 - Mac et Linux : `node app/construire.mjs` (Node 26)
 - Android : `node telephone/construire.mjs`, avec les outils Android et Java indiqués dans le fichier. GitHub ne fabrique pas l'APK, car la clé de signature reste privée : copie `sortie/Overlay-Twitch-Android.apk` dans `telephone/`, il sera joint à la version suivante.
-- Nouvelle version : envoyer une étiquette comme `v2.4.0`. GitHub teste, fabrique les programmes et prépare la version en brouillon.
+- Nouvelle version : envoyer une étiquette comme `v2.4.1`. GitHub teste, fabrique les programmes et publie la version.
 
 `index.html` marche aussi seul, hébergé sur un site, sans la détection de musique ni les fichiers du PC.
 
