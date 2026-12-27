@@ -464,7 +464,7 @@ try {
     for (let t; (t = todo.shift());) {
       const [name, fn] = t, t0 = Date.now(), sec = () => ((Date.now() - t0) / 1000).toFixed(1) + ' s';
       try { await within(fn(), 180000, name); console.log(`ok     ${name} (${sec()})`); }
-      catch (e) { failed++; console.log(`ÉCHEC  ${name} (${sec()})\n       ` + String(e.message).split('\n').slice(0, 12).join('\n       ')); }
+      catch (e) { failed++; console.log(`ÉCHEC  ${name} (${sec()})\n       ` + String(e.message).split('\n').slice(0, 12).join('\n       ')); if (process.env.GITHUB_ACTIONS) console.log(`::error title=${name}::` + String(e.stack).slice(0, 600).replaceAll('\n', '%0A')); }
     }
   }));
   if (errors.length) { failed++; console.log('Erreurs dans la page :\n' + [...new Set(errors)].join('\n')); }
