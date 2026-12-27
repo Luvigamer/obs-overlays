@@ -15,15 +15,13 @@ Le logiciel parle directement à ces services, seulement pour les fonctions que 
 | Twitch | Chat, alertes, objectifs, images de profil |
 | 7TV, BetterTTV, FrankerFaceZ | Emotes de ta chaîne |
 | Spotify, Last.fm | Musique, si tu les connectes |
-| Euler Stream | Événements de ton live TikTok, si tu choisis ce service : il reçoit ton pseudo et ta clé |
+| Euler Stream | Événements de ton live TikTok, si tu relies TikTok : il reçoit ton pseudo et ta clé |
 | TikTok | Photos de profil et images des cadeaux |
 | Discord | Nombre de personnes en ligne sur ton serveur, si tu l'indiques |
 | Google Fonts | Polices de texte |
 | Sites que tu indiques | Images et sons dont tu colles l'adresse |
 
 Chaque service applique ses propres règles de confidentialité.
-
-Si tu choisis TikFinity, le logiciel lui parle sur ton PC, sans passer par internet. TikFinity, lui, se connecte à TikTok selon ses propres règles.
 
 La télécommande Android parle à ton PC sur ton Wi-Fi, en chiffré, et seulement si tu l'autorises.
 

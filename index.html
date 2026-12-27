@@ -370,22 +370,13 @@ body.test .widget{outline:2px dashed rgba(255,255,255,.4);outline-offset:4px}
       <label>Vertical <select data-b="vert.compte"><option value="twitch">Twitch</option><option value="tiktok">TikTok</option></select></label>
 
       <h3>TikTok</h3>
-      <p>TikTok n’a pas de connexion officielle pour les lives : il faut passer par un service gratuit, au choix.</p>
+      <p>Rien à télécharger. TikTok n’a pas de connexion officielle pour les lives : il faut une clé gratuite du site Euler Stream.</p>
       <label>Pseudo TikTok <input id="tkUser" type="text" data-b="tiktok.user" placeholder="ton_pseudo" autocomplete="off" spellcheck="false"></label>
-      <label>Passer par <select id="tkVia" data-b="tiktok.via"><option value="tikfinity">TikFinity, sur ce PC</option><option value="euler">Euler Stream, avec une clé</option></select></label>
-      <div id="via-tikfinity">
-        <ol>
-          <li>Installe TikFinity Desktop depuis <code>tikfinity.zerody.one/app</code>.</li>
-          <li>Écris-y ton pseudo TikTok, puis laisse-le ouvert pendant ton live.</li>
-        </ol>
-      </div>
-      <div id="via-euler" hidden>
-        <label>Clé <input id="tkKey" type="password" data-b="tiktok.key" placeholder="coller la clé" autocomplete="off" spellcheck="false"></label>
-        <ol>
-          <li>Crée un compte gratuit sur <code>eulerstream.com</code>, puis une clé d’API.</li>
-          <li>Colle-la ici. Elle reste sur ce PC : ne la montre pas en live.</li>
-        </ol>
-      </div>
+      <label>Clé <input id="tkKey" type="password" data-b="tiktok.key" placeholder="coller la clé" autocomplete="off" spellcheck="false"></label>
+      <ol>
+        <li>Crée un compte gratuit sur <code>eulerstream.com</code>, puis une clé d’API.</li>
+        <li>Colle-la ici. Elle reste sur ce PC : ne la montre pas en live.</li>
+      </ol>
       <div class="row tk-only"><span class="dot" id="d-tt"></span><span id="s-tt">Pas encore relié</span></div>
       <div class="row tk-only"><button class="btn mini" id="tkRetry">Réessayer</button></div>
       <p class="tw-only">Mets un format sur TikTok et affiche-le dans l’aperçu pour voir l’état de la connexion.</p>
@@ -446,7 +437,6 @@ body.test .widget{outline:2px dashed rgba(255,255,255,.4);outline-offset:4px}
         <p data-for="cam">Cadre vide à poser autour de ta webcam.</p>
         <p data-for="combo">Apparaît quand la même emote revient dans 3 messages de suite.</p>
         <p data-for="cta">Une ligne par message, elles tournent toutes les 6 secondes.</p>
-        <p data-for="join">Seulement avec Euler Stream : TikFinity n’envoie pas les arrivées.</p>
         <p data-for="serie">Apparaît pendant qu’une personne envoie le même cadeau plusieurs fois de suite.</p>
         <p data-for="bocal">Chaque cadeau tombe dedans. Il se vide au live suivant.</p>
         <p data-for="hearts">Des cœurs montent à chaque salve de j’aime.</p>
@@ -908,7 +898,7 @@ const DEF = {
   rev: 0,
   channel: '', clientId: '', token: '', uid: '', login: '',
   compte: 'twitch', // compte du format horizontal ; vert.compte pour le vertical
-  tiktok: { user: '', via: 'tikfinity', key: '' },
+  tiktok: { user: '', key: '' },
   onAir: '', // version locale : écran affiché dans OBS ('' = en live)
   style: { theme: 'ilot', accent: '#9147ff' },
   sound: true, snd: 'carillon', sndUrl: '', vol: 60, hold: 6,
@@ -1729,9 +1719,8 @@ function onES(type, e) {
 }
 
 /* ================= TikTok : chat, cadeaux, j’aime, abonnés, partages =================
-   TikTok n’a pas d’accès officiel aux lives. Deux services donnent les mêmes événements :
-   - TikFinity Desktop, sur ce PC : ws://localhost:21213, messages { event, data } ;
-   - Euler Stream, avec une clé : messages { messages: [{ type, data }] }, champs rangés un peu autrement. */
+   TikTok n’a pas d’accès officiel aux lives : on passe par Euler Stream, avec la clé de la personne.
+   Messages { messages: [{ type, data }] }. Le faux live utilise les mêmes champs, sans « user ». */
 const neufTK = () => ({ at: 0, likes: 0, coins: 0, shares: 0, abos: 0, palier: null, who: {}, gifts: {}, last: null, jar: [] });
 const TK = () => stats.tk || (stats.tk = neufTK());
 const topTK = (cle, n) => Object.values(TK().who).filter(u => u[cle] > 0).sort((a, b) => b[cle] - a[cle]).slice(0, n);
@@ -1766,9 +1755,9 @@ function cadeau(u, g, n) {
 }
 const TT = {
   chat(d) {
-    const u = qui(d), id = d.user || {}, r = d.userIdentity || {}, moi = u.id.toLowerCase() === cfg.tiktok.user.toLowerCase() && !!u.id;
-    const mod = moi || !!(d.isModerator || id.isModerator || r.isModeratorOfAnchor), sub = !!(d.isSubscriber || id.isSubscriber || r.isSubscriberOfAnchor);
-    const text = String(d.comment ?? d.content ?? ''), imgs = (d.emotes || []).map(e => https(e.emoteImageUrl) || image(e.emote && e.emote.image)).filter(Boolean).slice(0, 6);
+    const u = qui(d), r = d.userIdentity || {}, moi = u.id.toLowerCase() === cfg.tiktok.user.toLowerCase() && !!u.id;
+    const mod = moi || !!r.isModeratorOfAnchor, sub = !!r.isSubscriberOfAnchor;
+    const text = String(d.comment ?? d.content ?? ''), imgs = (d.emotes || []).map(e => image(e.emote && e.emote.image)).filter(Boolean).slice(0, 6);
     if (!text && !imgs.length) return;
     if (commande({ text, mod, graine: idTK(d) || text, user: u.id, name: u.name })) return;
     addChat({ name: u.name, user: u.id, id: idTK(d), text, imgs, img: u.img, badges: moi ? 'broadcaster/1' : mod ? 'moderator/1' : sub ? 'subscriber/1' : '' });
@@ -1799,7 +1788,7 @@ const TT = {
   roomUser(d) {
     live.viewers = +d.viewerCount || 0;
     // TikTok connaît les dons faits avant notre connexion : on garde le plus grand des deux totaux
-    for (const v of d.topViewers || d.ranksList || []) if (v.user && +v.coinCount > 0) { const u = qui(v); compteTK(u, 'c', 0); const x = TK().who['@' + u.id]; if (x) x.c = Math.max(x.c, +v.coinCount); }
+    for (const v of d.ranksList || []) if (v.user && +v.coinCount > 0) { const u = qui(v); compteTK(u, 'c', 0); const x = TK().who['@' + u.id]; if (x) x.c = Math.max(x.c, +v.coinCount); }
     keepTK(); tick();
   },
   member(d) { arrivee = { u: qui(d), at: Date.now() }; drawBlocs(); }
@@ -1826,30 +1815,27 @@ const FERME = {
 };
 let ttSock = null, ttGen = 0, ttT = 0, ttN = 0; // ttN : essais ratés de suite
 function startTT() {
-  const gen = ++ttGen, { user, via, key } = cfg.tiktok, euler = via === 'euler';
+  const gen = ++ttGen, { user, key } = cfg.tiktok;
   clearTimeout(ttT); try { ttSock && ttSock.close(); } catch {}
   ttSock = null;
   if (!tk()) return;
-  if (euler && !(user && key)) { setStatus('tt', '', 'TikTok : il manque ' + (user ? 'la clé' : 'ton pseudo')); return; }
+  if (!user || !key) { setStatus('tt', '', 'TikTok : il manque ' + (user ? 'la clé' : 'ton pseudo')); return; }
   setStatus('tt', 'wait', 'Connexion à TikTok…');
   let ws;
-  try { ws = ttSock = new WebSocket(euler ? 'wss://ws.eulerstream.com?' + new URLSearchParams({ uniqueId: pseudoTK(user), apiKey: key, 'features.schemaVersion': 'v2' }) : 'ws://localhost:21213/'); }
+  try { ws = ttSock = new WebSocket('wss://ws.eulerstream.com?' + new URLSearchParams({ uniqueId: pseudoTK(user), apiKey: key, 'features.schemaVersion': 'v2' })); }
   catch { setStatus('tt', 'off', 'TikTok : connexion impossible'); return; }
-  let ouvert = false;
-  ws.onopen = () => { ouvert = true; if (gen === ttGen) setStatus('tt', euler ? 'on' : 'wait', euler ? 'TikTok : relié au live de @' + pseudoTK(user) : 'TikFinity relié, en attente du live'); };
+  ws.onopen = () => { if (gen === ttGen) setStatus('tt', 'on', 'TikTok : relié au live de @' + pseudoTK(user)); };
   ws.onmessage = e => {
     if (gen !== ttGen) return;
     const m = typeof e.data === 'string' && json(e.data); if (!isObj(m)) return;
-    if (euler) (Array.isArray(m.messages) ? m.messages : [m]).filter(isObj).forEach(onEuler);
-    else if (Object.hasOwn(TT, m.event)) { setStatus('tt', 'on', 'TikTok : live relié par TikFinity'); recuTK(m.event, m.data); }
+    (Array.isArray(m.messages) ? m.messages : [m]).filter(isObj).forEach(onEuler);
   };
   ws.onclose = e => {
     if (gen !== ttGen) return;
-    const [texte, s] = (euler && FERME[e.code]) || [euler || ouvert ? 'TikTok : connexion coupée' : 'TikFinity introuvable : ouvre-le sur ce PC', euler ? 15 : 5];
-    // Le compte gratuit d’Euler limite les essais : de plus en plus espacés, jusqu’à 10 min, et jamais tout seuls dans l’éditeur
-    const seul = s && !(euler && MODE === 'edit');
-    setStatus('tt', seul ? 'wait' : 'off', texte + (s && !seul ? ' : clique sur Réessayer' : '')); live.viewers = null;
-    if (seul) ttT = setTimeout(startTT, euler ? Math.max(s, Math.min(600, s * 1.5 ** ttN++)) * 1000 : s * 1000);
+    const [texte, s] = FERME[e.code] || ['TikTok : connexion coupée', 15];
+    setStatus('tt', s ? 'wait' : 'off', texte); live.viewers = null;
+    // Le compte gratuit limite les essais à 1 500 par jour : de plus en plus espacés, jusqu’à 5 min
+    if (s) ttT = setTimeout(startTT, Math.max(s, Math.min(300, s * 1.5 ** ttN++)) * 1000);
   };
 }
 
@@ -2540,7 +2526,7 @@ function copyFormat() {
 /* ================= Liaison directe avec OBS (serveur WebSocket intégré) ================= */
 const OB = { ws: null, ok: false, n: 0, wait: new Map(), src: [], ...{ port: 4455, pass: '', auto: false }, ...json(ls.get('ovl.obs')) };
 const obsKeep = () => ls.set('ovl.obs', JSON.stringify({ port: OB.port, pass: OB.pass, auto: OB.auto })); // jamais dans le lien ni dans l’export
-const secretsOf = c => JSON.stringify([c.token, c.clientId, c.uid, c.spotify && [c.spotify.clientId, c.spotify.rt], c.lastfm && c.lastfm.key, ...(c.tiktok && (c.tiktok.user || c.tiktok.key || c.tiktok.via !== 'tikfinity') ? [c.tiktok.user, c.tiktok.via, c.tiktok.key] : [])]);
+const secretsOf = c => JSON.stringify([c.token, c.clientId, c.uid, c.spotify && [c.spotify.clientId, c.spotify.rt], c.lastfm && c.lastfm.key, ...(c.tiktok && (c.tiktok.user || c.tiktok.key) ? [c.tiktok.user, c.tiktok.key] : [])]);
 const sha = async s => btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))));
 function obsReq(requestType, requestData = {}) {
   return new Promise((ok, ko) => {
@@ -2850,10 +2836,7 @@ function setupUI() {
   $$('.copyRedirect').forEach(e => e.onclick = () => copy('sp' in e.dataset ? spBack() : baseUrl(), 'URL de redirection'));
   $('#channel').addEventListener('change', () => { startIRC(); startES(); });
   $$('[data-b="compte"],[data-b="vert.compte"]').forEach(e => e.addEventListener('change', () => { snap(); selKey = null; renderAll(); }));
-  const viaUI = () => ['tikfinity', 'euler'].forEach(v => $('#via-' + v).hidden = cfg.tiktok.via !== v);
-  viaUI(); UIPUTS.push(viaUI);
-  $('#tkVia').addEventListener('change', viaUI);
-  ['#tkUser', '#tkVia', '#tkKey', '#tkRetry'].forEach(x => $(x).addEventListener(x === '#tkRetry' ? 'click' : 'change', startTT));
+  ['#tkUser', '#tkKey', '#tkRetry'].forEach(x => $(x).addEventListener(x === '#tkRetry' ? 'click' : 'change', startTT));
   $('#tkUser').addEventListener('change', e => { e.target.value = cfg.tiktok.user = pseudoTK(e.target.value); save(); });
   $('#tkSim').onclick = () => act('tkSim');
   $('#login').onclick = login;

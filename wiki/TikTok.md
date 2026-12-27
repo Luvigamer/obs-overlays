@@ -12,20 +12,16 @@ Onglet **Connexion**, tout en haut : choisis **Twitch** ou **TikTok** pour **Hor
 
 ## Relier TikTok
 
-TikTok n'a pas de connexion officielle pour les lives. Il faut passer par un service indépendant, qui peut s'arrêter de marcher si TikTok change quelque chose. Il y en a deux au choix.
+Rien à télécharger, mais il te faut une clé gratuite :
 
-### TikFinity, sur ton PC (conseillé)
+1. Crée un compte gratuit sur [eulerstream.com](https://www.eulerstream.com), puis une clé d'API. Elle n'est montrée qu'une fois : copie-la.
+2. Dans Overlay Twitch, onglet **Connexion**, écris ton pseudo TikTok et colle la clé.
 
-1. Installe TikFinity Desktop depuis [tikfinity.zerody.one/app](https://tikfinity.zerody.one/app/).
-2. Écris-y ton pseudo TikTok et laisse-le ouvert pendant le live.
-3. Dans Overlay Twitch, laisse **Passer par** sur **TikFinity, sur ce PC**.
+Garde cette clé pour toi, et ne la montre pas en live.
 
-### Euler Stream, sans rien installer
+TikTok n'a pas de connexion officielle pour les lives. Euler Stream est un service indépendant : il peut s'arrêter de marcher si TikTok change quelque chose. Sans clé, le reste du logiciel marche normalement.
 
-1. Crée un compte gratuit sur [eulerstream.com](https://www.eulerstream.com), puis une clé d'API.
-2. Dans Overlay Twitch, écris ton pseudo TikTok, choisis **Euler Stream** et colle la clé.
-
-Le compte gratuit limite le nombre de connexions par jour. Hors live, l'overlay réessaie donc de moins en moins souvent, jusqu'à toutes les 10 minutes. Si ton live commence et que rien ne vient, actualise la source dans TikTok Studio.
+Le compte gratuit suffit pour un stream normal. Hors live, l'overlay réessaie de moins en moins souvent, jusqu'à toutes les 5 minutes. Si ton live commence et que rien ne vient, actualise la source dans TikTok Studio.
 
 ## Les alertes
 
@@ -53,7 +49,7 @@ Onglet **Blocs**, quand le format affiché suit TikTok :
 | **Cadeau souhaité** | Une barre pour un cadeau précis, par exemple 50 roses |
 | **Bilan du live** | J'aime, pièces, nouveaux abonnés et partages |
 | **Appel à l'action** | Des messages qui tournent : liker, s'abonner, partager |
-| **Arrivées** | Qui vient d'entrer (avec Euler Stream seulement) |
+| **Arrivées** | Qui vient d'entrer |
 | **Bocal à cadeaux** | Chaque cadeau reçu tombe dedans |
 | **Pluie de cœurs** | Des cœurs montent à chaque salve de j'aime |
 

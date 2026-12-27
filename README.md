@@ -43,7 +43,7 @@ Alertes, chat, musique, Discord, sondages : un lien à coller dans OBS ou TikTok
 ```
 http://localhost:17171/?overlay=1&vertical=1
 ```
-Les deux liens marchent en même temps, et chaque format garde sa propre disposition. Pour les alertes et le chat de ton live TikTok, suis [le guide TikTok](wiki/TikTok.md).
+Les deux liens marchent en même temps, et chaque format garde sa propre disposition. Pour les alertes et le chat de ton live TikTok, suis [le guide TikTok](wiki/TikTok.md) : il faut une clé gratuite, rien à télécharger.
 
 <details>
 <summary><b>Windows affiche un avertissement</b></summary>
@@ -151,7 +151,7 @@ Ce dossier contient tes connexions (Twitch, TikTok…) : ne le partage pas.
 Sur Windows : onglet **Application**, puis **Désinstaller**. Sur Mac et Linux : supprime le programme et le dossier ci-dessus.
 
 **À quels sites se connecte-t-il ?**
-Twitch, les services d'emotes et Google Fonts. Spotify, Last.fm, Discord et TikTok (par TikFinity ou Euler Stream) seulement si tu t'en sers.
+Twitch, les services d'emotes et Google Fonts. Spotify, Last.fm, Discord et TikTok (par Euler Stream) seulement si tu t'en sers.
 
 ## Participer
 
@@ -181,7 +181,7 @@ node test.mjs       # tester (demande Chrome)
 - Windows : `powershell -ExecutionPolicy Bypass -File app\construire.ps1`
 - Mac et Linux : `node app/construire.mjs` (Node 26)
 - Android : `node telephone/construire.mjs`, avec les outils Android et Java indiqués dans le fichier. GitHub ne fabrique pas l'APK, car la clé de signature reste privée : copie `sortie/Overlay-Twitch-Android.apk` dans `telephone/`, il sera joint à la version suivante.
-- Nouvelle version : envoyer une étiquette comme `v2.5.0`. GitHub teste, fabrique les programmes et publie la version.
+- Nouvelle version : envoyer une étiquette comme `v2.5.1`. GitHub teste, fabrique les programmes et publie la version.
 
 `index.html` marche aussi seul, hébergé sur un site, sans la détection de musique ni les fichiers du PC.
 
@@ -191,4 +191,4 @@ node test.mjs       # tester (demande Chrome)
 
 ## Licence
 
-[MIT](LICENSE). Projet indépendant, sans lien avec Twitch, TikTok, TikFinity, Euler Stream, Discord, Spotify ou OBS.
+[MIT](LICENSE). Projet indépendant, sans lien avec Twitch, TikTok, Euler Stream, Discord, Spotify ou OBS.
