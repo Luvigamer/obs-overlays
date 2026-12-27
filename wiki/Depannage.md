@@ -9,8 +9,9 @@
 | **Le chat ne s'affiche pas** | Vérifie le nom de ta chaîne dans l'onglet Connexion, et la case **Chat** dans l'onglet Blocs. |
 | **Pas d'alerte de follow** | Il faut relier ton [compte Twitch](Connexions.md#ton-compte-twitch). |
 | **Pas d'alerte de raid ou de bits** | Regarde le **minimum** de cette alerte. |
-| **TikTok est relié mais rien n'arrive** | Il faut être en live. Vérifie le pseudo, puis clique sur **Réessayer** dans l'onglet Connexion. |
-| **« Limite gratuite atteinte »** | Euler Stream limite les essais par jour : l'overlay réessaie tout seul un peu plus tard. |
+| **« Chaîne Kick introuvable »** | Vérifie le nom : c'est celui de l'adresse de ta page kick.com. |
+| **« Rien ne répond à cette adresse »** | L'outil de ton autre site doit être lancé, et l'adresse identique. |
+| **La mise à jour ne s'installe pas** | Télécharge la nouvelle version à la main et remplace le fichier. Tes réglages restent. |
 | **La musique n'est pas détectée** | Lance un morceau. Sur Mac et Linux, choisis [une autre source](Musique.md). |
 | **La mauvaise musique s'affiche** | Choisis le bon **Logiciel** dans l'onglet Musique. |
 | **« PC introuvable » sur le téléphone** | Même Wi-Fi des deux côtés, pas un réseau invité, et accepte la demande du pare-feu Windows. Sinon, tape l'adresse affichée dans l'onglet Téléphone. |

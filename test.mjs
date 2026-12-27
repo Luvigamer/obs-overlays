@@ -4,7 +4,7 @@ import http from 'node:http';
 import { spawn } from 'node:child_process';
 import { createHash, createHmac, generateKeyPairSync, pbkdf2Sync, sign } from 'node:crypto';
 import dgram from 'node:dgram';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import tls from 'node:tls';
@@ -93,11 +93,13 @@ const call = (method, params = {}, sessionId) => new Promise((ok, ko) => { const
 const STUB = `(() => {
   const Real = WebSocket;
   window.WebSocket = function (u) {
-    if (u.includes('eulerstream')) { // faux Euler Stream : window.tt(message) fait arriver un événement
-      const s = { close() {} }; window.ttUrl = u; window.ttN = (window.ttN || 0) + 1;
-      window.tt = m => s.onmessage({ data: JSON.stringify(m) }); window.ttFin = code => s.onclose({ code }); setTimeout(() => s.onopen());
+    // Faux Kick : window.fauxKick(événement, données, canal). Faux « autre site » : window.site(message)
+    if (u.includes('pusher.com')) {
+      const s = { readyState: 1, close() {}, send: m => (window.kickDit ||= []).push(JSON.parse(m)) }, recoit = (event, data, channel) => s.onmessage({ data: JSON.stringify({ event, channel, data: JSON.stringify(data) }) });
+      window.fauxKick = recoit; window.kickFin = () => s.onclose(); window.kickN = (window.kickN || 0) + 1; setTimeout(() => recoit('pusher:connection_established', {}));
       return s;
     }
+    if (u.includes('site.test')) { const s = { close() {} }; window.siteUrl = u; window.site = m => s.onmessage({ data: JSON.stringify(m) }); setTimeout(() => s.onopen()); return s; }
     if (!u.includes('twitch.tv')) return new Real(u);
     const s = { readyState: 1, send() {}, close() {} };
     if (u.includes('irc')) { window.irc = l => s.onmessage({ data: l + '\\r\\n' }); setTimeout(() => s.onopen()); }
@@ -106,6 +108,8 @@ const STUB = `(() => {
   const real = fetch;
   window.fetch = async (u, o) => {
     if (/^(http:\\/\\/127|\\/)/.test(u)) return real(u, o);
+    if (String(u).includes('kick.com/api')) { window.kickUrl = u; return { ok: true, status: 200, json: async () => ({ id: 5, slug: 'moi', followers_count: 1234, user: { username: 'Moi' }, chatroom: { id: 9 }, livestream: { id: 1, viewer_count: 77, start_time: '2026-12-27 10:00:00', categories: [{ name: 'Minecraft' }] } }) }; }
+    if (String(u).includes('oauth2/validate')) return { ok: true, status: 200, json: async () => ({ user_id: '42', login: 'ma_chaine', client_id: 'ID', expires_in: 864000 }) };
     const j = String(u).includes('7tv.io/v3/users') ? { emote_set: { emotes: [{ id: 'abc', name: 'pepeJAM' }] } } : null;
     return { ok: !!j, status: j ? 200 : 404, json: async () => j };
   };
@@ -126,7 +130,7 @@ async function context() {
       return r.result.value;
     };
     const until = async (x, what = x) => { for (let i = 0; i < 250; i++) { if (await js(x).catch(() => false)) return; await sleep(80); } throw new Error('Jamais arrivé : ' + what); };
-    const go = async u => { await c('Page.navigate', { url: u }); await until('document.readyState === "complete" && !!(window.irc || window.tt) | !document.querySelector("#channel")?.value & document.querySelector("#deck")?.children.length > 0', 'chargement'); await sleep(150); };
+    const go = async u => { await c('Page.navigate', { url: u }); await until('document.readyState === "complete" && !!(window.irc || window.fauxKick || window.site) | !document.querySelector("#channel")?.value & document.querySelector("#deck")?.children.length > 0', 'chargement'); await sleep(150); };
     const click = s => js(`document.querySelector(${JSON.stringify(s)}).click()`);
     const type = (s, v) => js(`{ const e = document.querySelector(${JSON.stringify(s)}); e.value = ${JSON.stringify(v)}; e.dispatchEvent(new Event('input')); e.dispatchEvent(new Event('change')); }`);
     const text = s => js(`document.querySelector(${JSON.stringify(s)}).textContent`);
@@ -361,7 +365,7 @@ const T = {
     assert.deepEqual([c.style.theme, c.chat.on, c.music.on], ['discord', false, true]);
     await p.click('#undo'); assert.equal((await cfgOf(p)).chat.on, true);
     await p.click('#profs .nm'); c = await cfgOf(p); assert.equal(c.style.theme, 'papier'); assert.equal(c.channel, 'ma_chaine');
-    for (const b of await p.js(`[...document.querySelectorAll('[data-add]:not(#addTk *)')].map(b => b.dataset.add)`)) { await p.click(`[data-add=${b}]`); assert.equal(await p.js(`document.querySelector('#form-item').hidden`), false); }
+    for (const b of await p.js(`[...document.querySelectorAll('[data-add]:not(#addPlus *)')].map(b => b.dataset.add)`)) { await p.click(`[data-add=${b}]`); assert.equal(await p.js(`document.querySelector('#form-item').hidden`), false); }
     assert.equal((await cfgOf(p)).items.length, 7);
   },
   async 'alertes, seuils et objectif'() {
@@ -375,17 +379,16 @@ const T = {
     await p.go(await p.js('location.href') ); await p.js('location.reload()'); await sleep(900);
     assert.match(await p.text('#goal .l'), /15 \/ 20/, 'le compteur survit à un rechargement');
   },
-  async 'TikTok : alertes, blocs, chat et objectif'() {
-    const items = ['likes', 'viewers', 'topgift', 'toplike', 'lastgift', 'serie', 'bilan', 'bocal', 'hearts'].map(type => ({ type, x: 0, y: 0 }));
-    const cfg = { channel: 'ma_chaine', hold: 3, sound: false, tiktok: { user: 'moi', key: 'CLE' }, min: { like: 100, tgift: 5 }, tkTarget: { kind: 'coins', title: 'Pièces', from: 0, to: 10, auto: true },
-      vert: { compte: 'tiktok', goal: { on: true }, items: [...items, { type: 'wish', gift: 'rose', to: 20 }] } };
+  async 'autre site : alertes, blocs, chat et objectif'() {
+    const items = ['likes', 'viewers', 'topgift', 'toplike', 'lastgift', 'serie', 'bilan', 'bocal', 'hearts', 'join'].map(type => ({ type, x: 0, y: 0 }));
+    const cfg = { channel: 'ma_chaine', hold: 3, sound: false, site: { url: 'ws://site.test:1' }, min: { like: 100, tgift: 5 }, butLive: { kind: 'coins', title: 'Pièces', from: 0, to: 10, auto: true },
+      vert: { compte: 'site', goal: { on: true }, items: [...items, { type: 'wish', gift: 'rose', to: 20 }] } };
     const p = await (await context())(HOME + '?overlay=1&vertical=1#' + enc(cfg));
-    assert.equal(await p.js('typeof irc'), 'undefined', 'pas de chat Twitch sur ce format');
-    const TYPE = { chat: 'Chat', gift: 'Gift', like: 'Like', follow: 'Social', share: 'Social', roomUser: 'RoomUserSeq' };
-    let n = 0; const ev = (e, { uniqueId = 'zoe', nickname = 'Zoé', ...d }) => p.js(`tt(${JSON.stringify({ messages: [{ type: 'Webcast' + TYPE[e] + 'Message', data: { common: { msgId: String(++n), displayText: { displayType: 'pm_' + e } }, user: { uniqueId, nickname }, ...d } }] })})`), bloc = t => p.text('.item.' + t + ' .c');
+    assert.equal(await p.js('typeof irc'), 'undefined', 'pas de chat Twitch sur ce format'); assert.equal(await p.js('siteUrl'), 'ws://site.test:1');
+    let n = 0; const ev = (event, d) => p.js(`site(${JSON.stringify({ event, data: { msgId: String(++n), uniqueId: 'zoe', nickname: 'Zoé', ...d } })})`), bloc = t => p.text('.item.' + t + ' .c');
     const alerte = async (t, s) => { await p.until(`document.querySelector('#island').classList.contains('on') && document.querySelector('#island .t').textContent === ${JSON.stringify(t)} && document.querySelector('#island .s').textContent.includes(${JSON.stringify(s)})`, 'alerte ' + t + ' ' + s); };
     // Rafale de 12 roses : une seule alerte, avec le total ; un message reçu deux fois compte une fois
-    const rose = { giftId: 5655, giftDetails: { giftName: 'Rose', diamondCount: 1, giftType: 1 }, groupId: 'g' };
+    const rose = { giftId: 5655, giftName: 'Rose', diamondCount: 1, giftType: 1, groupId: 'g' };
     await ev('gift', { ...rose, repeatCount: 4, repeatEnd: false }); await p.until(`document.querySelector('.item.serie .c').textContent.includes('×4')`);
     assert.doesNotMatch(await bloc('topgift'), /Zoé/, 'rafale pas encore comptée');
     await ev('gift', { ...rose, repeatCount: 12, repeatEnd: true }); n--; await ev('gift', { ...rose, repeatCount: 12, repeatEnd: true });
@@ -393,49 +396,96 @@ const T = {
     assert.match(await bloc('topgift'), /Zoé12 pièces/); assert.match(await bloc('lastgift'), /Rose × 12de Zoé/); assert.match(await bloc('wish'), /rose12 \/ 20/);
     assert.equal(await p.js(`document.querySelectorAll('.item.bocal .ic').length`), 10);
     assert.match(await p.text('#goal .l'), /12 \/ 20/, 'l’objectif atteint repart plus haut');
-    await ev('gift', { giftDetails: { giftName: 'Coeur', diamondCount: 1, giftType: 2 }, repeatCount: 1, nickname: 'Petit', uniqueId: 'petit' }); // sous le minimum : compté, sans alerte
+    await ev('gift', { giftName: 'Coeur', diamondCount: 1, nickname: 'Petit', uniqueId: 'petit' }); // sous le minimum : compté, sans alerte
     await ev('like', { likeCount: 15, totalLikeCount: 90 }); assert.match(await bloc('likes'), /90/);
     assert.ok(await p.js(`document.querySelectorAll('.item.hearts .h').length`) > 0);
     await ev('like', { likeCount: 15, totalLikeCount: 230 }); await alerte('200 j’aime', 'Merci');
-    await ev('follow', {}); await ev('follow', {}); await alerte('Zoé', 'suit'); await ev('share', {}); await alerte('Zoé', 'partagé');
-    await ev('roomUser', { viewerCount: 77, ranksList: [{ user: { uniqueId: 'max', nickname: 'Max' }, coinCount: 500 }] });
+    await ev('follow', {}); await ev('follow', {}); await alerte('Zoé', 'suit'); await ev('share', {}); await alerte('Zoé', 'partagé'); await ev('raid', { viewerCount: 42 }); await alerte('Zoé', 'raid');
+    await ev('roomUser', { viewerCount: 77, topViewers: [{ user: { uniqueId: 'max', nickname: 'Max' }, coinCount: 500 }] });
     await p.until(`document.querySelector('.item.viewers .c').textContent.includes('77')`); assert.match(await bloc('topgift'), /Max500 pièces.*Zoé12 pièces/);
     assert.match(await bloc('bilan'), /230j’aime13pièces1nouveaux abonnés1partages/);
+    await ev('member', { uniqueId: 'lea', nickname: 'Léa' }); assert.match(await bloc('join'), /Léavient d’arriver/);
     await ev('chat', { comment: '<img src=x onerror=alert(1)> salut' }); await p.until(`document.querySelector('.msgs').textContent.includes('salut')`);
     assert.equal(await p.js(`document.querySelectorAll('.msgs img[src=x]').length`), 0);
     // Seuls les modos et le compte du live commandent
     await ev('chat', { comment: '!sondage Quoi ? | A | B' }); assert.doesNotMatch(await p.text('#poll'), /Quoi/);
-    await ev('chat', { comment: '!sondage Quoi ? | A | B', uniqueId: 'moi' }); await p.until(`document.querySelector('#poll').textContent.includes('Quoi ?')`);
+    await ev('chat', { comment: '!sondage Quoi ? | A | B', isHost: true }); await p.until(`document.querySelector('#poll').textContent.includes('Quoi ?')`);
     // Messages tordus : rien ne casse
-    for (const m of [[], null, { messages: [null, {}, { type: 'constructor', data: {} }, { type: 'WebcastGiftMessage' }, { type: 'WebcastGiftMessage', data: { user: null, giftDetails: { giftType: 1 } } }, { type: 'WebcastLikeMessage', data: { user: 'x', likeCount: 'abc' } }, { type: 'WebcastRoomUserSeqMessage', data: { ranksList: [{}] } }, { type: 'WebcastSocialMessage', data: {} }] }]) await p.js(`tt(${JSON.stringify(m)})`);
+    for (const m of [[], null, {}, { event: 'constructor', data: {} }, { event: 'gift' }, { event: 'gift', data: { user: null, giftType: 1 } }, { event: 'like', data: { user: 'x', likeCount: 'abc' } }, { event: 'roomUser', data: { topViewers: [{}] } }]) await p.js(`site(${JSON.stringify(m)})`);
     await sleep(1200); await p.js('location.reload()'); await sleep(900); assert.match(await bloc('likes'), /23\d/, 'gardé après un rechargement');
   },
-  async 'TikTok par Euler Stream, et un compte par format'() {
-    const user = { userId: '9', uniqueId: 'lea', nickname: 'Léa', profilePicture: { url: ['https://x.fr/a.jpg'] } }, W = (type, data) => ({ type: 'Webcast' + type + 'Message', data: { common: { msgId: type }, user, ...data } });
-    const open = await context(), cfg = { channel: 'ma_chaine', hold: 3, sound: false, tiktok: { user: '@moi', key: 'CLE&1' }, vert: { compte: 'tiktok', items: [{ type: 'likes' }, { type: 'topgift' }, { type: 'join' }] } };
+  async 'Kick : alertes, chat, compteurs, et un compte par format'() {
+    const open = await context(), cfg = { channel: 'ma_chaine', hold: 3, sound: false, kick: 'moi', butLive: { kind: 'coins', title: 'Kicks', from: 0, to: 1000, auto: true }, vert: { compte: 'kick', goal: { on: true }, items: [{ type: 'text', text: '{followers} {viewers} {jeu}' }, { type: 'likes' }, { type: 'topgift' }, { type: 'bilan' }] } };
     const v = await open(HOME + '?overlay=1&vertical=1#' + enc(cfg)), h = await open(HOME + '?overlay=1#' + enc(cfg));
-    const u = new URL(await v.js('ttUrl')); assert.equal(u.host, 'ws.eulerstream.com'); assert.deepEqual([u.searchParams.get('uniqueId'), u.searchParams.get('apiKey')], ['moi', 'CLE&1']);
-    assert.equal(await h.js('typeof tt'), 'undefined', 'l’horizontal reste sur Twitch'); assert.equal(await h.js('typeof irc'), 'function');
-    const env = messages => v.js(`tt(${JSON.stringify({ messages })})`);
-    await env([{ type: 'roomInfo', data: {} }, W('Member', {}), W('Chat', { comment: 'coucou' }), W('Like', { likeCount: 5, totalLikeCount: 55 }), W('Gift', { giftId: 1, giftDetails: { giftName: 'Rose', diamondCount: 3, giftType: 1 }, repeatCount: 2, repeatEnd: 1 })]);
-    await v.until(`document.querySelector('#island .s').textContent.includes('2 × Rose')`); assert.match(await v.text('.msgs'), /Léa.*coucou/s);
-    assert.match(await v.text('.item.likes .c'), /55/); assert.match(await v.text('.item.topgift .c'), /Léa6 pièces/); assert.match(await v.text('.item.join .c'), /Léavient d’arriver/);
-    await env([W('Social', { common: { msgId: 's1', displayText: { displayType: 'pm_main_follow_message_viewer_2' } } })]); await v.until(`document.querySelector('#island .s').textContent.includes('suit')`);
-    await v.js('ttFin(4401)'); await sleep(300); assert.equal(await v.js('ttN'), 1, 'clé refusée : on n’insiste pas');
+    assert.equal(await v.js('kickUrl'), 'https://kick.com/api/v2/channels/moi'); await v.until('kickDit.length === 4');
+    assert.deepEqual(await v.js('kickDit.map(m => m.data.channel)'), ['chatrooms.9.v2', 'chatroom_9', 'channel.5', 'channel_5']);
+    assert.equal(await h.js('typeof fauxKick'), 'undefined', 'l’horizontal reste sur Twitch'); assert.equal(await h.js('typeof irc'), 'function');
+    await v.until(`document.querySelector('.item.text .c').textContent === '1234 77 Minecraft'`); assert.equal(await v.text('.item.likes .c'), '', 'Kick n’a pas de j’aime');
+    const ev = (e, d, canal = 'a') => v.js(`fauxKick(${JSON.stringify(e)}, ${JSON.stringify(d)}, '${canal}')`), alerte = (t, s) => v.until(`document.querySelector('#island .t').textContent === ${JSON.stringify(t)} && document.querySelector('#island .s').textContent.includes(${JSON.stringify(s)})`, 'alerte ' + t + ' ' + s);
+    const chat = (id, content, badges = []) => ev('App\\Events\\ChatMessageEvent', { id, content, sender: { username: 'Zoé', identity: { color: '#ff0000', badges: badges.map(type => ({ type })) } } });
+    await chat('m1', 'salut [emote:37226:KEKW]<b>x</b>'); assert.equal(await v.js(`document.querySelector('.msgs .x img').src`), 'https://files.kick.com/emotes/37226/fullsize'); assert.match(await v.text('.msgs'), /<b>x<\/b>/);
+    await chat('m2', '!sondage Quoi ? | A | B'); assert.doesNotMatch(await v.text('#poll'), /Quoi/); await chat('m3', '!sondage Quoi ? | A | B', ['moderator']); await v.until(`document.querySelector('#poll').textContent.includes('Quoi ?')`);
+    await ev('App\\Events\\MessageDeletedEvent', { message: { id: 'm1' } }); await v.until(`!document.querySelector('.msgs [data-id=m1]')`);
+    await chat('m4', 'spam'); await ev('App\\Events\\UserBannedEvent', { user: { username: 'Zoé' } }); await v.until(`!document.querySelector('.msgs [data-id=m4]')`);
+    // Le même sub sur deux canaux ne compte qu’une fois
+    await ev('App\\Events\\SubscriptionEvent', { username: 'Max', months: 1 }, 'a'); await ev('App\\Events\\SubscriptionEvent', { username: 'Max', months: 1 }, 'b'); await alerte('Max', '');
+    await ev('GiftedSubscriptionsEvent', { gifter_username: 'Léa', gifted_usernames: ['a', 'b', 'c'] }); await alerte('Léa', '3');
+    await ev('App\\Events\\StreamHostEvent', { host_username: 'Ami', number_viewers: 42 }); await alerte('Ami', 'raid');
+    await ev('RewardRedeemedEvent', { username: 'Max', reward_title: 'Boire' }); await alerte('Max', 'Boire'); assert.doesNotMatch(await v.text('#island'), /undefined/);
+    await ev('KicksGifted', { sender: { username: 'Max' }, gift: { name: 'Fusée', amount: 500 } }); await alerte('Max', 'Fusée');
+    assert.match(await v.text('.item.topgift .c'), /Max500 Kicks/); assert.match(await v.text('.item.bilan .c'), /^500Kicks4subs$/); assert.match(await v.text('#goal .l'), /500 \/ 1.000/);
+    for (const [e, d] of [['constructor', {}], ['KicksGifted', {}], ['App\\Events\\ChatMessageEvent', {}], ['GiftedSubscriptionsEvent', null]]) await ev(e, d); // rien ne casse
+    await v.js('kickFin()'); await v.until('kickN === 2', 'reconnexion');
   },
-  async 'éditeur : passer un format sur TikTok'() {
+  async 'éditeur : passer un format sur Kick ou un autre site'() {
     const p = await (await context())(HOME, { 'ovl.cfg.v1': { channel: 'ma_chaine', token: 'JETON' }, 'ovl.ori': 'h' }), vu = s => p.js(`getComputedStyle(document.querySelector('${s}')).display !== 'none'`);
     assert.equal(await vu('[data-test=raid]'), true); assert.equal(await vu('[data-test=tgift]'), false);
-    await p.type('[data-b="vert.compte"]', 'tiktok'); await p.type('#tkUser', 'https://www.tiktok.com/@moi.meme/live'); await p.type('#tkKey', 'CLE'); await sleep(400);
-    let c = await cfgOf(p); assert.deepEqual([c.compte, c.vert.compte, c.tiktok.user], ['twitch', 'tiktok', 'moi.meme']); assert.equal(await p.js('typeof tt'), 'undefined');
-    await p.click('[data-ori=v]'); await p.until('!!window.tt'); assert.equal(await vu('[data-test=raid]'), false); assert.equal(await vu('[data-test=tgift]'), true);
-    for (const b of await p.js(`[...document.querySelectorAll('#addTk [data-add]')].map(b => b.dataset.add)`)) { await p.click(`#addTk [data-add=${b}]`); assert.ok(b === 'hearts' || b === 'wish' || (await p.js(`document.querySelector('.item.${b} .c').textContent.length + document.querySelectorAll('.item.${b} .c *').length`)) > 0, b); }
-    assert.equal((await cfgOf(p)).vert.items.length, 12);
-    await p.click('[data-preset=tkComplet]'); await sleep(400); c = await cfgOf(p); assert.equal(c.vert.items.length, 7); assert.equal(c.vert.goal.on, true); assert.equal(c.items.length, 0, 'l’horizontal ne bouge pas');
-    await p.click('#tkSim'); await p.until(`/[1-9]/.test(document.querySelector('.item.likes .c').textContent) && document.querySelector('.item.serie .c').textContent.includes('×')`);
-    await p.js(`tt({ messages: [{ type: 'WebcastLikeMessage', data: { user: { uniqueId: 'a' }, likeCount: 1, totalLikeCount: 7 } }] })`); assert.match(await p.text('.item.likes .c'), /^7j/, 'un vrai live arrête le faux');
-    await p.js(`URL.createObjectURL = b => { window.blob = b; return 'blob:x'; }; HTMLAnchorElement.prototype.click = () => {}`); await p.click('#export'); assert.doesNotMatch(await p.js('blob.text()'), /moi\.meme|CLE|JETON/);
-    await p.click('[data-ori=h]'); await sleep(300); assert.equal(await vu('[data-test=raid]'), true); assert.equal(await vu('.tk-only:has(#addTk)'), false);
+    await p.type('[data-b="vert.compte"]', 'kick'); await p.type('#kick', 'https://kick.com/Moi_Meme?x=1'); await sleep(400);
+    let c = await cfgOf(p); assert.deepEqual([c.compte, c.vert.compte, c.kick], ['twitch', 'kick', 'moi_meme']); assert.equal(await p.js('typeof fauxKick'), 'undefined');
+    await p.click('[data-ori=v]'); await p.until('!!window.fauxKick'); for (const [k, oui] of [['raid', true], ['tgift', true], ['follow', false], ['bits', false], ['like', false]]) assert.equal(await vu(`[data-test=${k}]`), oui, k);
+    assert.equal(await vu('#addPlus [data-add=likes]'), false); assert.equal(await vu('#addPlus [data-add=topgift]'), true);
+    await p.click('[data-preset=vComplet]'); await sleep(400); c = await cfgOf(p); assert.ok(c.vert.items.length && !c.vert.items.some(i => ['likes', 'toplike', 'hearts', 'join', 'serie'].includes(i.type))); assert.equal(c.items.length, 0, 'l’horizontal ne bouge pas');
+    await p.type('[data-b="vert.compte"]', 'site'); await p.type('#siteUrl', 'ws://site.test:1'); await p.until('!!window.site');
+    const avant = (await cfgOf(p)).vert.items.length, types = await p.js(`[...document.querySelectorAll('#addPlus [data-add]')].map(b => b.dataset.add)`); assert.equal(types.length, 12);
+    for (const b of types) { await p.click(`#addPlus [data-add=${b}]`); assert.ok(b === 'hearts' || b === 'wish' || (await p.js(`document.querySelector('.item.${b} .c').textContent.length + document.querySelectorAll('.item.${b} .c *').length`)) > 0, b); }
+    assert.equal((await cfgOf(p)).vert.items.length, avant + 12);
+    await p.click('[data-preset=vComplet]'); await sleep(400); await p.click('#faux'); await p.until(`/[1-9]/.test(document.querySelector('.item.likes .c').textContent) && document.querySelector('.item.serie .c').textContent.includes('×')`);
+    await p.js(`site({ event: 'like', data: { uniqueId: 'a', likeCount: 1, totalLikeCount: 7 } })`); assert.match(await p.text('.item.likes .c'), /^7j/, 'un vrai live arrête le faux');
+    await p.js(`URL.createObjectURL = b => { window.blob = b; return 'blob:x'; }; HTMLAnchorElement.prototype.click = () => {}`); await p.click('#export'); assert.doesNotMatch(await p.js('blob.text()'), /moi_meme|site\.test|JETON/);
+    await p.click('[data-ori=h]'); await sleep(300); assert.equal(await vu('[data-test=raid]'), true); assert.equal(await vu('.pas-twitch:has(#addPlus)'), false);
+  },
+  async 'Windows : connexion Twitch dans le navigateur'() {
+    if (process.platform !== 'win32') return;
+    const port = 17931, d = mkdtempSync(join(tmpdir(), 'ovl-tw-')), s = await lancer('cs', port, join(d, 'r.json'));
+    try {
+      const url = `http://localhost:${port}/`, logiciel = await (await context())(url), nav = await context(); // deux navigateurs séparés, comme en vrai
+      await logiciel.type('#channel', 'ma_chaine'); await logiciel.type('[data-b=clientId]', 'ID'); await logiciel.js(`window.open = u => { window.ouvert = u; }`);
+      await logiciel.click('#login'); const u = new URL(await logiciel.js('ouvert')); assert.deepEqual([u.host, u.searchParams.get('redirect_uri'), u.searchParams.get('client_id')], ['id.twitch.tv', url, 'ID']);
+      const retour = async (state, jeton) => { const p = await nav(); await p.c('Page.navigate', { url: `${url}#access_token=${jeton}&state=${state}` }); await p.until(`document.body?.textContent.includes('fermer cet onglet')`); assert.equal(await p.js('location.hash'), ''); };
+      await retour('faux', 'PIRATE'); await sleep(400); assert.equal(await logiciel.js(`document.querySelector('#login').hidden`), false, 'demande inconnue refusée');
+      await retour(u.searchParams.get('state'), 'JETON'); await logiciel.until(`document.querySelector('#login').hidden`); await waitFor(() => JSON.parse(readFileSync(join(d, 'r.json'), 'utf8')).token === 'JETON', 'jeton enregistré');
+    } finally { s.kill(); await sleep(300); rmSync(d, { recursive: true, force: true, maxRetries: 5 }); }
+  },
+  async 'Windows : mise à jour depuis GitHub'() {
+    if (process.platform !== 'win32') return;
+    const d = mkdtempSync(join(tmpdir(), 'ovl-maj-')), exe = join(d, 'Overlay.exe'), neuf = Buffer.from('nouvelle version'), sha256 = createHash('sha256').update(neuf).digest('hex');
+    const faux = http.createServer((q, r) => {
+      if (q.url === '/fichier') return r.end(neuf);
+      const [, tag, digest] = q.url.split('/'), base = `http://127.0.0.1:${faux.address().port}`;
+      r.end(JSON.stringify({ tag_name: tag, assets: [{ name: 'autre' }, { name: 'Overlay-Twitch-Windows.exe', digest: digest === 'sans' ? null : 'sha256:' + digest, browser_download_url: base + '/fichier' }] }));
+    });
+    await new Promise(r => faux.listen(0, '127.0.0.1', r)); const base = `http://127.0.0.1:${faux.address().port}/`;
+    copyFileSync(process.env.WINDIR + '\\System32\\PING.EXE', exe); const ouvert = spawn(exe, ['-n', '60', '127.0.0.1'], { stdio: 'ignore' }), avant = readFileSync(exe); // un programme en marche, comme en vrai
+    const ps = code => new Promise((ok, ko) => { const s = spawn('powershell', ['-NoProfile', '-Command', `$ErrorActionPreference = 'Stop'; Add-Type -ReferencedAssemblies System.Core, System.Web.Extensions -Path '${fileURLToPath(new URL('./app/MiseAJour.cs', import.meta.url))}'; ` + code]); let t = ''; s.stdout.on('data', x => t += x); s.stderr.on('data', x => t += x); s.once('exit', () => ok(t.trim().split(/\r?\n/))); s.once('error', ko); });
+    try {
+      const v = (tag, digest, source = base) => `[MiseAJour]::Chercher('${base}${tag}/${digest}', '${source}', '2.6.0')`, nul = x => `($null -eq ${x});`;
+      const r = await ps(nul(v('v2.6.0', sha256)) + nul(v('v2.5.9', sha256)) + nul(v('v2.10.0', 'sans')) + nul(v('v2.10.0', sha256, 'https://github.com/')) + `(${v('v2.10.0', sha256)}).Version;`
+        + `try { (${v('v2.10.0', 'ab'.repeat(32))}).Installer('${exe}'); 'installe' } catch { 'refuse' }; (Get-ChildItem '${d}').Count;`);
+      assert.deepEqual(r.filter(x => x.length < 20), ['True', 'True', 'True', 'True', '2.10.0', 'refuse', '1'], r.join('\n')); assert.deepEqual(readFileSync(exe), avant, 'mauvais fichier : rien ne change');
+      assert.deepEqual(await ps(`(${v('v2.10.0', sha256)}).Installer('${exe}'); 'installe'`), ['installe']);
+      assert.deepEqual(readFileSync(exe), neuf); assert.ok(existsSync(exe + '.ancien') && !existsSync(exe + '.nouveau'));
+      const fini = new Promise(r => ouvert.once('exit', r)); ouvert.kill(); await fini; await ps(`[MiseAJour]::Nettoyer('${exe}')`); assert.ok(!existsSync(exe + '.ancien'), 'ancienne version effacée');
+    } finally { ouvert.kill(); faux.close(); faux.closeAllConnections(); await sleep(300); rmSync(d, { recursive: true, force: true, maxRetries: 5 }); }
   },
   async 'éditeur : blocs, annuler, export et import'() {
     const p = await (await context())(HOME, { 'ovl.cfg.v1': { channel: 'ma_chaine', token: 'JETON', clientId: 'CLIENT', uid: '7', types: { gift: false } } });

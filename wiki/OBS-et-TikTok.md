@@ -24,7 +24,7 @@ Une seule source suffit : alertes, chat, musique et écrans d'attente passent to
 
 Si TikTok Studio refuse l'adresse, remplace `localhost` par `127.0.0.1`.
 
-Ce lien affiche tes blocs. Pour qu'ils suivent ton live TikTok (follows, cadeaux, j'aime), [relie ton compte](TikTok.md).
+Ce lien affiche tes blocs. Le logiciel n'a pas de connexion à TikTok : pour que les blocs suivent ton live TikTok, il faut [un outil à part](Kick-et-autres-sites.md#autre-site).
 
 ## Les deux en même temps
 

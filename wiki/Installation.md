@@ -35,7 +35,11 @@ L'appli est une télécommande : il faut aussi le logiciel sur ton PC. Voir [Té
 
 ## Mettre à jour
 
-Ferme le logiciel et remplace le fichier par le nouveau. Tes réglages sont rangés ailleurs et restent en place.
+**Windows :** au démarrage, le logiciel regarde s'il y a une nouvelle version et te propose de l'installer. Clique sur **Oui** : il la télécharge, vérifie que c'est bien le fichier publié sur GitHub, puis se relance. Ça marche à partir de la version 2.6.0.
+
+**Mac, Linux, ou version plus ancienne :** ferme le logiciel et remplace le fichier par le nouveau.
+
+Tes réglages sont rangés ailleurs et restent en place.
 
 ## Où sont les réglages
 

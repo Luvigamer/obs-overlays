@@ -281,7 +281,7 @@ body.edit .item.image.bad{background:rgba(255,89,100,.35)}
 @keyframes tombe{to{transform:translate(var(--dx),calc(var(--sh) + 60px)) rotate(var(--r))}}
 #island .ico img{max-width:56px;max-height:56px}
 
-/* Blocs TikTok */
+/* Cadeaux, classements et j’aime */
 .bloc .ic{display:inline-grid;place-items:center;flex:none} .bloc .ic .i{width:1.25em;height:1.25em;stroke-width:2.2}
 .bloc .av{width:1.9em;height:1.9em;border-radius:50%;flex:none;display:inline-grid;place-items:center;object-fit:cover;background:var(--w-track);font-weight:700;font-style:normal}
 .bloc .pic{height:1.9em;flex:none}
@@ -307,8 +307,9 @@ body.edit .item.image.bad{background:rgba(255,89,100,.35)}
 .msg .av2{width:1.5em;height:1.5em;border-radius:50%;object-fit:cover;vertical-align:middle;margin:-.2em .45em -.1em 0}
 #island .ico img.rond{width:56px;height:56px;border-radius:50%;object-fit:cover}
 /* Ce qui ne concerne que l’autre compte est caché */
-body.tk .tw-only,body:not(.tk) .tk-only{display:none!important}
-#zones{display:none} body.edit.tk.vert.zones #zones{display:block}
+body.c-twitch .pas-twitch,body.c-kick .pas-kick,body.c-site .pas-site{display:none!important}
+body:not(.vert) .en-vertical{display:none}
+#zones{display:none} body.edit.vert.zones #zones{display:block}
 #zones i{position:absolute;background:repeating-linear-gradient(45deg,rgba(254,44,85,.3) 0 14px,rgba(254,44,85,.14) 14px 28px);z-index:8;pointer-events:none}
 
 /* Musique : présentations */
@@ -366,40 +367,31 @@ body.test .widget{outline:2px dashed rgba(255,255,255,.4);outline-offset:4px}
     <section data-panel="connexion">
       <h2>Connexion</h2>
       <p>Choisis d’où viennent le chat et les alertes, pour chaque format.</p>
-      <label>Horizontal <select data-b="compte"><option value="twitch">Twitch</option><option value="tiktok">TikTok</option></select></label>
-      <label>Vertical <select data-b="vert.compte"><option value="twitch">Twitch</option><option value="tiktok">TikTok</option></select></label>
+      <label>Horizontal <select data-b="compte"><option value="twitch">Twitch</option><option value="kick">Kick</option><option value="site">Autre site</option></select></label>
+      <label>Vertical <select data-b="vert.compte"><option value="twitch">Twitch</option><option value="kick">Kick</option><option value="site">Autre site</option></select></label>
 
-      <h3>TikTok</h3>
-      <p>Rien à télécharger. TikTok n’a pas de connexion officielle pour les lives : il faut une clé gratuite du site Euler Stream.</p>
-      <label>Pseudo TikTok <input id="tkUser" type="text" data-b="tiktok.user" placeholder="ton_pseudo" autocomplete="off" spellcheck="false"></label>
-      <label>Clé <input id="tkKey" type="password" data-b="tiktok.key" placeholder="coller la clé" autocomplete="off" spellcheck="false"></label>
-      <ol>
-        <li>Crée un compte gratuit sur <code>eulerstream.com</code>, puis une clé d’API.</li>
-        <li>Colle-la ici. Elle reste sur ce PC : ne la montre pas en live.</li>
-      </ol>
-      <div class="row tk-only"><span class="dot" id="d-tt"></span><span id="s-tt">Pas encore relié</span></div>
-      <div class="row tk-only"><button class="btn mini" id="tkRetry">Réessayer</button></div>
-      <p class="tw-only">Mets un format sur TikTok et affiche-le dans l’aperçu pour voir l’état de la connexion.</p>
+      <div class="row pas-twitch"><span class="dot" id="d-site"></span><span id="s-site">Pas encore relié</span></div>
+      <div class="row pas-twitch"><button class="btn mini" id="siteRetry">Réessayer</button></div>
 
       <h3>Twitch</h3>
       <p>Le nom de ta chaîne suffit pour le chat, les subs, les raids et les bits.</p>
       <label>Chaîne Twitch
         <input id="channel" type="text" data-b="channel" placeholder="ton_pseudo" autocomplete="off" spellcheck="false">
       </label>
-      <div class="row" id="s-irc">Chaîne non renseignée</div>
+      <div class="row pas-kick pas-site" id="s-irc">Chaîne non renseignée</div>
 
       <h3>Compte Twitch</h3>
       <p>Nécessaire pour les follows, les points de chaîne et les compteurs.</p>
-      <label>Client ID
-        <input type="text" data-b="clientId" placeholder="coller le Client ID" autocomplete="off" spellcheck="false">
-      </label>
       <div class="row">
         <button id="login" class="btn primary">Se connecter avec Twitch</button>
         <button id="logout" class="btn quiet" hidden>Déconnecter</button>
       </div>
       <div class="row"><span class="dot" id="d-es"></span><span id="s-es">Compte non connecté</span></div>
-      <details>
-        <summary>Comment obtenir le Client ID</summary>
+      <details id="manuel">
+        <summary>Utiliser mon propre Client ID</summary>
+        <label>Client ID
+          <input type="text" data-b="clientId" placeholder="coller le Client ID" autocomplete="off" spellcheck="false">
+        </label>
         <ol>
           <li>Va sur <code>dev.twitch.tv/console</code> et clique sur « Enregistrer votre application ».</li>
           <li>URL de redirection OAuth : <code class="redirect"></code> <button class="btn mini copyRedirect">Copier</button></li>
@@ -407,6 +399,14 @@ body.test .widget{outline:2px dashed rgba(255,255,255,.4);outline-offset:4px}
           <li>Copie l’ID client ici, puis clique sur « Se connecter avec Twitch » avec le compte de ta chaîne.</li>
         </ol>
       </details>
+
+      <h3>Kick</h3>
+      <p>Le nom de ta chaîne suffit : chat, subs, raids, points de chaîne, Kicks et compteurs.</p>
+      <label>Chaîne Kick <input id="kick" type="text" data-b="kick" placeholder="ton_pseudo" autocomplete="off" spellcheck="false"></label>
+
+      <h3>Autre site</h3>
+      <p>Pour un outil qui envoie les événements de ton live à une adresse WebSocket. Le guide donne la forme des messages.</p>
+      <label>Adresse <input id="siteUrl" type="text" data-b="site.url" placeholder="ws://localhost:1234" autocomplete="off" spellcheck="false"></label>
     </section>
 
     <section data-panel="blocs" hidden>
@@ -425,11 +425,11 @@ body.test .widget{outline:2px dashed rgba(255,255,255,.4);outline-offset:4px}
         <button class="btn" id="addText">Texte</button>
         <button class="btn" id="addImage">Image</button>
       </div>
-      <div class="tk-only">
-        <h3>Blocs TikTok</h3>
-        <div class="row" id="addTk"></div>
-        <label class="chk"><input type="checkbox" id="zonesOn"> Montrer ce que TikTok recouvre (environ)</label>
+      <div class="pas-twitch">
+        <h3>Cadeaux et classements</h3>
+        <div class="row" id="addPlus"></div>
       </div>
+      <label class="chk en-vertical"><input type="checkbox" id="zonesOn"> Montrer ce que TikTok recouvre (environ)</label>
 
       <div id="form-item" hidden>
         <h3 id="itemName"></h3>
@@ -441,7 +441,7 @@ body.test .widget{outline:2px dashed rgba(255,255,255,.4);outline-offset:4px}
         <p data-for="bocal">Chaque cadeau tombe dedans. Il se vide au live suivant.</p>
         <p data-for="hearts">Des cœurs montent à chaque salve de j’aime.</p>
         <label data-for="wish">Cadeau <input data-i="gift" type="text" list="cadeaux" placeholder="Rose" spellcheck="false"></label>
-        <p data-for="wish">Écris son nom comme TikTok l’affiche. Les cadeaux déjà reçus sont proposés.</p>
+        <p data-for="wish">Écris son nom comme le site l’affiche. Les cadeaux déjà reçus sont proposés.</p>
         <label data-for="wish">But <input data-i="to" type="number" min="1" max="1000000"></label>
         <label class="rng" data-for="topgift toplike"><span>Places</span><output data-u=""></output><input data-i="n" type="range" min="1" max="10" step="1"></label>
         <label data-for="text social banner cam count cta">Texte <textarea data-i="text" rows="2" spellcheck="false"></textarea></label>
@@ -466,7 +466,7 @@ body.test .widget{outline:2px dashed rgba(255,255,255,.4);outline-offset:4px}
 
       <div id="form-goal">
         <h3>Objectif</h3>
-        <div class="tw-only">
+        <div class="pas-kick pas-site">
         <label>Compter
           <select data-b="target.kind">
             <option value="followers">Followers</option>
@@ -480,22 +480,22 @@ body.test .widget{outline:2px dashed rgba(255,255,255,.4);outline-offset:4px}
           <label>But <input type="number" min="1" data-b="target.to"></label>
         </div>
         </div>
-        <div class="tk-only">
+        <div class="pas-twitch">
         <label>Compter
-          <select data-b="tkTarget.kind">
-            <option value="likes">J’aime du live</option>
-            <option value="coins">Pièces reçues</option>
-            <option value="followers">Nouveaux abonnés</option>
-            <option value="shares">Partages</option>
-            <option value="subs">Nouveaux membres payants</option>
+          <select data-b="butLive.kind">
+            <option value="coins">Cadeaux reçus</option>
+            <option value="followers">Followers</option>
+            <option value="subs">Nouveaux subs</option>
+            <option value="likes" class="pas-kick">J’aime du live</option>
+            <option value="shares" class="pas-kick">Partages</option>
           </select>
         </label>
-        <label>Titre <input type="text" data-b="tkTarget.title" maxlength="60"></label>
+        <label>Titre <input type="text" data-b="butLive.title" maxlength="60"></label>
         <div class="duo">
-          <label>Départ <input type="number" min="0" data-b="tkTarget.from"></label>
-          <label>But <input type="number" min="1" data-b="tkTarget.to"></label>
+          <label>Départ <input type="number" min="0" data-b="butLive.from"></label>
+          <label>But <input type="number" min="1" data-b="butLive.to"></label>
         </div>
-        <label class="chk"><input type="checkbox" data-b="tkTarget.auto"> Repartir plus haut une fois atteint</label>
+        <label class="chk"><input type="checkbox" data-b="butLive.auto"> Repartir plus haut une fois atteint</label>
         </div>
         <label class="rng"><span>Taille</span><output data-u=" %"></output><input data-b="@goal.s" data-pct type="range" min="40" max="250" step="5"></label>
       </div>
@@ -555,7 +555,7 @@ body.test .widget{outline:2px dashed rgba(255,255,255,.4);outline-offset:4px}
       <label class="rng"><span title="0 : les messages restent">Disparition</span><output data-u=" s"></output><input data-b="fade" type="range" min="0" max="120" step="5"></label>
       <label class="chk"><input data-b="chatOpt.emotes" type="checkbox"> Emotes 7TV, BTTV et FFZ</label>
       <label class="chk"><input data-b="chatOpt.roles" type="checkbox"> Rôles (modo, VIP, sub)</label>
-      <label class="chk tk-only"><input data-b="chatOpt.avatars" type="checkbox"> Photos de profil</label>
+      <label class="chk pas-twitch pas-kick"><input data-b="chatOpt.avatars" type="checkbox"> Photos de profil</label>
       <label class="chk"><input data-b="hideCmd" type="checkbox"> Masquer les !commandes</label>
       <label class="chk"><input data-b="chatOpt.noLinks" type="checkbox"> Masquer les liens</label>
       <label>Bots ignorés <input data-b="chatOpt.bots" type="text" spellcheck="false"></label>
@@ -693,7 +693,7 @@ body.test .widget{outline:2px dashed rgba(255,255,255,.4);outline-offset:4px}
       <div class="duo">
         <label>Min / sub <input type="number" min="0" max="600" data-b="add.sub"></label>
         <label>Min / 100 bits <input type="number" min="0" max="600" data-b="add.bits"></label>
-        <label>Min / 100 pièces TikTok <input type="number" min="0" max="600" data-b="add.coins"></label>
+        <label>Min / 100 pièces ou Kicks <input type="number" min="0" max="600" data-b="add.coins"></label>
       </div>
       <details id="screenManual">
         <summary>Ajouter les écrans à la main</summary>
@@ -859,8 +859,8 @@ body.test .widget{outline:2px dashed rgba(255,255,255,.4);outline-offset:4px}
   </main>
 
   <footer class="etat">
-    <button data-tab="connexion" class="tw-only"><span class="dot" id="d-irc"></span><span data-st="irc">Chat</span></button>
-    <button data-tab="connexion" class="tk-only"><span class="dot" data-dot="tt"></span><span data-st="tt">TikTok</span></button>
+    <button data-tab="connexion" class="pas-kick pas-site"><span class="dot" id="d-irc"></span><span data-st="irc">Chat</span></button>
+    <button data-tab="connexion" class="pas-twitch"><span class="dot" data-dot="site"></span><span data-st="site">Live</span></button>
     <button data-tab="musique"><span class="dot" id="d-sp"></span><span data-st="sp">Musique</span></button>
     <button data-tab="obs"><span class="dot" id="d-obs"></span><span data-st="obs">OBS</span></button>
   </footer>
@@ -898,7 +898,7 @@ const DEF = {
   rev: 0,
   channel: '', clientId: '', token: '', uid: '', login: '',
   compte: 'twitch', // compte du format horizontal ; vert.compte pour le vertical
-  tiktok: { user: '', key: '' },
+  kick: '', site: { url: '' },
   onAir: '', // version locale : écran affiché dans OBS ('' = en live)
   style: { theme: 'ilot', accent: '#9147ff' },
   sound: true, snd: 'carillon', sndUrl: '', vol: 60, hold: 6,
@@ -926,7 +926,7 @@ const DEF = {
     items: [], blurs: []
   },
   target: { kind: 'followers', title: 'Objectif followers', from: 0, to: 100 },
-  tkTarget: { kind: 'likes', title: 'Objectif j’aime', from: 0, to: 10000, auto: true },
+  butLive: { kind: 'coins', title: 'Objectif cadeaux', from: 0, to: 1000, auto: true },
   rain: false,
   hideCmd: true, fade: 0,
   chatOpt: { emotes: true, roles: true, avatars: true, noLinks: false, bots: 'nightbot, streamelements, streamlabs, moobot, wizebot', words: '' },
@@ -963,15 +963,17 @@ const ITEM = {
   serie: { type: 'serie', x: 0, y: 0, s: 36 },
   wish: { type: 'wish', gift: 'Rose', to: 50, x: 0, y: 0, s: 28 },
   bilan: { type: 'bilan', x: 0, y: 0, s: 28 },
-  cta: { type: 'cta', text: 'Tapote l’écran pour liker\nAbonne-toi pour ne rien rater\nPartage le live à tes amis', x: 0, y: 0, s: 32 },
+  cta: { type: 'cta', text: 'Abonne-toi pour ne rien rater\nPartage le live à tes amis', x: 0, y: 0, s: 32 },
   join: { type: 'join', x: 0, y: 0, s: 26 },
   bocal: { type: 'bocal', x: 0, y: 0, w: 260, h: 320, s: 44 },
   hearts: { type: 'hearts', x: 0, y: 0, w: 240, h: 560, s: 48 }
 };
 const ITEM_N = { text: 'Texte', image: 'Image', discord: 'Serveur Discord', social: 'Réseaux sociaux', events: 'Derniers événements', count: 'Compteur', banner: 'Bandeau défilant', cam: 'Cadre webcam', combo: 'Combo d’emotes',
   likes: 'J’aime', viewers: 'Spectateurs', topgift: 'Top cadeaux', toplike: 'Top j’aime', lastgift: 'Dernier cadeau', serie: 'Combo de cadeaux', wish: 'Cadeau souhaité', bilan: 'Bilan du live', cta: 'Appel à l’action', join: 'Arrivées', bocal: 'Bocal à cadeaux', hearts: 'Pluie de cœurs' };
-const TK_ITEMS = ['likes', 'viewers', 'topgift', 'toplike', 'lastgift', 'serie', 'wish', 'bilan', 'cta', 'join', 'bocal', 'hearts'];
-const SECRET = ['token', 'clientId', 'uid', 'login', 'spotify', 'lastfm', 'tiktok'];
+const SANS_KICK = ['likes', 'toplike', 'hearts', 'join', 'serie']; // Kick n’envoie rien pour eux
+const dispo = t => !BLOCS_PLUS.includes(t) || horsTw() && !(compte() === 'kick' && SANS_KICK.includes(t));
+const BLOCS_PLUS = ['likes', 'viewers', 'topgift', 'toplike', 'lastgift', 'serie', 'wish', 'bilan', 'cta', 'join', 'bocal', 'hearts'];
+const SECRET = ['token', 'clientId', 'uid', 'login', 'spotify', 'lastfm', 'kick', 'site'];
 const ls = {
   get: k => { try { return localStorage.getItem(k); } catch { return null; } },
   set: (k, v) => { try { localStorage.setItem(k, v); } catch {} }
@@ -998,7 +1000,7 @@ function load(raw) {
   merge(cfg, raw);
   for (const L of [cfg, cfg.vert]) {
     L.items = L.items.filter(i => isObj(i) && Object.keys(ITEM).includes(i.type)).map(i => merge({ ...ITEM[i.type] }, i));
-    if (L.compte !== 'tiktok') L.compte = 'twitch';
+    if (!['twitch', 'kick', 'site'].includes(L.compte)) L.compte = 'twitch';
     L.blurs = L.blurs.filter(b => isObj(b) && [b.x, b.y, b.w, b.h].every(Number.isFinite));
   }
   if (!Object.keys(SCREENS).includes(cfg.onAir)) cfg.onAir = '';
@@ -1019,7 +1021,7 @@ else {
 let ORI = MODE === 'overlay' ? (/[?&]vertical/.test(location.search) ? 'v' : 'h') : (ls.get('ovl.ori') === 'v' ? 'v' : 'h');
 let VIEW = SCREEN || (LOCAL && MODE === 'overlay' ? cfg.onAir : '');
 const lay = () => ORI === 'v' ? cfg.vert : cfg;
-const tk = () => lay().compte === 'tiktok'; // compte du format affiché
+const compte = () => lay().compte, horsTw = () => compte() !== 'twitch'; // compte du format affiché
 const SZ = () => ORI === 'v' ? { w: 1080, h: 1920 } : { w: 1920, h: 1080 };
 const pub = () => { const c = copyOf(cfg); SECRET.forEach(k => delete c[k]); return c; };
 function save(bump = true) {
@@ -1083,7 +1085,7 @@ function applyStyle() {
 function setSize() {
   const { w: W, h: H } = SZ();
   document.body.classList.toggle('vert', ORI === 'v');
-  document.body.classList.toggle('tk', tk());
+  ['twitch', 'kick', 'site'].forEach(c => document.body.classList.toggle('c-' + c, compte() === c));
   document.body.classList.toggle('screen', !!VIEW);
   stage.style.width = W + 'px'; stage.style.height = H + 'px';
   stage.style.setProperty('--sw', W + 'px'); stage.style.setProperty('--sh', H + 'px');
@@ -1144,8 +1146,8 @@ function renderAll() {
 /* ================= Textes, objectif, compte à rebours ================= */
 const live = { followers: null, viewers: null, jeu: '', debut: 0 };
 const STATS_DE = ['ovl.stats', MODE, ORI, SCREEN].join('.'); // chaque source OBS compte de son côté
-const statsKey = () => STATS_DE + (tk() ? '.tiktok' : ''); // et chaque compte aussi
-const statsLus = () => ({ follow: '', sub: '', raid: '', bits: '', key: '', n: 0, c: {}, ev: [], fin: 0, tk: null, ...json(ls.get(statsKey())) });
+const statsKey = () => STATS_DE + (horsTw() ? '.' + compte() : ''); // et chaque compte aussi
+const statsLus = () => ({ follow: '', sub: '', raid: '', bits: '', key: '', n: 0, c: {}, ev: [], fin: 0, live: null, ...json(ls.get(statsKey())) });
 const stats = statsLus();
 const two = n => String(n).padStart(2, '0');
 const clock = s => { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600); return (h ? h + ':' : '') + two(Math.floor(s / 60) % 60) + ':' + two(s % 60); };
@@ -1163,12 +1165,12 @@ const VARS = {
   dernier_sub: () => stats.sub || '…',
   dernier_raid: () => stats.raid || '…',
   derniers_bits: () => stats.bits || '…',
-  jaime: () => nb(TK().likes),
-  pieces: () => nb(TK().coins),
-  partages: () => nb(TK().shares),
-  dernier_cadeau: () => TK().last ? TK().last.gift + ' de ' + TK().last.n : '…',
-  top_cadeau: () => { const u = topTK('c', 1)[0]; return u ? u.n : '…'; },
-  top_jaime: () => { const u = topTK('l', 1)[0]; return u ? u.n : '…'; },
+  jaime: () => nb(cumul().likes),
+  pieces: () => nb(cumul().coins),
+  partages: () => nb(cumul().shares),
+  dernier_cadeau: () => cumul().last ? cumul().last.gift + ' de ' + cumul().last.n : '…',
+  top_cadeau: () => { const u = premiers('c', 1)[0]; return u ? u.n : '…'; },
+  top_jaime: () => { const u = premiers('l', 1)[0]; return u ? u.n : '…'; },
   musique: () => SP.track && SP.track.id !== 'demo' ? SP.track.name + (SP.track.artist ? ', ' + SP.track.artist : '') : '…',
   top_chat: () => { const b = [...talk.values()].sort((x, y) => y.n - x.n)[0]; return b ? b.name : '…'; }
 };
@@ -1190,10 +1192,10 @@ function renderScreen() {
   put($('#screen h2'), s.title); put($('#screen p'), s.sub);
   if (MODE === 'edit') countdown(s.min); else tick();
 }
-const target = () => tk() ? cfg.tkTarget : cfg.target;
+const target = () => !horsTw() ? cfg.target : compte() === 'kick' && /likes|shares/.test(cfg.butLive.kind) ? { ...cfg.butLive, kind: 'coins' } : cfg.butLive;
 function goalNow() {
   const t = target();
-  if (t.kind === 'likes') return TK().likes;
+  if (t.kind === 'likes') return cumul().likes;
   if (t.kind === 'followers' && live.followers != null) return live.followers;
   return t.from + (stats.key === t.kind + '|' + t.from ? stats.n : 0);
 }
@@ -1206,7 +1208,8 @@ function renderGoal() {
 function track(a) {
   const slot = { follow: 'follow', sub: 'sub', prime: 'sub', resub: 'sub', gift: 'sub', giftN: 'sub', raid: 'raid', bits: 'bits' }[a.k];
   if (slot) stats[slot] = a.title;
-  const kind = { follow: 'followers', sub: 'subs', prime: 'subs', gift: 'subs', giftN: 'subs', bits: 'bits', tgift: 'coins', share: 'shares', ...(tk() && { resub: '' }) }[a.k], t = target();
+  const kind = { follow: 'followers', sub: 'subs', prime: 'subs', gift: 'subs', giftN: 'subs', bits: 'bits', tgift: 'coins', share: 'shares', ...(horsTw() && { resub: '' }) }[a.k], t = target();
+  if (horsTw() && kind === 'subs') { cumul().subs = (cumul().subs || 0) + a.n; garder(); }
   if (kind === 'followers' && live.followers != null) live.followers++;
   if (kind === t.kind) {
     const key = t.kind + '|' + t.from;
@@ -1226,12 +1229,15 @@ async function helix(path) {
 }
 async function pollLive() {
   clearTimeout(pollLive.t); pollLive.t = setTimeout(pollLive, 60000);
-  if (cfg.token && cfg.uid && !tk()) {
+  if (cfg.token && cfg.uid && !horsTw()) {
     const [f, s] = await Promise.all([helix('channels/followers?first=1&broadcaster_id=' + cfg.uid), helix('streams?user_id=' + cfg.uid)]);
-    if (tk()) return; // format changé pendant la réponse
+    if (horsTw()) return; // format changé pendant la réponse
     if (f) { live.followers = f.total; if (f.data && f.data[0]) stats.follow = f.data[0].user_name; }
     if (s) { const d = s.data[0]; live.viewers = d ? d.viewer_count : 0; live.jeu = d ? d.game_name : ''; live.debut = d ? Date.parse(d.started_at) : 0; }
     renderGoal();
+  } else if (compte() === 'kick' && cfg.kick && siteSock) {
+    const c = await chaineKick().catch(() => null);
+    if (c && compte() === 'kick') infosKick(c);
   }
 }
 
@@ -1263,6 +1269,7 @@ const PATHS = {
 const icon = id => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${PATHS[id] || PATHS.sub}"/></svg>`;
 
 /* ================= Alertes ================= */
+const pieces = () => compte() === 'kick' ? 'Kicks' : 'pièces';
 const TIER = { '1000': 'Tier 1', '2000': 'Tier 2', '3000': 'Tier 3', Prime: 'Prime' };
 const alertOf = (kind, title, v, meta, n = 1) =>
   ({ k: kind, src: lay().compte, title, sub: fill(cfg.text[kind] || DEF.text[kind], { nom: title, ...v }).trim() || 'a envoyé des bits', meta, n });
@@ -1276,12 +1283,12 @@ const A = {
   giftN: (g, n) => alertOf('giftN', g, { nb: n }, '×' + n, n),
   raid: (n, v) => alertOf('raid', n, { nb: v }, `${v} viewers`, v),
   bits: (n, b, msg) => alertOf('bits', n, { nb: b, message: msg || '' }, `${b} bits`, b),
-  reward: (n, t, cost) => alertOf('reward', n, { recompense: t, nb: cost }, `${cost} pts`),
+  reward: (n, t, cost) => alertOf('reward', n, { recompense: t, nb: cost }, cost ? `${cost} pts` : ''),
   so: n => alertOf('so', n, {}, ''),
-  // TikTok : « u » vient de qui(), avec le nom et la photo
+  // Kick et autres sites : « u » a le nom et la photo
   ab: u => ({ ...A.follow(u.name), av: u.img }),
   membre: (u, mois) => ({ ...alertOf(mois > 1 ? 'resub' : 'sub', u.name, { mois, palier: '', message: '' }, ''), av: u.img }),
-  tgift: (u, g, n) => ({ ...alertOf('tgift', u.name, { nb: n, cadeau: g.name, pieces: g.coins * n }, g.coins ? nb(g.coins * n) + ' pièces' : '', g.coins * n), img: g.img }),
+  tgift: (u, g, n) => ({ ...alertOf('tgift', u.name, { nb: n, cadeau: g.name, pieces: g.coins * n }, g.coins ? nb(g.coins * n) + ' ' + pieces() : '', g.coins * n), img: g.img }),
   like: n => alertOf('like', nb(n) + ' j’aime', { nb: n }, '', n),
   share: u => ({ ...alertOf('share', u.name, {}, ''), av: u.img })
 };
@@ -1342,7 +1349,7 @@ let ac, srcOn = true;
 function alone(fn) {
   if (!srcOn) return;
   if (!navigator.locks) return fn();
-  navigator.locks.request('ovl-son' + (tk() ? '-tiktok' : ''), { ifAvailable: true }, l => { if (l) { fn(); return new Promise(r => setTimeout(r, 1500)); } });
+  navigator.locks.request('ovl-son' + (horsTw() ? '-' + compte() : ''), { ifAvailable: true }, l => { if (l) { fn(); return new Promise(r => setTimeout(r, 1500)); } });
 }
 function play(name) {
   try {
@@ -1416,7 +1423,9 @@ function renderText(el, text, emotes) {
   });
   ranges.sort((a, b) => a.s - b.s);
   const add = (src, alt) => { const img = new Image(); img.src = src; img.className = 'emote'; img.alt = alt; el.append(img); seen.push(src); };
-  const words = t => clean(t).split(/(\s+)/).forEach(w => {
+  const words = t => clean(t).split(/(\s+|\[emote:\d+:[^\]]*\])/).forEach(w => {
+    const k = compte() === 'kick' && /^\[emote:(\d+):([^\]]*)\]$/.exec(w);
+    if (k) return add(`https://files.kick.com/emotes/${k[1]}/fullsize`, k[2]);
     const src = cfg.chatOpt.emotes && EXT.get(w);
     if (src) add(src, w); else if (w) el.append(w);
   });
@@ -1566,7 +1575,7 @@ function parseIRC(line) {
   const parts = rest.split(' ');
   return { tags, prefix, cmd: parts[0], params: parts.slice(1), trailing };
 }
-// Commandes, votes et tirage : pareil sur Twitch et TikTok. Vrai si le message doit rester caché
+// Commandes, votes et tirage : pareil sur tous les sites. Vrai si le message doit rester caché
 function commande({ text, mod, graine, user, name }) {
   const cmd = /^!(\w+)\s*(.*)$/.exec(text);
   if (cmd && mod) {
@@ -1575,7 +1584,7 @@ function commande({ text, mod, graine, user, name }) {
     else if (cmd[1] === 'rebours') countdown(parseFloat(cmd[2]) || 0);
     else if (cmd[1] === 'cadeau') giveStart(cmd[2]);
     else if (cmd[1] === 'tirage') giveDraw(graine);
-    else if (cmd[1] === 'so' && !tk()) { const n = cmd[2].replace(/^@/, '').trim(); if (/^\w{2,25}$/.test(n)) push(A.so(n)); }
+    else if (cmd[1] === 'so' && !horsTw()) { const n = cmd[2].replace(/^@/, '').trim(); if (/^\w{2,25}$/.test(n)) push(A.so(n)); }
     else if ([...cfg.items, ...cfg.vert.items].some(i => i.type === 'count' && i.cmd === cmd[1])) count({ cmd: cmd[1], v: cmd[2] || '+1' });
   }
   if (give && !give.win && cmd && cmd[1] === 'participer') { give.who.set(user, name); renderPoll(); }
@@ -1588,7 +1597,7 @@ function startIRC() {
   const gen = ++ircGen;
   try { irc && irc.close(); } catch {}
   irc = null; roomId = '';
-  if (tk()) return;
+  if (horsTw()) return;
   const ch = cfg.channel.toLowerCase().replace(/^#/, '').trim();
   if (!ch) { setStatus('irc', '', 'Chaîne non renseignée'); return; }
   setStatus('irc', 'wait', 'Connexion au chat…');
@@ -1659,9 +1668,9 @@ function onIRC(line, ws, ch) {
 
 /* ================= EventSub : follows et points de chaîne ================= */
 let esGen = 0, esSock = null;
-function startES() { const gen = ++esGen; if (esSock && tk()) esSock.close(); esSock = null; openES('wss://eventsub.wss.twitch.tv/ws', false, gen); }
+function startES() { const gen = ++esGen; if (esSock && horsTw()) esSock.close(); esSock = null; openES('wss://eventsub.wss.twitch.tv/ws', false, gen); }
 function openES(url, isRe, gen) {
-  if (tk()) return;
+  if (horsTw()) return;
   if (!cfg.token || !cfg.uid) { setStatus('es', '', 'Compte non connecté'); return; }
   if (!isRe) setStatus('es', 'wait', 'Connexion…');
   const ws = new WebSocket(url);
@@ -1718,55 +1727,50 @@ function onES(type, e) {
   else if (type.startsWith('channel.channel_points')) push(A.reward(e.user_name, e.reward.title, e.reward.cost));
 }
 
-/* ================= TikTok : chat, cadeaux, j’aime, abonnés, partages =================
-   TikTok n’a pas d’accès officiel aux lives : on passe par Euler Stream, avec la clé de la personne.
-   Messages { messages: [{ type, data }] }. Le faux live utilise les mêmes champs, sans « user ». */
-const neufTK = () => ({ at: 0, likes: 0, coins: 0, shares: 0, abos: 0, palier: null, who: {}, gifts: {}, last: null, jar: [] });
-const TK = () => stats.tk || (stats.tk = neufTK());
-const topTK = (cle, n) => Object.values(TK().who).filter(u => u[cle] > 0).sort((a, b) => b[cle] - a[cle]).slice(0, n);
-const pseudoTK = v => (/@([\w.]+)/.exec(v) || [])[1] || v.trim();
+/* ================= Kick et autres sites =================
+   Autre site : chaque message est { event, data }, avec un event de la liste EVT.
+   Mêmes champs que les outils courants de live : uniqueId, nickname, comment, giftName, repeatCount… */
+const neuf = () => ({ at: 0, likes: 0, coins: 0, shares: 0, abos: 0, palier: null, id: 0, who: {}, gifts: {}, last: null, jar: [] });
+const cumul = () => stats.live || (stats.live = neuf());
+const premiers = (cle, n) => Object.values(cumul().who).filter(u => u[cle] > 0).sort((a, b) => b[cle] - a[cle]).slice(0, n);
 const vus = { msg: new Set(), follow: new Set(), share: new Set() };
 const series = new Map(); // cadeaux envoyés en rafale, pas encore terminés
 let serie = null, arrivee = null, keepT = 0;
-const keepTK = () => { TK().at = Date.now(); keepT ||= setTimeout(() => { keepT = 0; keep(); }, 1000); };
-function zeroTK() { stats.tk = neufTK(); stats.key = ''; stats.n = 0; vus.follow.clear(); vus.share.clear(); keep(); renderGoal(); tick(); }
+const garder = () => { cumul().at = Date.now(); keepT ||= setTimeout(() => { keepT = 0; keep(); }, 1000); };
+function zeroLive() { stats.live = neuf(); stats.key = ''; stats.n = 0; vus.follow.clear(); vus.share.clear(); keep(); renderGoal(); tick(); }
 
 const https = u => /^https:\/\//.test(u || '') ? u : '';
-const image = o => o ? https((o.url || o.urlList || [])[0] || o.imageUrl) : '';
 function qui(d) {
-  const u = d.user || d, id = String(u.uniqueId || u.displayId || u.userId || u.idStr || u.nickname || '');
-  return { id, name: String(u.nickname || id || 'Quelqu’un'), img: https(u.profilePictureUrl) || image(u.profilePicture || u.profilePictureMedium || u.avatarThumb || u.avatarLarge) };
+  const u = d.user || d, id = String(u.uniqueId || u.userId || u.nickname || '');
+  return { id, name: String(u.nickname || id || 'Quelqu’un'), img: https(u.profilePictureUrl) };
 }
-function compteTK(u, cle, n) {
-  const W = TK().who, k = '@' + u.id, x = W[k] ||= { n: u.name, i: u.img, c: 0, l: 0 };
+function ajouter(u, cle, n) {
+  const W = cumul().who, k = '@' + u.id, x = W[k] ||= { n: u.name, i: u.img, c: 0, l: 0 };
   x.n = u.name; x.i = u.img || x.i; x[cle] += n;
   const l = Object.entries(W); // un gros live a des milliers de spectateurs : on garde les plus actifs
-  if (l.length > 600) TK().who = Object.fromEntries(l.sort((a, b) => b[1].c - a[1].c || b[1].l - a[1].l).slice(0, 400));
+  if (l.length > 600) cumul().who = Object.fromEntries(l.sort((a, b) => b[1].c - a[1].c || b[1].l - a[1].l).slice(0, 400));
 }
 const une = (type, id) => !vus[type].has(id) && !!vus[type].add(id); // s’abonner dix fois de suite ne compte qu’une fois
 function cadeau(u, g, n) {
-  const t = TK(), k = '@' + g.name.toLowerCase(), x = t.gifts[k] ||= { name: g.name, n: 0, img: g.img };
+  const t = cumul(), k = '@' + g.name.toLowerCase(), x = t.gifts[k] ||= { name: g.name, n: 0, img: g.img };
   x.n += n; x.img = g.img || x.img; t.coins += g.coins * n;
-  compteTK(u, 'c', g.coins * n);
+  ajouter(u, 'c', g.coins * n);
   t.last = { n: u.name, gift: g.name, img: g.img, nb: n };
   for (let i = 0; i < Math.min(n, 10); i++) t.jar.push([g.img, (t.jar.at(-1)?.[1] ?? -1) + 1]);
   t.jar = t.jar.slice(-60);
-  push(A.tgift(u, g, n), !!simT); keepTK(); tick();
+  push(A.tgift(u, g, n), !!simT); garder(); tick();
 }
-const TT = {
+const EVT = {
   chat(d) {
-    const u = qui(d), r = d.userIdentity || {}, moi = u.id.toLowerCase() === cfg.tiktok.user.toLowerCase() && !!u.id;
-    const mod = moi || !!r.isModeratorOfAnchor, sub = !!r.isSubscriberOfAnchor;
-    const text = String(d.comment ?? d.content ?? ''), imgs = (d.emotes || []).map(e => image(e.emote && e.emote.image)).filter(Boolean).slice(0, 6);
+    const u = qui(d), text = String(d.comment ?? ''), imgs = (d.emotes || []).map(e => https(e.emoteImageUrl)).filter(Boolean).slice(0, 6);
     if (!text && !imgs.length) return;
-    if (commande({ text, mod, graine: idTK(d) || text, user: u.id, name: u.name })) return;
-    addChat({ name: u.name, user: u.id, id: idTK(d), text, imgs, img: u.img, badges: moi ? 'broadcaster/1' : mod ? 'moderator/1' : sub ? 'subscriber/1' : '' });
+    if (commande({ text, mod: !!(d.isHost || d.isModerator), graine: idDe(d) || text, user: u.id, name: u.name })) return;
+    addChat({ name: u.name, user: u.id, id: idDe(d), text, imgs, img: u.img, badges: d.isHost ? 'broadcaster/1' : d.isModerator ? 'moderator/1' : d.isSubscriber ? 'subscriber/1' : '' });
   },
   gift(d) {
-    const u = qui(d), x = d.giftDetails || d.gift || {}, n = Math.max(1, +d.repeatCount || 1), type = d.giftType ?? x.giftType ?? x.type;
-    const g = { name: String(d.giftName || x.giftName || x.name || 'Cadeau'), coins: +(d.diamondCount ?? x.diamondCount) || 0, img: https(d.giftPictureUrl) || image(x.giftImage || x.image || x.icon) };
-    if (+type !== 1) return cadeau(u, g, n);
-    // Envoi en rafale : TikTok répète le message avec un total qui monte, puis « repeatEnd »
+    const u = qui(d), n = Math.max(1, +d.repeatCount || 1), g = { name: String(d.giftName || 'Cadeau'), coins: +d.diamondCount || 0, img: https(d.giftPictureUrl) };
+    if (+d.giftType !== 1) return cadeau(u, g, n);
+    // Envoi en rafale (giftType 1) : le message est répété avec un total qui monte, puis « repeatEnd »
     const k = [u.id, d.giftId ?? g.name, d.groupId].join('|'), s = series.get(k) || { n: 0 };
     s.n = Math.max(s.n, n); clearTimeout(s.t); series.set(k, s);
     serie = { u, g, n: s.n, at: Date.now() }; drawBlocs();
@@ -1774,70 +1778,132 @@ const TT = {
     if (d.repeatEnd) fin(); else s.t = setTimeout(fin, 15000); // la fin s’est perdue : on compte quand même
   },
   like(d) {
-    const u = qui(d), n = +d.likeCount || 1, total = +(d.totalLikeCount ?? d.total) || 0, t = TK();
-    if (total && total < t.likes / 2) { zeroTK(); return TT.like(d); } // le total repart de zéro à chaque live
+    const u = qui(d), n = +d.likeCount || 1, total = +d.totalLikeCount || 0, t = cumul();
+    if (total && total < t.likes / 2) { zeroLive(); return EVT.like(d); } // le total repart de zéro à chaque live
     t.likes = Math.max(t.likes + (total ? 0 : n), total);
-    compteTK(u, 'l', n); coeurs(n);
+    ajouter(u, 'l', n); coeurs(n);
     const pas = Math.max(1, cfg.min.like), p = Math.floor(t.likes / pas);
     if (t.palier != null && p > t.palier) push(A.like(p * pas), !!simT);
-    t.palier = p; keepTK(); renderGoal(); tick();
+    t.palier = p; garder(); renderGoal(); tick();
   },
-  follow(d) { const u = qui(d); if (une('follow', u.id)) { TK().abos++; push(A.ab(u), !!simT); keepTK(); } },
-  share(d) { const u = qui(d); if (une('share', u.id)) { TK().shares++; push(A.share(u), !!simT); keepTK(); } },
+  follow(d) { const u = qui(d); if (une('follow', u.id)) { cumul().abos++; push(A.ab(u), !!simT); garder(); } },
+  share(d) { const u = qui(d); if (une('share', u.id)) { cumul().shares++; push(A.share(u), !!simT); garder(); } },
   subscribe(d) { push(A.membre(qui(d), +d.subMonth || 1), !!simT); },
   roomUser(d) {
     live.viewers = +d.viewerCount || 0;
-    // TikTok connaît les dons faits avant notre connexion : on garde le plus grand des deux totaux
-    for (const v of d.ranksList || []) if (v.user && +v.coinCount > 0) { const u = qui(v); compteTK(u, 'c', 0); const x = TK().who['@' + u.id]; if (x) x.c = Math.max(x.c, +v.coinCount); }
-    keepTK(); tick();
+    // Le site connaît les dons faits avant notre connexion : on garde le plus grand des deux totaux
+    for (const v of d.topViewers || []) if (v.user && +v.coinCount > 0) { const u = qui(v); ajouter(u, 'c', 0); const x = cumul().who['@' + u.id]; if (x) x.c = Math.max(x.c, +v.coinCount); }
+    garder(); tick();
   },
+  raid(d) { push(A.raid(qui(d).name, +d.viewerCount || 0), !!simT); },
   member(d) { arrivee = { u: qui(d), at: Date.now() }; drawBlocs(); }
 };
-const idTK = d => String(d.msgId || (d.common && d.common.msgId) || '');
-function recuTK(nom, d) {
-  if (!Object.hasOwn(TT, nom) || !isObj(d)) return;
-  ttN = 0; if (stopSim) stopSim(); // le vrai live passe avant le faux
-  const id = idTK(d) && nom + idTK(d);
+const idDe = d => String(d.msgId || '');
+function recu(nom, d) {
+  if (!Object.hasOwn(EVT, nom) || !isObj(d)) return;
+  if (stopSim) stopSim(); // le vrai live passe avant le faux
+  setStatus('site', 'on', 'Relié, des événements arrivent');
+  const id = idDe(d) && nom + idDe(d);
   if (id) { if (vus.msg.has(id)) return; vus.msg.add(id); if (vus.msg.size > 2000) vus.msg = new Set([...vus.msg].slice(-1000)); }
-  if (TK().at && Date.now() - TK().at > 6 * 3600000) zeroTK(); // un autre live
-  try { TT[nom](d); } catch (e) { console.warn('TikTok', nom, e); } // service non officiel : un message inattendu ne doit rien casser
+  if (cumul().at && Date.now() - cumul().at > 6 * 3600000) zeroLive(); // un autre live
+  try { EVT[nom](d); } catch (e) { console.warn('Événement', nom, e); } // un message inattendu ne doit rien casser
 }
-const EULER = { WebcastChatMessage: 'chat', WebcastGiftMessage: 'gift', WebcastLikeMessage: 'like', WebcastRoomUserSeqMessage: 'roomUser', WebcastMemberMessage: 'member', WebcastSubNotifyMessage: 'subscribe' };
-function onEuler(m) {
-  if (m.type !== 'WebcastSocialMessage') return recuTK(EULER[m.type], m.data);
-  const c = (m.data && m.data.common && m.data.common.displayText) || {}, k = String(c.key || c.displayType || '');
-  if (k.includes('follow')) recuTK('follow', m.data); else if (k.includes('share')) recuTK('share', m.data);
+/* ---------- Connexion : Kick, ou l’adresse donnée par la personne ---------- */
+let siteSock = null, siteGen = 0, siteT = 0;
+function startSite() {
+  const gen = ++siteGen, quoi = lay().compte;
+  clearTimeout(siteT); try { siteSock && siteSock.close(); } catch {}
+  siteSock = null;
+  if (quoi === 'kick') ouvrirKick(gen); else if (quoi === 'site') ouvrirSite(gen);
 }
-// Code de fermeture d’Euler Stream → message, et secondes avant de réessayer (0 : inutile)
-const FERME = {
-  4005: ['Live terminé', 60], 4404: ['Pas en live pour l’instant', 60], 4429: ['Limite gratuite atteinte', 600],
-  4400: ['Pseudo TikTok refusé', 0], 4401: ['Clé refusée', 0], 4403: ['Accès à ce live refusé', 0]
-};
-let ttSock = null, ttGen = 0, ttT = 0, ttN = 0; // ttN : essais ratés de suite
-function startTT() {
-  const gen = ++ttGen, { user, key } = cfg.tiktok;
-  clearTimeout(ttT); try { ttSock && ttSock.close(); } catch {}
-  ttSock = null;
-  if (!tk()) return;
-  if (!user || !key) { setStatus('tt', '', 'TikTok : il manque ' + (user ? 'la clé' : 'ton pseudo')); return; }
-  setStatus('tt', 'wait', 'Connexion à TikTok…');
-  let ws;
-  try { ws = ttSock = new WebSocket('wss://ws.eulerstream.com?' + new URLSearchParams({ uniqueId: pseudoTK(user), apiKey: key, 'features.schemaVersion': 'v2' })); }
-  catch { setStatus('tt', 'off', 'TikTok : connexion impossible'); return; }
-  ws.onopen = () => { if (gen === ttGen) setStatus('tt', 'on', 'TikTok : relié au live de @' + pseudoTK(user)); };
+const encore = (gen, s) => { if (gen === siteGen) siteT = setTimeout(startSite, s * 1000); };
+
+// N’importe quel outil qui envoie { event, data } : voir wiki/Kick-et-autres-sites.md
+function ouvrirSite(gen) {
+  const url = cfg.site.url.trim();
+  if (!url) { setStatus('site', '', 'Adresse non renseignée'); return; }
+  let ws; setStatus('site', 'wait', 'Connexion…');
+  try { ws = siteSock = new WebSocket(url); } catch { setStatus('site', 'off', 'Adresse refusée : elle doit commencer par ws:// ou wss://'); return; }
+  ws.onopen = () => { if (gen === siteGen) setStatus('site', 'on', 'Relié, en attente du live'); };
   ws.onmessage = e => {
-    if (gen !== ttGen) return;
-    const m = typeof e.data === 'string' && json(e.data); if (!isObj(m)) return;
-    (Array.isArray(m.messages) ? m.messages : [m]).filter(isObj).forEach(onEuler);
+    const m = gen === siteGen && typeof e.data === 'string' && json(e.data);
+    if (isObj(m)) recu(m.event, m.data);
   };
-  ws.onclose = e => {
-    if (gen !== ttGen) return;
-    const [texte, s] = FERME[e.code] || ['TikTok : connexion coupée', 15];
-    setStatus('tt', s ? 'wait' : 'off', texte); live.viewers = null;
-    // Le compte gratuit limite les essais à 1 500 par jour : de plus en plus espacés, jusqu’à 5 min
-    if (s) ttT = setTimeout(startTT, Math.max(s, Math.min(300, s * 1.5 ** ttN++)) * 1000);
-  };
+  ws.onclose = () => { if (gen === siteGen) { setStatus('site', 'wait', 'Rien ne répond à cette adresse, nouvel essai…'); live.viewers = null; encore(gen, 5); } };
 }
+
+/* Kick : le flux public que lit le site kick.com lui-même (Pusher), sans clé ni compte.
+   Accès non officiel. L’officiel demande un serveur sur internet pour recevoir les événements.
+   Kick n’envoie pas le nom des nouveaux followers ici : seul leur nombre est connu. */
+const KICK_FLUX = 'wss://ws-us2.pusher.com/app/34bf7a0ff419a2a775b9?protocol=7&client=js&version=8.4.0&flash=false';
+const pseudoKick = v => v.trim().replace(/^(https?:\/\/)?(www\.)?kick\.com\//i, '').replace(/^@/, '').split(/[/?#]/)[0].toLowerCase();
+async function chaineKick() {
+  const r = await fetch('https://kick.com/api/v2/channels/' + encodeURIComponent(pseudoKick(cfg.kick)), { credentials: 'omit' });
+  if (r.status === 404) return null;
+  if (!r.ok) throw new Error('Kick ' + r.status);
+  return r.json();
+}
+function infosKick(c) {
+  const l = c.livestream;
+  live.followers = c.followers_count ?? null; live.viewers = l ? l.viewer_count : 0;
+  live.jeu = (l && l.categories && l.categories[0] && l.categories[0].name) || '';
+  live.debut = l && l.start_time ? Date.parse(l.start_time.replace(' ', 'T') + 'Z') : 0;
+  if (l && l.id !== cumul().id) { if (cumul().id) zeroLive(); cumul().id = l.id; garder(); } // un autre live commence
+  renderGoal(); tick();
+}
+async function ouvrirKick(gen) {
+  if (!cfg.kick) { setStatus('site', '', 'Chaîne Kick non renseignée'); return; }
+  setStatus('site', 'wait', 'Connexion à Kick…');
+  let c; try { c = await chaineKick(); } catch { if (gen === siteGen) setStatus('site', 'wait', 'Kick ne répond pas, nouvel essai…'); encore(gen, 20); return; }
+  if (gen !== siteGen) return;
+  if (!c || !c.chatroom) { setStatus('site', 'off', 'Chaîne Kick introuvable'); return; }
+  infosKick(c);
+  const ws = siteSock = new WebSocket(KICK_FLUX), deja = new Map(); let vu = Date.now();
+  const dire = (event, data) => { if (ws.readyState === 1) ws.send(JSON.stringify({ event, data })); };
+  const veille = setInterval(() => { // une connexion coupée sans prévenir ne se voit qu’au silence
+    if (gen !== siteGen) return clearInterval(veille);
+    if (Date.now() - vu > 150000) ws.close(); else dire('pusher:ping', {});
+  }, 60000);
+  ws.onmessage = e => {
+    if (gen !== siteGen) return;
+    vu = Date.now();
+    const m = json(e.data); if (!isObj(m)) return;
+    if (m.event === 'pusher:ping') return dire('pusher:pong', {});
+    if (m.event === 'pusher:connection_established') {
+      for (const channel of [`chatrooms.${c.chatroom.id}.v2`, 'chatroom_' + c.chatroom.id, 'channel.' + c.id, 'channel_' + c.id]) dire('pusher:subscribe', { auth: '', channel });
+      return setStatus('site', 'on', 'Relié à Kick : ' + ((c.user && c.user.username) || c.slug));
+    }
+    const nom = String(m.event).replace('App\\Events\\', ''), d = typeof m.data === 'string' ? json(m.data) : m.data;
+    if (!Object.hasOwn(KICK, nom) || !isObj(d)) return;
+    const cle = nom + m.data, avant = deja.get(cle); // Kick envoie parfois la même chose sur deux canaux
+    if (avant && avant.ch !== m.channel && Date.now() - avant.at < 5000) return;
+    deja.set(cle, { ch: m.channel, at: Date.now() }); if (deja.size > 200) deja.delete(deja.keys().next().value);
+    if (stopSim) stopSim();
+    try { KICK[nom](d); } catch (x) { console.warn('Kick', nom, x); }
+  };
+  ws.onclose = () => { clearInterval(veille); if (gen === siteGen) { setStatus('site', 'wait', 'Kick : reconnexion…'); encore(gen, 5); } };
+}
+const KICK_ROLES = ['broadcaster', 'moderator', 'vip', 'subscriber'];
+const KICK = {
+  ChatMessageEvent(d) {
+    const s = d.sender || {}, id = s.identity || {}, roles = (id.badges || []).map(b => b.type).filter(r => KICK_ROLES.includes(r)), name = String(s.username || 'Quelqu’un'), text = String(d.content || '');
+    if (commande({ text, mod: roles.includes('broadcaster') || roles.includes('moderator'), graine: String(d.id), user: name, name })) return;
+    addChat({ name, user: name, id: String(d.id || ''), text, color: id.color, badges: roles.map(r => r + '/1').join(',') });
+  },
+  MessageDeletedEvent(d) { const id = d.message && d.message.id; if (id) dropChat(e => e.dataset.id === id); },
+  UserBannedEvent(d) { const n = d.user && d.user.username; if (n) dropChat(e => e.dataset.user === n); },
+  SubscriptionEvent(d) { push(A.membre({ name: String(d.username) }, +d.months || 1)); },
+  GiftedSubscriptionsEvent(d) {
+    const g = String(d.gifter_username || 'Anonyme'), l = d.gifted_usernames || [];
+    push(l.length === 1 ? A.gift(g, String(l[0])) : A.giftN(g, l.length || 1));
+  },
+  StreamHostEvent(d) { push(A.raid(String(d.host_username), +d.number_viewers || 0)); },
+  RewardRedeemedEvent(d) { push(A.reward(String(d.username), String(d.reward_title))); },
+  KicksGifted(d) {
+    const s = d.sender || {}, g = d.gift || {}, name = String(s.username || 'Quelqu’un');
+    cadeau({ id: name, name, img: '' }, { name: String(g.name || 'Kicks'), coins: +g.amount || 0, img: '' }, 1);
+  }
+};
 
 /* ---------- Un seul compte à la fois : celui du format affiché ---------- */
 let relie = '';
@@ -1852,8 +1918,8 @@ function relier() {
     queue.length = 0; talk.clear(); dropChat(() => true); poll = give = null; clearTimeout(pollT);
   }
   Object.assign(live, { followers: null, viewers: null, jeu: '', debut: 0 });
-  document.body.classList.toggle('tk', tk());
-  relie = quoi; startIRC(); startES(); startTT(); pollLive();
+  ['twitch', 'kick', 'site'].forEach(c => document.body.classList.toggle('c-' + c, compte() === c));
+  relie = quoi; startIRC(); startES(); startSite(); pollLive();
 }
 
 /* ---------- Faux live de 20 s, pour voir tous les blocs bouger ---------- */
@@ -1861,20 +1927,20 @@ let stopSim = null;
 function simuler() {
   if (stopSim) stopSim();
   if (keepT) { clearTimeout(keepT); keepT = 0; keep(); }
-  const garde = copyOf(stats), vues = live.viewers; let i = 0;
+  const K = compte() === 'kick', garde = copyOf(stats), vues = live.viewers; let i = 0; // sur Kick, les vrais compteurs restent
   const u = () => { const n = rnd(NAMES); return { uniqueId: 'faux_' + n, nickname: n }; }, rafale = u();
-  stats.tk = { ...neufTK(), palier: 0 };
-  stopSim = () => { clearInterval(simT); simT = 0; stopSim = null; series.forEach(x => clearTimeout(x.t)); series.clear(); Object.assign(stats, garde); live.viewers = vues; vus.follow.clear(); vus.share.clear(); renderGoal(); tick(); };
+  stats.live = { ...neuf(), palier: 0 };
+  stopSim = () => { clearInterval(simT); simT = 0; stopSim = null; series.forEach(x => clearTimeout(x.t)); series.clear(); Object.assign(stats, garde); if (!K) live.viewers = vues; vus.follow.clear(); vus.share.clear(); renderGoal(); tick(); };
   simT = setInterval(() => {
     i++;
-    TT.like({ ...u(), likeCount: 5 + Math.floor(Math.random() * 20), totalLikeCount: i * 173 });
-    if (i % 3 === 0) TT.chat({ ...u(), comment: rnd(SAMPLES)[0] });
-    if (i % 5 === 0) TT.member(u());
-    if (i % 4 === 0) TT.roomUser({ viewerCount: 40 + i * 3 });
-    if (i % 6 === 0) TT.gift({ ...u(), giftName: rnd(['Rose', 'GG', 'Doughnut']), diamondCount: rnd([1, 5, 30]), giftType: 2, repeatCount: 1 });
-    if (i >= 12 && i <= 20) TT.gift({ ...rafale, giftId: 1, giftName: 'Rose', diamondCount: 1, giftType: 1, repeatCount: i - 11, repeatEnd: i === 20 });
-    if (i === 3) TT.follow(u());
-    if (i === 9) TT.share(u());
+    if (!K) EVT.like({ ...u(), likeCount: 5 + Math.floor(Math.random() * 20), totalLikeCount: i * 173 });
+    if (i % 3 === 0) EVT.chat({ ...u(), comment: rnd(SAMPLES)[0] });
+    if (!K && i % 5 === 0) EVT.member(u());
+    if (!K && i % 4 === 0) EVT.roomUser({ viewerCount: 40 + i * 3 });
+    if (i % 6 === 0) EVT.gift({ ...u(), giftName: rnd(['Rose', 'GG', 'Doughnut']), diamondCount: rnd([1, 5, 30]), giftType: 2, repeatCount: 1 });
+    if (!K && i >= 12 && i <= 20) EVT.gift({ ...rafale, giftId: 1, giftName: 'Rose', diamondCount: 1, giftType: 1, repeatCount: i - 11, repeatEnd: i === 20 });
+    if (i === 3) (K ? EVT.subscribe : EVT.follow)(u());
+    if (i === 9) (K ? EVT.raid : EVT.share)({ ...u(), viewerCount: 42 });
     if (i >= 40) stopSim();
   }, 500);
 }
@@ -1916,24 +1982,40 @@ async function validate() {
   }
   save(false);
 }
+// Identifiant public de l’application Twitch du logiciel (dev.twitch.tv/console, redirection http://localhost:17171/). Vide : chacun met le sien
+const TWITCH_ID = '';
+let etatTw = '';
 async function handleAuth() {
   if (!location.hash.includes('access_token')) return;
   const p = new URLSearchParams(location.hash.slice(1));
   try { history.replaceState(null, '', location.pathname + location.search); } catch {}
   let st = null; try { st = sessionStorage.getItem('ovl.state'); } catch {}
+  if (LOCAL && LOCAL.app && !st) { // ouvert dans le navigateur : le logiciel, qui a demandé la connexion, vérifie « state » et garde le jeton
+    await fetch('/action', { method: 'POST', body: JSON.stringify({ do: 'twitch', state: p.get('state'), token: p.get('access_token') }) });
+    document.body.className = ''; document.body.innerHTML = '<p style="font:20px system-ui;padding:3em;color:#fff">C’est accepté. Tu peux fermer cet onglet et revenir dans le logiciel.</p>';
+    return true;
+  }
   if (!p.get('state') || p.get('state') !== st) { toast('Connexion refusée (état invalide)'); return; }
   cfg.token = p.get('access_token');
   await validate();
 }
 async function login() {
-  if (!cfg.clientId) { toast('Renseigne d’abord ton Client ID'); return; }
-  const st = crypto.randomUUID();
-  try { sessionStorage.setItem('ovl.state', st); } catch {}
-  if (LOCAL) await localPush();
-  location.href = 'https://id.twitch.tv/oauth2/authorize?' + new URLSearchParams({
+  if (LOCAL && TWITCH_ID) cfg.clientId ||= TWITCH_ID;
+  if (!cfg.clientId) { $('#manuel').open = true; toast('Renseigne d’abord ton Client ID'); return; }
+  const st = crypto.randomUUID(), url = 'https://id.twitch.tv/oauth2/authorize?' + new URLSearchParams({
     client_id: cfg.clientId, redirect_uri: baseUrl(), response_type: 'token',
     scope: SCOPES.join(' '), state: st, force_verify: 'true'
   });
+  if (LOCAL && LOCAL.app) { etatTw = st; open(url); toast('Accepte dans ton navigateur, puis reviens ici'); return; } // la fenêtre Windows l’ouvre dans le navigateur
+  try { sessionStorage.setItem('ovl.state', st); } catch {}
+  if (LOCAL) await localPush();
+  location.href = url;
+}
+async function retourTwitch({ state, token }) {
+  if (!etatTw || state !== etatTw) return;
+  etatTw = ''; cfg.token = String(token);
+  await validate(); save(); renderAll(); authUI(); startIRC(); startES(); pollLive();
+  if (cfg.token) toast('Twitch connecté : ' + cfg.login);
 }
 function authUI() {
   $('#login').hidden = !!cfg.token;
@@ -2201,7 +2283,8 @@ const TESTS = {
   like: () => A.like(5000),
   share: () => A.share({ name: rnd(NAMES) })
 };
-const TK_ALERTES = ['follow', 'sub', 'resub', 'tgift', 'like', 'share'], ICI = k => tk() ? TK_ALERTES.includes(k) : !['tgift', 'like', 'share'].includes(k);
+const ALERTES = { twitch: ['follow', 'sub', 'prime', 'resub', 'gift', 'giftN', 'raid', 'bits', 'reward', 'so'], kick: ['sub', 'resub', 'gift', 'giftN', 'raid', 'reward', 'tgift'], site: ['follow', 'sub', 'resub', 'raid', 'tgift', 'like', 'share'] };
+const ICI = k => ALERTES[compte()].includes(k);
 function testChat() {
   const [text, emotes] = rnd(SAMPLES);
   addChat({ name: rnd(NAMES), color: rnd(COLORS), text, emotes, badges: rnd(['', '', 'subscriber/3', 'moderator/1', 'vip/1']) });
@@ -2209,7 +2292,7 @@ function testChat() {
 
 /* ================= Mode test dans OBS ================= */
 let DBG = null;
-const DBG_LABEL = { tt: 'TikTok', irc: 'Chat', es: 'Follows', sp: 'Musique', fx: 'Flou' };
+const DBG_LABEL = { site: 'Live', irc: 'Chat', es: 'Follows', sp: 'Musique', fx: 'Flou' };
 function dbgLine(id, state, text) {
   if (!DBG) return;
   let l = DBG.querySelector('[data-id="' + id + '"]');
@@ -2219,8 +2302,8 @@ function dbgLine(id, state, text) {
 }
 function initDebug() {
   DBG = document.createElement('div'); DBG.id = 'dbg'; document.body.append(DBG);
-  dbgLine('cfg', linkOk && (cfg.channel || tk()) ? 'on' : 'off',
-    linkOk && tk() ? 'Lien lu, ce format suit TikTok' : linkOk ? (cfg.channel ? 'Lien lu, chaîne : ' + cfg.channel : 'Lien lu, mais aucune chaîne dedans') : 'Lien non lu : recopie-le depuis l’éditeur');
+  dbgLine('cfg', linkOk && (cfg.channel || horsTw()) ? 'on' : 'off',
+    linkOk && horsTw() ? 'Lien lu, ce format suit ' + (compte() === 'kick' ? 'Kick' : 'un autre site') : linkOk ? (cfg.channel ? 'Lien lu, chaîne : ' + cfg.channel : 'Lien lu, mais aucune chaîne dedans') : 'Lien non lu : recopie-le depuis l’éditeur');
   dbgLine('help', 'wait', 'Clic droit sur la source, Interagir, puis touches 1 à 9 pour tester (c : chat)');
   addEventListener('error', e => dbgLine('err', 'off', 'Erreur : ' + e.message));
   addEventListener('keydown', e => {
@@ -2229,7 +2312,7 @@ function initDebug() {
     else if (e.key === 'c') testChat();
   });
 }
-function runDemo() { [0, 1, 2].forEach(testChat); (tk() ? ['follow', 'tgift', 'share'] : ['follow', 'prime', 'raid']).forEach(t => push(TESTS[t](), true)); if (tk()) simuler(); }
+function runDemo() { [0, 1, 2].forEach(testChat); (horsTw() ? ['sub', 'tgift', 'raid'] : ['follow', 'prime', 'raid']).forEach(t => push(TESTS[t](), true)); if (horsTw()) simuler(); }
 
 /* ================= Flou réel (caméra virtuelle OBS) ================= */
 let fxStream = null, fxTimer = null;
@@ -2307,7 +2390,7 @@ function cadeauImg(src, cls = 'pic') {
   const im = new Image(); im.className = cls; im.alt = ''; im.src = src; im.onerror = () => im.replaceWith(ic('tgift')); return im;
 }
 function podium(it, cle, titre, unite) {
-  let l = topTK(cle, it.n); if (!l.length) { if (!DEMO) return null; l = NAMES.slice(0, it.n).map((n, i) => ({ n, [cle]: Math.round(500 / (i + 1)) })); }
+  let l = premiers(cle, it.n); if (!l.length) { if (!DEMO) return null; l = NAMES.slice(0, it.n).map((n, i) => ({ n, [cle]: Math.round(500 / (i + 1)) })); }
   return el('div', 'p', el('b', '', titre), ...l.map(u => el('div', '', photo(u.n, u.i), el('b', 'cut', u.n), el('small', '', nb(u[cle]) + ' ' + unite))));
 }
 // Contenu de chaque bloc ; null : rien à afficher
@@ -2330,12 +2413,12 @@ const BLOC = {
   count: it => el('div', 'p', el('span', '', it.text), el('b', '', nb(stats.c[it.cmd]))),
   banner: it => { const t = fill(it.text, VARS).replace(/\s+/g, ' '); const p = el('div', 'p', el('span', '', t), el('span', '', t)); p.style.setProperty('--t', Math.max(15, t.length / 5) + 's'); return p; },
   cam: it => el('div', 'nm2', it.text),
-  likes: () => el('div', 'p', ic('like'), el('b', '', nb(TK().likes || (DEMO ? 12480 : 0))), el('small', '', 'j’aime')),
+  likes: () => el('div', 'p', ic('like'), el('b', '', nb(cumul().likes || (DEMO ? 12480 : 0))), el('small', '', 'j’aime')),
   viewers: () => live.viewers == null && !DEMO ? null : el('div', 'p', ic('viewers'), el('b', '', nb(live.viewers ?? 86)), el('small', '', 'en ce moment')),
-  topgift: it => podium(it, 'c', 'Top cadeaux', 'pièces'),
+  topgift: it => podium(it, 'c', 'Top cadeaux', pieces()),
   toplike: it => podium(it, 'l', 'Top j’aime', 'j’aime'),
   lastgift: () => {
-    const g = TK().last || (DEMO && { n: 'Lina_Dev', gift: 'Rose', nb: 5 }); if (!g) return null;
+    const g = cumul().last || (DEMO && { n: 'Lina_Dev', gift: 'Rose', nb: 5 }); if (!g) return null;
     return el('div', 'p', cadeauImg(g.img), el('div', '', el('small', '', 'Dernier cadeau'), el('b', 'cut', g.gift + (g.nb > 1 ? ' × ' + nb(g.nb) : '')), el('small', 'cut', 'de ' + g.n)));
   },
   serie: () => {
@@ -2344,13 +2427,13 @@ const BLOC = {
     return el('div', 'p', cadeauImg(s.g.img), el('div', '', el('b', 'cut', s.u.name), document.createElement('br'), el('small', '', s.g.name)), el('b', 'x', '×' + nb(s.n)));
   },
   wish: it => {
-    const g = TK().gifts['@' + it.gift.trim().toLowerCase()], n = g ? g.n : 0, bar = el('div', 'bar', el('i'));
+    const g = cumul().gifts['@' + it.gift.trim().toLowerCase()], n = g ? g.n : 0, bar = el('div', 'bar', el('i'));
     bar.firstChild.style.width = Math.min(100, n / Math.max(1, it.to) * 100) + '%';
     return el('div', 'p', cadeauImg(g && g.img), el('div', '', el('div', 'l', el('b', 'cut', it.gift || 'Cadeau'), el('span', '', n >= it.to ? 'Atteint !' : nb(n) + ' / ' + nb(it.to))), bar));
   },
   bilan: () => {
-    const t = TK(), v = DEMO && !t.at ? [12480, 860, 24, 17] : [t.likes, t.coins, t.abos, t.shares];
-    return el('div', 'p', ...['j’aime', 'pièces', 'nouveaux abonnés', 'partages'].map((x, i) => el('div', '', el('b', '', nb(v[i])), el('small', '', x))));
+    const t = cumul(), v = [[t.likes, 'j’aime', 1], [t.coins, pieces()], [t.abos, 'nouveaux abonnés', 1], [t.shares, 'partages', 1], [t.subs || 0, 'subs', 2]];
+    return el('div', 'p', ...v.filter(x => x[2] !== (compte() === 'kick' ? 1 : 2)).map(([n, x], i) => el('div', '', el('b', '', nb(DEMO && !t.at ? [12480, 860, 24, 17][i] : n)), el('small', '', x))));
   },
   cta: it => {
     const l = it.text.split('\n').map(x => x.trim()).filter(Boolean), t = l.length && fill(l[Math.floor(Date.now() / 6000) % l.length], VARS);
@@ -2362,12 +2445,12 @@ const BLOC = {
     return el('div', 'p', photo(u.name, u.img), el('div', '', el('b', 'cut', u.name), el('small', '', 'vient d’arriver')));
   },
   bocal: it => {
-    const j = TK().jar.length ? TK().jar : DEMO ? Array.from({ length: 14 }, (_, i) => ['', i]) : [], d = document.createDocumentFragment();
+    const j = cumul().jar.length ? cumul().jar : DEMO ? Array.from({ length: 14 }, (_, i) => ['', i]) : [], d = document.createDocumentFragment();
     const cols = Math.max(1, Math.floor(it.w / (it.s * 1.35))), rang = Math.max(1, Math.floor(it.h / (it.s * 1.1)));
     j.slice(-cols * rang).forEach(([src, id], i, l) => {
       const e = cadeauImg(src, 'g'); e.style.position = 'absolute'; // chaque cadeau garde sa colonne, un peu de travers
       e.style.left = (i % cols) / cols * 100 + (id * 7 % 5) + '%'; e.style.bottom = Math.floor(i / cols) * 1.02 + 'em'; e.style.rotate = id * 47 % 50 - 25 + 'deg';
-      if (i === l.length - 1 && TK().jar.length) e.classList.add('new');
+      if (i === l.length - 1 && cumul().jar.length) e.classList.add('new');
       d.append(e);
     });
     return d;
@@ -2381,7 +2464,7 @@ const BLOC = {
 function drawBlocs() {
   stage.querySelectorAll('.widget.item').forEach((w, i) => {
     const it = lay().items[i]; if (!it || !BLOC[it.type]) return;
-    const n = TK_ITEMS.includes(it.type) && !tk() ? null : BLOC[it.type](it), c = w.querySelector('.c'), box = el('div', '', n || ''), sig = box.innerHTML;
+    const n = !dispo(it.type) ? null : BLOC[it.type](it), c = w.querySelector('.c'), box = el('div', '', n || ''), sig = box.innerHTML;
     if (c.dataset.sig === sig) return;
     c.dataset.sig = sig; c.replaceChildren(...box.childNodes); // seulement si ça change, sinon les animations repartent
   });
@@ -2526,7 +2609,7 @@ function copyFormat() {
 /* ================= Liaison directe avec OBS (serveur WebSocket intégré) ================= */
 const OB = { ws: null, ok: false, n: 0, wait: new Map(), src: [], ...{ port: 4455, pass: '', auto: false }, ...json(ls.get('ovl.obs')) };
 const obsKeep = () => ls.set('ovl.obs', JSON.stringify({ port: OB.port, pass: OB.pass, auto: OB.auto })); // jamais dans le lien ni dans l’export
-const secretsOf = c => JSON.stringify([c.token, c.clientId, c.uid, c.spotify && [c.spotify.clientId, c.spotify.rt], c.lastfm && c.lastfm.key, ...(c.tiktok && (c.tiktok.user || c.tiktok.key) ? [c.tiktok.user, c.tiktok.key] : [])]);
+const secretsOf = c => JSON.stringify([c.token, c.clientId, c.uid, c.spotify && [c.spotify.clientId, c.spotify.rt], c.lastfm && c.lastfm.key, c.kick || '', (c.site && c.site.url) || '']);
 const sha = async s => btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))));
 function obsReq(requestType, requestData = {}) {
   return new Promise((ok, ko) => {
@@ -2605,7 +2688,8 @@ async function obsSync() {
     if (mine.token) ['token', 'clientId', 'uid', 'login'].forEach(x => cfg[x] = mine[x]);
     if (mine.spotify.rt) cfg.spotify = mine.spotify;
     if (mine.lastfm.key) cfg.lastfm = mine.lastfm;
-    if (mine.tiktok.user || mine.tiktok.key) cfg.tiktok = mine.tiktok;
+    if (mine.kick) cfg.kick = mine.kick;
+    if (mine.site.url) cfg.site = mine.site;
     save(false); renderAll(); authUI();
     if (cfg.channel !== chan) startIRC();
     toast('Réglages repris depuis OBS');
@@ -2651,9 +2735,9 @@ async function obsScenes() {
 
 /* ---------- Actions envoyées à l’aperçu et à OBS ---------- */
 const ACTIONS = {
-  alert: a => { if (!a.src || a.src === lay().compte) push(a, true); }, // un essai TikTok ne s’affiche pas sur le format Twitch
-  tkSim: () => { if (tk()) simuler(); },
-  tkZero: () => { if (tk()) zeroTK(); },
+  alert: a => { if (!a.src || a.src === lay().compte) push(a, true); }, // un essai Kick ne s’affiche pas sur le format Twitch
+  faux: () => { if (horsTw()) simuler(); },
+  zero: () => { if (horsTw()) zeroLive(); },
   chat: m => { if (!m.src || m.src === lay().compte) addChat(m); },
   clear: () => dropChat(() => true),
   poll: t => pollStart(t),
@@ -2678,6 +2762,7 @@ function listenLocal() {
     if (MODE === 'edit') {
       if ('sources' in m) { sources = m.sources; obsUI(); }
       if (m.telephone) telUI();
+      if (m.action && m.action.do === 'twitch') retourTwitch(m.action);
       if (m.tel) fromTel(m);
     }
     else if (m.action) doAction(m.action);
@@ -2717,7 +2802,7 @@ function applyLive(detail) {
   load(c); if (!LOCAL) ls.set('ovl.live', JSON.stringify(c));
   if (LOCAL && !SCREEN && VIEW !== cfg.onAir) { VIEW = cfg.onAir; countdown(VIEW ? cfg.screens[VIEW].min : 0); }
   renderAll();
-  if (cfg.channel !== chan) startIRC(); else if (!tk() && cfg.chatOpt.emotes !== em) loadEmotes();
+  if (cfg.channel !== chan) startIRC(); else if (!horsTw() && cfg.chatOpt.emotes !== em) loadEmotes();
   if (cfg.music.source !== src || cfg.local.url !== url) kick();
 }
 function listenObs() {
@@ -2785,25 +2870,25 @@ const DECK = [
   ['raid', 'Raid', '#a991e0', 'nom, nb'], ['bits', 'Bits', '#5cc3d0', 'nom, nb, message'], ['reward', 'Points', '#9dc46a', 'nom, recompense, nb'], ['so', 'Shoutout', '#7fa6d8', 'nom'],
   ['tgift', 'Cadeau', '#fe6f8b', 'nom, nb, cadeau, pieces'], ['like', 'J’aime', '#fe2c55', 'nb'], ['share', 'Partage', '#25c9d0', 'nom']
 ];
-const pour = k => (TK_ALERTES.includes(k) ? '' : ' tw-only') + (['tgift', 'like', 'share'].includes(k) ? ' tk-only' : '');
-const VAR_TW = ['followers', 'duree', 'jeu', 'dernier_raid', 'derniers_bits'], VAR_TK = ['jaime', 'pieces', 'partages', 'dernier_cadeau', 'top_cadeau', 'top_jaime'];
+const pour = k => Object.keys(ALERTES).filter(c => !ALERTES[c].includes(k)).map(c => ' pas-' + c).join('');
+const PAS = { kick: ['dernier_follow', 'derniers_bits', 'jaime', 'partages', 'top_jaime'], site: ['followers', 'duree', 'jeu', 'derniers_bits'], twitch: ['jaime', 'pieces', 'partages', 'dernier_cadeau', 'top_cadeau', 'top_jaime'] };
 const PRESETS = {
   jeu: { n: 'Jeu', alert: { x: 700, y: 36, s: 1 }, chat: { x: 36, y: 560, w: 460, h: 484, s: .9 }, music: { x: 1364, y: 36, s: 1 }, poll: { x: 1364, y: 250, s: 1 } },
   discussion: { n: 'Discussion', alert: { x: 160, y: 60, s: 1.2 }, chat: { x: 1244, y: 36, w: 640, h: 1008, s: 1.25 }, music: { x: 36, y: 932, s: 1 }, goal: { x: 620, y: 940, s: 1 }, poll: { x: 36, y: 300, s: 1.1 } },
-  tkComplet: { n: 'TikTok complet', v: 1, alert: { x: 280, y: 352, s: 1.3 }, goal: { x: 280, y: 226, s: 1 }, chat: { x: 40, y: 960, w: 620, h: 480, s: 1.1 }, items: [
+  vComplet: { n: 'Complet', v: 1, alert: { x: 280, y: 352, s: 1.3 }, goal: { x: 280, y: 226, s: 1 }, chat: { x: 40, y: 960, w: 620, h: 480, s: 1.1 }, items: [
     { type: 'likes', x: 40, y: 505, s: 34 }, { type: 'viewers', x: 40, y: 598, s: 30 }, { type: 'topgift', x: 40, y: 682, s: 24 }, { type: 'lastgift', x: 640, y: 505, s: 26 },
     { type: 'serie', x: 430, y: 720, s: 34 }, { type: 'bocal', x: 780, y: 1120, w: 260, h: 320, s: 44 }, { type: 'hearts', x: 840, y: 580, w: 220, h: 520, s: 48 }] },
-  tkCadeaux: { n: 'TikTok cadeaux', v: 1, alert: { x: 280, y: 236, s: 1.3 }, items: [
+  vCadeaux: { n: 'Cadeaux', v: 1, alert: { x: 280, y: 236, s: 1.3 }, items: [
     { type: 'wish', gift: 'Rose', to: 50, x: 40, y: 420, s: 30 }, { type: 'topgift', n: 5, x: 40, y: 540, s: 26 }, { type: 'lastgift', x: 40, y: 1200, s: 28 },
     { type: 'serie', x: 500, y: 580, s: 38 }, { type: 'bocal', x: 740, y: 900, w: 300, h: 400, s: 50 }] },
-  tkMinimal: { n: 'TikTok léger', v: 1, alert: { x: 280, y: 236, s: 1.1 }, items: [{ type: 'likes', x: 40, y: 400, s: 30 }, { type: 'cta', x: 40, y: 1200, s: 30 }] },
+  vLeger: { n: 'Léger', v: 1, alert: { x: 280, y: 236, s: 1.1 }, items: [{ type: 'likes', x: 40, y: 400, s: 30 }, { type: 'cta', x: 40, y: 1200, s: 30 }] },
   minimal: { n: 'Minimal', alert: { x: 700, y: 24, s: .8 }, music: { x: 36, y: 936, s: .8 } }
 };
 const soundOpts = first => (first ? `<option value="">${first}</option>` : '') + Object.entries(SOUNDS).map(([id, s]) => `<option value="${id}">${s[0]}</option>`).join('') + '<option value="perso">Mon propre son</option><option value="aucun">Aucun</option>';
 function buildUI() {
   // Touches de test
   $('#deck').innerHTML = '<span class="tl">Tester</span>' + DECK.map(([id, n, c]) => `<button class="pad${pour(id)}" data-test="${id}" style="--c:${c}">${icon(id)}${n}</button>`).join('')
-    + `<button class="pad" id="testChat">${icon('message')}Message</button><button class="pad tk-only" id="tkSim">${icon('viewers')}Faux live</button><button class="pad" id="all">${icon('tout')}Tout</button>`;
+    + `<button class="pad" id="testChat">${icon('message')}Message</button><button class="pad pas-twitch" id="faux">${icon('viewers')}Faux live</button><button class="pad" id="all">${icon('tout')}Tout</button>`;
   $$('.rail [data-tab]').forEach(b => b.insertAdjacentHTML('afterbegin', icon(b.dataset.tab)));
   ['undo', 'redo'].forEach(x => $('#' + x).innerHTML = icon(x));
   // Un réglage dépliable par type d’alerte
@@ -2822,23 +2907,23 @@ function buildUI() {
     <label>Sous-titre <input type="text" maxlength="90" data-b="screens.${id}.sub"></label>
     <label>Rebours (min) <input type="number" min="0" max="600" data-b="screens.${id}.min"></label></details>`).join('');
   $('#screenLinks').innerHTML = Object.entries(SCREENS).map(([id, n]) => `<button class="btn mini" data-link="${id}">Lien ${n}</button>`).join('');
-  $('#chips').innerHTML = Object.keys(VARS).map(v => `<button class="btn mini${VAR_TW.includes(v) ? ' tw-only' : VAR_TK.includes(v) ? ' tk-only' : ''}" data-var="${v}">${{ jaime: 'j’aime', pieces: 'pièces', top_jaime: 'top j’aime', duree: 'durée du live', jeu: 'jeu en cours' }[v] || v.replace(/_/g, ' ')}</button>`).join('');
+  $('#chips').innerHTML = Object.keys(VARS).map(v => `<button class="btn mini${Object.keys(PAS).filter(c => PAS[c].includes(v)).map(c => ' pas-' + c).join('')}" data-var="${v}">${{ jaime: 'j’aime', pieces: 'pièces', top_jaime: 'top j’aime', duree: 'durée du live', jeu: 'jeu en cours' }[v] || v.replace(/_/g, ' ')}</button>`).join('');
 }
 function setupUI() {
   buildUI();
   const offs = () => $$('[data-off]').forEach(s => s.textContent = cfg.types[s.dataset.off] === false ? 'masquée' : '');
   $$('[data-b]').forEach(bind); UIPUTS.push(offs); offs();
   $$('[data-tab]').forEach(b => b.onclick = () => tab(b.dataset.tab));
-  tab(cfg.channel || cfg.compte === 'tiktok' || cfg.vert.compte === 'tiktok' ? ls.get('ovl.tab') : 'connexion');
+  tab(cfg.channel || cfg.kick || cfg.site.url ? ls.get('ovl.tab') : 'connexion');
 
   // Connexions
   $$('.redirect').forEach(e => e.textContent = 'sp' in e.dataset ? spBack() : baseUrl());
   $$('.copyRedirect').forEach(e => e.onclick = () => copy('sp' in e.dataset ? spBack() : baseUrl(), 'URL de redirection'));
   $('#channel').addEventListener('change', () => { startIRC(); startES(); });
   $$('[data-b="compte"],[data-b="vert.compte"]').forEach(e => e.addEventListener('change', () => { snap(); selKey = null; renderAll(); }));
-  ['#tkUser', '#tkKey', '#tkRetry'].forEach(x => $(x).addEventListener(x === '#tkRetry' ? 'click' : 'change', startTT));
-  $('#tkUser').addEventListener('change', e => { e.target.value = cfg.tiktok.user = pseudoTK(e.target.value); save(); });
-  $('#tkSim').onclick = () => act('tkSim');
+  $('#kick').addEventListener('change', e => { e.target.value = cfg.kick = pseudoKick(e.target.value); save(); });
+  ['#kick', '#siteUrl'].forEach(x => $(x).addEventListener('change', startSite)); $('#siteRetry').onclick = startSite;
+  $('#faux').onclick = () => act('faux');
   $('#login').onclick = login;
   $('#logout').onclick = () => { cfg.token = ''; cfg.uid = ''; cfg.login = ''; live.followers = null; save(); authUI(); startES(); renderGoal(); };
   $('#musicSrc').addEventListener('input', () => { showSrc(); kick(); });
@@ -2851,9 +2936,9 @@ function setupUI() {
     const key = b.closest('li').dataset.pick; select(key);
     if (b.dataset.go === 'goal') $('#form-goal').scrollIntoView({ block: 'start' }); else tab(b.dataset.go);
   });
-  $('#addImage').insertAdjacentHTML('afterend', Object.keys(BLOC).filter(t => !TK_ITEMS.includes(t)).map(t => `<button class="btn" data-add="${t}">${ITEM_N[t]}</button>`).join(''));
-  $('#addTk').innerHTML = TK_ITEMS.map(t => `<button class="btn" data-add="${t}">${ITEM_N[t]}</button>`).join('') + '<button class="btn quiet" id="tkZero">Remettre le live à zéro</button>';
-  $('#tkZero').onclick = () => { act('tkZero'); toast('J’aime, cadeaux et classements remis à zéro'); };
+  $('#addImage').insertAdjacentHTML('afterend', Object.keys(BLOC).filter(t => !BLOCS_PLUS.includes(t)).map(t => `<button class="btn" data-add="${t}">${ITEM_N[t]}</button>`).join(''));
+  $('#addPlus').innerHTML = BLOCS_PLUS.map(t => `<button class="btn${SANS_KICK.includes(t) ? ' pas-kick' : ''}" data-add="${t}">${ITEM_N[t]}</button>`).join('') + '<button class="btn quiet" id="zero">Remettre le live à zéro</button>';
+  $('#zero').onclick = () => { act('zero'); toast('Cadeaux et classements remis à zéro'); };
   $('#zonesOn').checked = ls.get('ovl.zones') === '1';
   $('#zonesOn').onchange = e => { ls.set('ovl.zones', e.target.checked ? '1' : ''); document.body.classList.toggle('zones', e.target.checked); };
   document.body.classList.toggle('zones', $('#zonesOn').checked);
@@ -2871,10 +2956,10 @@ function setupUI() {
   $$('[data-count]').forEach(b => b.onclick = () => { const it = getObj(selKey); if (it) act('count', { cmd: it.cmd, v: b.dataset.count }); });
   $('[data-i=cmd]').addEventListener('change', e => { const it = getObj(selKey); if (it) { it.cmd = e.target.value = e.target.value.replace(/\W/g, '').toLowerCase() || 'compteur'; save(); drawBlocs(); } });
   $('#presets').innerHTML = Object.entries(PRESETS).map(([id, p]) => `<button class="btn" data-preset="${id}">${p.n}</button>`).join('');
-  UIPUTS.push(() => { $('#models').hidden = ORI === 'v' && !tk(); $$('[data-preset]').forEach(b => b.hidden = !!PRESETS[b.dataset.preset].v !== (ORI === 'v')); });
+  UIPUTS.push(() => { $('#models').hidden = ORI === 'v' && !horsTw(); $$('[data-preset]').forEach(b => b.hidden = !!PRESETS[b.dataset.preset].v !== (ORI === 'v')); });
   $$('[data-preset]').forEach(b => b.onclick = () => { snap(); const p = PRESETS[b.dataset.preset]; const L = lay();
     for (const key in WID) Object.assign(L[key], { on: false }, p[key] && { on: true, ...p[key] });
-    if (p.items) L.items = [...L.items.filter(i => !TK_ITEMS.includes(i.type)), ...p.items.map(i => ({ ...ITEM[i.type], ...i }))]; // tes textes et images restent
+    if (p.items) L.items = [...L.items.filter(i => !BLOCS_PLUS.includes(i.type)), ...p.items.filter(i => dispo(i.type)).map(i => ({ ...ITEM[i.type], ...i }))]; // tes textes et images restent
     selKey = null; save(); renderAll(); });
 
   // Fichiers du PC
@@ -2939,7 +3024,7 @@ function setupUI() {
   // Alertes, chat, sondage
   $$('[data-test]').forEach(b => b.onclick = () => act('alert', TESTS[b.dataset.test]()));
   $('#all').onclick = () => Object.keys(TESTS).filter(ICI).forEach(t => act('alert', TESTS[t]()));
-  $('#testChat').onclick = () => { const [text, emotes] = rnd(SAMPLES); act('chat', { src: lay().compte, name: rnd(NAMES), color: rnd(COLORS), text, emotes: tk() ? '' : emotes, badges: rnd(['', 'subscriber/3', 'moderator/1', 'vip/1']) }); };
+  $('#testChat').onclick = () => { const [text, emotes] = rnd(SAMPLES); act('chat', { src: lay().compte, name: rnd(NAMES), color: rnd(COLORS), text, emotes: horsTw() ? '' : emotes, badges: rnd(['', 'subscriber/3', 'moderator/1', 'vip/1']) }); };
   $('#clearChat').onclick = () => act('clear');
   $('[data-b="chatOpt.emotes"]').addEventListener('change', loadEmotes);
   $('#pollGo').onclick = () => toast(act('poll', $('#pollTxt').value) ? 'Sondage lancé' : 'Écris la question, puis au moins 2 choix séparés par |');
@@ -3005,7 +3090,7 @@ async function boot() {
   initSpotify();
   if (MODE === 'edit') {
     font(...Object.values(THEMES).map(t => t.f));
-    await handleAuth();
+    if (await handleAuth()) return;
     await handleSpotifyAuth();
     if (cfg.token) await validate();
     setupUI();

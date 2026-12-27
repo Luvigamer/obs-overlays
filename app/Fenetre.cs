@@ -19,13 +19,13 @@ using Windows.ApplicationModel;
 [assembly: AssemblyDescription("Overlay de stream pour OBS et TikTok Studio")]
 [assembly: AssemblyCompany("Luvigamer")]
 [assembly: AssemblyCopyright("Licence MIT, github.com/Luvigamer/obs-overlays")]
-[assembly: AssemblyVersion("2.5.1.0")]
-[assembly: AssemblyFileVersion("2.5.1.0")]
+[assembly: AssemblyVersion("2.6.0.0")]
+[assembly: AssemblyFileVersion("2.6.0.0")]
 
 public static class Programme
 {
     public const int Port = 17171; // fixe : il est dans le lien collé dans OBS
-    public const string Version = "2.5.1";
+    public const string Version = "2.6.0";
     public static readonly string Nom = Boutique.Nom ?? "Overlay Twitch";
     public static readonly string Dossier = Boutique.Dossier ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Nom);
 
@@ -56,13 +56,14 @@ public static class Programme
     {
         // Les composants de Microsoft sont rangés dans l’exe
         AppDomain.CurrentDomain.AssemblyResolve += (o, e) => { var f = Composant(new AssemblyName(e.Name).Name + ".dll"); return f == null ? null : Assembly.LoadFrom(f); };
-        bool premier;
+        bool premier, relancer = false;
         using (new Mutex(true, "OverlayTwitch-" + Port, out premier))
         {
             if (!premier) { Ramener(); return; }
             Application.EnableVisualStyles();
-            Lancer();
+            relancer = Lancer();
         }
+        if (relancer) Process.Start(Application.ExecutablePath); // après avoir rendu le mutex et le port
     }
     static void Ramener()
     {
@@ -71,20 +72,21 @@ public static class Programme
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)] // WebView2 ne doit être cherché qu’après AssemblyResolve
-    static void Lancer()
+    static bool Lancer()
     {
         Directory.CreateDirectory(Dossier);
         var page = System.Text.Encoding.UTF8.GetString(Ressource("index.html")).Replace("Overlay Twitch", Nom);
         var serveur = new Serveur(Port, Path.Combine(Dossier, "reglages.json"), page, Version);
         serveur.AvecWindows = AvecWindows;
         try { serveur.Demarrer(); }
-        catch (SocketException) { MessageBox.Show("Un autre logiciel utilise déjà le port " + Port + ". Ferme-le, puis relance " + Nom + ".", Nom, MessageBoxButtons.OK, MessageBoxIcon.Warning); return; }
+        catch (SocketException) { MessageBox.Show("Un autre logiciel utilise déjà le port " + Port + ". Ferme-le, puis relance " + Nom + ".", Nom, MessageBoxButtons.OK, MessageBoxIcon.Warning); return false; }
         new Thread(() => { try { Musique.Suivre(serveur.Musique, serveur.Pochette); } catch (Exception) { } }) { IsBackground = true }.Start(); // sans elle, le reste marche
         CoreWebView2Environment.SetLoaderDllFolderPath(Path.GetDirectoryName(Composant("WebView2Loader.dll")));
         var f = new Fenetre(serveur, "http://localhost:" + Port + "/", Path.Combine(Dossier, "Navigateur"));
         Application.Run(f);
         serveur.Arreter();
         if (f.ADesinstaller) Effacer();
+        return f.MisAJour;
     }
 
     const string Demarrage = @"Software\Microsoft\Windows\CurrentVersion\Run";
@@ -149,7 +151,7 @@ public class Fenetre : Form
     readonly Serveur serveur; readonly string home, profil;
     readonly WebView2 web = new WebView2 { Dock = DockStyle.Fill, DefaultBackgroundColor = Color.FromArgb(27, 27, 28) };
     readonly Button retour = new Button { Dock = DockStyle.Top, Text = "← Retour à " + Programme.Nom, Visible = false, FlatStyle = FlatStyle.Flat, ForeColor = Color.White, BackColor = Color.FromArgb(42, 42, 44), TextAlign = ContentAlignment.MiddleLeft };
-    public bool ADesinstaller;
+    public bool ADesinstaller, MisAJour;
 
     public Fenetre(Serveur serveur, string home, string profil)
     {
@@ -166,11 +168,14 @@ public class Fenetre : Form
         serveur.Desinstaller = () => BeginInvoke((Action)Desinstaller);
         Load += async (o, e) =>
         {
+            if (Boutique.Nom == null) new Thread(ChercherMaj) { IsBackground = true }.Start(); // le Store met à jour la sienne
             try
             {
                 await web.EnsureCoreWebView2Async(await CoreWebView2Environment.CreateAsync(null, profil));
                 var s = web.CoreWebView2.Settings; s.AreDevToolsEnabled = false; s.IsStatusBarEnabled = false; s.IsZoomControlEnabled = false;
-                // Pages de connexion Twitch et Spotify : un bouton pour revenir
+                // Connexion Twitch : dans le navigateur de la personne, où elle a déjà son compte
+                web.CoreWebView2.NewWindowRequested += (a, b) => { b.Handled = true; if (b.Uri.StartsWith("https://", StringComparison.Ordinal)) Process.Start(b.Uri); };
+                // Page de connexion Spotify : un bouton pour revenir
                 web.CoreWebView2.SourceChanged += (a, b) => retour.Visible = !web.CoreWebView2.Source.StartsWith(home) && !web.CoreWebView2.Source.StartsWith("about:");
                 web.CoreWebView2.Navigate(home);
             }
@@ -182,7 +187,7 @@ public class Fenetre : Form
         };
         FormClosing += (o, e) =>
         {
-            if (ADesinstaller || e.CloseReason != CloseReason.UserClosing || serveur.Sources == 0) return;
+            if (ADesinstaller || MisAJour || e.CloseReason != CloseReason.UserClosing || serveur.Sources == 0) return;
             e.Cancel = MessageBox.Show(this, "OBS affiche l’overlay en ce moment. Si tu fermes, il ne suivra plus tes réglages.\n\nFermer quand même ?", Programme.Nom, MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes;
         };
     }
@@ -191,6 +196,30 @@ public class Fenetre : Form
         base.OnHandleCreated(e);
         int oui = 1, barre = 0x2C2A2A; // barre de titre sombre ; sans effet sur les vieux Windows 10
         DwmSetWindowAttribute(Handle, 20, ref oui, 4); DwmSetWindowAttribute(Handle, 35, ref barre, 4);
+    }
+    void ChercherMaj()
+    {
+        MiseAJour.Nettoyer(Application.ExecutablePath);
+        try
+        {
+            var m = MiseAJour.Chercher(MiseAJour.Api, MiseAJour.Source, Programme.Version);
+            if (m != null) BeginInvoke((Action)(() => Proposer(m)));
+        }
+        catch (Exception) { } // hors ligne ou GitHub indisponible : on verra au prochain démarrage
+    }
+    async void Proposer(MiseAJour m)
+    {
+        if (MessageBox.Show(this, "La version " + m.Version + " est disponible (tu as la " + Programme.Version + ").\n\nL’installer maintenant ? Le logiciel se relance tout seul et tes réglages sont gardés."
+            + (serveur.Sources > 0 ? "\n\nAttention : ton overlay est affiché en ce moment, il se figera quelques secondes." : ""), "Mise à jour", MessageBoxButtons.YesNo, MessageBoxIcon.Information) != DialogResult.Yes) return;
+        Text = Programme.Nom + " (mise à jour en cours…)";
+        try { await System.Threading.Tasks.Task.Run(() => m.Installer(Application.ExecutablePath)); }
+        catch (Exception x)
+        {
+            Text = Programme.Nom;
+            MessageBox.Show(this, "La mise à jour n’a pas pu s’installer :\n" + x.Message + "\n\nLa page de téléchargement va s’ouvrir.", "Mise à jour", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            Process.Start(MiseAJour.Source + "latest"); return;
+        }
+        MisAJour = true; Close();
     }
     void Desinstaller()
     {

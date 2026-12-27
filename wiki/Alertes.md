@@ -17,7 +17,7 @@ Dans l'onglet **Alertes**, déplie un type pour l'afficher ou non et changer son
 | **Points** | Points de chaîne utilisés (compte Twitch relié) | `{nom}` `{recompense}` `{nb}` |
 | **Shoutout** | Commande `!so pseudo` | `{nom}` |
 
-Les alertes de TikTok sont dans [le guide TikTok](TikTok.md#les-alertes).
+Pour Kick et les autres sites, voir [leurs alertes](Kick-et-autres-sites.md#les-alertes).
 
 Raids et bits ont un **minimum** : en dessous, pas d'alerte.
 

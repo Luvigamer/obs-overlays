@@ -26,7 +26,8 @@ Alertes, chat, musique, Discord, sondages : un lien à coller dans OBS ou TikTok
 - **Gratuit et open source.** Pas de compte à créer, pas de version payante.
 - **Tout reste chez toi.** Le logiciel tourne sur ton PC et n'est pas accessible depuis internet.
 - **Un lien par format.** Horizontal pour OBS, vertical pour TikTok Studio. Ils ne changent jamais, et chaque réglage s'applique en direct.
-- **Twitch et TikTok.** Chaque format suit son compte : follows, cadeaux, j'aime et chat TikTok en vertical, subs et raids Twitch en horizontal.
+- **Twitch, Kick et les autres.** Chaque format suit son compte : par exemple Twitch en horizontal et Kick en vertical. Un autre site se branche avec une simple adresse.
+- **Mises à jour en un clic** sur Windows : le logiciel te prévient et s'en occupe.
 - **La musique est détectée toute seule** sur Windows : Spotify, Deezer, YouTube, VLC…
 - **Ton téléphone devient la télécommande** sur le même Wi-Fi, avec tes propres raccourcis (Android).
 
@@ -43,7 +44,7 @@ Alertes, chat, musique, Discord, sondages : un lien à coller dans OBS ou TikTok
 ```
 http://localhost:17171/?overlay=1&vertical=1
 ```
-Les deux liens marchent en même temps, et chaque format garde sa propre disposition. Pour les alertes et le chat de ton live TikTok, suis [le guide TikTok](wiki/TikTok.md) : il faut une clé gratuite, rien à télécharger.
+Les deux liens marchent en même temps, et chaque format garde sa propre disposition. Pour relier Kick ou un autre site, suis [ce guide](wiki/Kick-et-autres-sites.md).
 
 <details>
 <summary><b>Windows affiche un avertissement</b></summary>
@@ -82,14 +83,14 @@ Pour PC 64 bits (x64). Les réglages s'affichent dans ton navigateur.
 |---|---|
 | **Blocs** | Alertes, chat, musique, objectif, sondage, serveur Discord, réseaux sociaux, derniers événements, compteur, bandeau défilant, cadre webcam, combo d'emotes, textes, images, zones floutées |
 | **Alertes** | Follow, sub, Prime, réabo, subs offerts, raid, bits, points de chaîne, shoutout. Texte, image ou GIF et son pour chacune |
-| **TikTok** | Cadeaux, j'aime, partages, classements, combo, bocal à cadeaux, cadeau souhaité, pluie de cœurs, 3 modèles verticaux |
+| **Kick et autres sites** | Kicks et cadeaux, classements, bocal à cadeaux, cadeau souhaité, bilan du live, 3 modèles verticaux |
 | **Musique** | Détection sur Windows, ou Spotify, Last.fm et Tuna. Carte, vinyle, fine ou texte seul |
 | **Chat** | Emotes 7TV, BetterTTV et FrankerFaceZ, rôles, mots et liens masqués |
 | **Styles** | 9 styles, la couleur de ta chaîne, des profils et des modèles prêts |
 | **Écrans** | Début, Pause et Fin avec compte à rebours, mode subathon |
 | **Formats** | Horizontal et vertical, chacun avec sa disposition et son compte |
 
-<img src="docs/tiktok.png" alt="Le format vertical relié à TikTok">
+<img src="docs/vertical.png" alt="Le format vertical relié à Kick">
 
 <img src="docs/styles.png" alt="Les 9 styles, ici avec le style Papier">
 
@@ -145,13 +146,13 @@ Discord ne permet pas de l'intégrer ici. Ajoute une deuxième source Navigateur
 | Linux | `~/.config/overlay-twitch` |
 | Depuis le code | `reglages.json`, à côté de `serveur.mjs` |
 
-Ce dossier contient tes connexions (Twitch, TikTok…) : ne le partage pas.
+Ce dossier contient tes connexions (Twitch, Spotify…) : ne le partage pas.
 
 **Comment désinstaller ?**
 Sur Windows : onglet **Application**, puis **Désinstaller**. Sur Mac et Linux : supprime le programme et le dossier ci-dessus.
 
 **À quels sites se connecte-t-il ?**
-Twitch, les services d'emotes et Google Fonts. Spotify, Last.fm, Discord et TikTok (par Euler Stream) seulement si tu t'en sers.
+Twitch, les services d'emotes et Google Fonts. GitHub, sur Windows, pour savoir s'il y a une mise à jour. Kick, Spotify, Last.fm et Discord seulement si tu t'en sers.
 
 ## Participer
 
@@ -177,18 +178,19 @@ node test.mjs       # tester (demande Chrome)
 | `wiki/` | Le guide d'utilisation |
 | `app/Musique.cs` | Détection de la musique sur Windows |
 | `app/Fenetre.cs` | Fenêtre Windows (WebView2) |
+| `app/MiseAJour.cs` | Mise à jour du programme Windows depuis GitHub |
 
 - Windows : `powershell -ExecutionPolicy Bypass -File app\construire.ps1`
 - Mac et Linux : `node app/construire.mjs` (Node 26)
 - Android : `node telephone/construire.mjs`, avec les outils Android et Java indiqués dans le fichier. GitHub ne fabrique pas l'APK, car la clé de signature reste privée : copie `sortie/Overlay-Twitch-Android.apk` dans `telephone/`, il sera joint à la version suivante.
-- Nouvelle version : envoyer une étiquette comme `v2.5.1`. GitHub teste, fabrique les programmes et publie la version.
+- Nouvelle version : envoyer une étiquette comme `v2.6.0`. GitHub teste, fabrique les programmes et publie la version.
 
 `index.html` marche aussi seul, hébergé sur un site, sans la détection de musique ni les fichiers du PC.
 
 </details>
 
-**Idées pour la suite :** Stream Deck, lecture des messages à voix haute, dons, YouTube et Kick, interface en anglais.
+**Idées pour la suite :** Stream Deck, lecture des messages à voix haute, dons, YouTube, interface en anglais.
 
 ## Licence
 
-[MIT](LICENSE). Projet indépendant, sans lien avec Twitch, TikTok, Euler Stream, Discord, Spotify ou OBS.
+[MIT](LICENSE). Projet indépendant, sans lien avec Twitch, Kick, TikTok, Discord, Spotify ou OBS.
