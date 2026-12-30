@@ -25,7 +25,7 @@ L'appli trouve le PC toute seule. Sinon, tape l'adresse affichée dans l'onglet 
 
 | Groupe | Raccourcis |
 |---|---|
-| **Écrans** | Live, début, pause, fin |
+| **Dispositions** | Les onglets que tu as créés sur le PC |
 | **Afficher ou masquer** | Alertes, son, chat, musique, objectif, sondage, en horizontal ou en vertical |
 | **Actions** | Vider le chat, sondage, tirage au sort, compte à rebours |
 | **Compteurs** | Ajouter, retirer ou remettre à zéro |

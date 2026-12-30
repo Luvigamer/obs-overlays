@@ -35,7 +35,61 @@ public partial class Serveur
     string FichierTel { get { return Path.Combine(Path.GetDirectoryName(fichier), "telephone.json"); } }
 
     static readonly string[] Blocs = new[] { "", "vert." }.SelectMany(f => new[] { "alert", "chat", "music", "goal", "poll" }.Select(b => f + b + ".on")).ToArray();
-    static readonly string[] Tests = { "follow", "sub", "prime", "resub", "gift", "giftN", "raid", "bits", "reward", "so" }, Ecrans = { "", "debut", "pause", "fin" };
+    static readonly string[] Tests = { "follow", "sub", "prime", "resub", "gift", "giftN", "raid", "bits", "reward", "so" };
+
+    /* ---------- Dispositions : un bloc affiché ou masqué l’est dans celle qui est à l’écran ---------- */
+    static IEnumerable<object> LesScenes(object c) { return (Val(c, "scenes") as object[] ?? new object[0]).Where(s => Val(s, "id") is string); }
+    static object SurAir(object c) { var a = Val(c, "onAir") as string; return string.IsNullOrEmpty(a) ? null : LesScenes(c).FirstOrDefault(s => (string)Val(s, "id") == a); }
+    // Où commence le chemin, et ce qu’il en reste : « vert.chat.on » devient « v.chat.on » dans une disposition
+    static Dictionary<string, object> Depart(Dictionary<string, object> c, ref string d)
+    {
+        var s = d.EndsWith(".on") ? SurAir(c) as Dictionary<string, object> : null; if (s == null) return c;
+        d = d.StartsWith("vert.") ? "v." + d.Substring(5) : "h." + d; return s;
+    }
+    static object[] Scenes(object c)
+    {
+        return new object[] { D("id", "", "n", string.IsNullOrEmpty(Val(c, "nomLive") as string) ? "Principal" : Val(c, "nomLive")) }
+            .Concat(LesScenes(c).Select(s => (object)D("id", Val(s, "id"), "n", string.IsNullOrEmpty(Val(s, "n") as string) ? Val(s, "id") : Val(s, "n")))).ToArray();
+    }
+
+    /* ---------- Écran du téléphone : même format que « filmer » dans serveur.mjs ---------- */
+    readonly object verrouFilm = new object(); Ligne film; volatile byte[] imageTel; int numeroImage;
+    void Filmer(Ligne l)
+    {
+        Ligne avant; lock (verrouFilm) { avant = film; film = l; imageTel = null; Monitor.PulseAll(verrouFilm); }
+        if (avant != null) avant.Prise.Close();
+        lock (verrouTel) enLigne.Remove(l);
+        l.Prise.ReceiveTimeout = 15000; // l’appli renvoie une image au moins chaque seconde
+        try
+        {
+            l.Dire(D("fait", "ecran")); DireTel(); var t = new byte[4];
+            while (Remplir(l.Flux, t))
+            {
+                int n = t[0] << 24 | t[1] << 16 | t[2] << 8 | t[3]; if (n < 4 || n > 3000000) return;
+                var b = new byte[n]; if (!Remplir(l.Flux, b) || b[0] != 0xff || b[1] != 0xd8) return;
+                bool premiere; lock (verrouFilm) { if (film != l) return; premiere = imageTel == null; imageTel = b; numeroImage++; Monitor.PulseAll(verrouFilm); }
+                if (premiere) Envoyer("{\"ecranTel\":true}");
+            }
+        }
+        finally
+        {
+            bool fini; lock (verrouFilm) { fini = film == l; if (fini) { film = null; imageTel = null; Monitor.PulseAll(verrouFilm); } }
+            if (fini) Envoyer("{\"ecranTel\":false}");
+        }
+    }
+    bool Projeter(Stream f)
+    {
+        byte[] b; int vu; Ligne l; lock (verrouFilm) { b = imageTel; vu = numeroImage; l = film; }
+        if (b == null) return false;
+        var h = Encoding.ASCII.GetBytes("HTTP/1.1 200 OK\r\nContent-Type: multipart/x-mixed-replace; boundary=image\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n--image\r\n"); f.Write(h, 0, h.Length);
+        for (;;)
+        {
+            var e = Encoding.ASCII.GetBytes("Content-Type: image/jpeg\r\nContent-Length: " + b.Length + "\r\n\r\n"); var fin = Encoding.ASCII.GetBytes("\r\n--image\r\n");
+            f.Write(e, 0, e.Length); f.Write(b, 0, b.Length); f.Write(fin, 0, fin.Length);
+            lock (verrouFilm) { while (film == l && numeroImage == vu) Monitor.Wait(verrouFilm); if (film != l || imageTel == null) return true; b = imageTel; vu = numeroImage; } // trop lent : il saute des images
+        }
+    }
+    void CouperFilm(Func<Appareil, bool> qui) { Ligne l; lock (verrouFilm) l = film; if (l != null && qui(l.Qui)) l.Prise.Close(); }
 
     static string Json(object o) { return new JavaScriptSerializer { MaxJsonLength = int.MaxValue }.Serialize(o); }
     static Dictionary<string, object> D(params object[] kv) { var d = new Dictionary<string, object>(); for (int i = 0; i < kv.Length; i += 2) d[(string)kv[i]] = kv[i + 1]; return d; }
@@ -104,7 +158,7 @@ public partial class Serveur
         if (porte != null) porte.Stop(); var u = reperage; porte = null; reperage = null; code = null; if (u != null) u.Close();
         Couper(t => !t.loin);
     }
-    void Couper(Func<Appareil, bool> qui) { Ligne[] l; lock (verrouTel) l = enLigne.Where(x => qui(x.Qui)).ToArray(); foreach (var x in l) x.Prise.Close(); }
+    void Couper(Func<Appareil, bool> qui) { CouperFilm(qui); Ligne[] l; lock (verrouTel) l = enLigne.Where(x => qui(x.Qui)).ToArray(); foreach (var x in l) x.Prise.Close(); }
     static void Fond(ThreadStart f) { new Thread(f) { IsBackground = true }.Start(); }
 
     /* ---------- Un téléphone se présente ---------- */
@@ -113,7 +167,7 @@ public partial class Serveur
         Ligne moi = null;
         if (loin ? Place(c, 1) : Interlocked.Increment(ref ouvertes) <= 20) try
         {
-            if (!loin && !Maison(((IPEndPoint)c.Client.RemoteEndPoint).Address)) return;
+            if ((!loin || loinLocal) && !Maison(((IPEndPoint)c.Client.RemoteEndPoint).Address)) return;
             c.NoDelay = true; c.SendTimeout = 4000; c.ReceiveTimeout = 60000; // l’appli donne signe de vie toutes les 15 s
             using (var trop = new Timer(x => { if (moi == null) c.Close(); }, null, 15000, Timeout.Infinite))
             using (var f = new SslStream(c.GetStream()))
@@ -140,6 +194,7 @@ public partial class Serveur
                         long s = Maintenant() / 1000; if (s != seconde) { seconde = s; n = 0; }
                         if (++n > 20) return;
                         var d = Val(m, "do") as string;
+                        if (d == "ecran" && !loin) { Filmer(ligne); return; }
                         ligne.Dire(d == "ping" || (d != null && Commande(d, Val(m, "v"))) ? D("fait", d) : D("ko", "refuse"));
                     }
                     if (lu.Length > 4096) return;
@@ -214,12 +269,12 @@ public partial class Serveur
     /* ---------- Ce qu’un téléphone associé peut faire, et rien d’autre ---------- */
     bool Commande(string d, object v)
     {
-        if (d == "onAir" ? Ecrans.Contains(v as string) : (d == "sound" || Blocs.Contains(d)) && v is bool)
+        if (d == "onAir" ? v is string && Scenes(Objet(cfg)).Any(s => (string)Val(s, "id") == (string)v) : (d == "sound" || Blocs.Contains(d)) && v is bool)
         {
             lock (verrouFichier)
             {
                 var racine = Objet(cfg); if (racine == null) return false;
-                var o = racine; var ks = d.Split('.');
+                var ou = d; var o = Depart(racine, ref ou); var ks = ou.Split('.');
                 foreach (var k in ks.Take(ks.Length - 1)) { var x = Val(o, k) as Dictionary<string, object>; if (x == null) o[k] = x = D(); o = x; }
                 o[ks.Last()] = v; racine["rev"] = Maintenant();
                 Enregistrer(Json(racine), Json(D(d, v)));
@@ -246,10 +301,10 @@ public partial class Serveur
     object Etat()
     {
         var c = Objet(cfg); var regles = D("onAir", Val(c, "onAir") as string ?? "", "sound", !false.Equals(Val(c, "sound")));
-        foreach (var b in Blocs) regles[b] = Chemin(c, b) ?? !b.Contains("goal");
-        var compteurs = new[] { Val(c, "items"), Chemin(c, "vert.items") }.OfType<object[]>().SelectMany(x => x).Where(i => Val(i, "type") as string == "count")
+        foreach (var b in Blocs) { var ou = b; var o = c == null ? null : Depart(c, ref ou); regles[b] = Chemin(o, ou) ?? !b.Contains("goal"); }
+        var compteurs = new[] { Val(c, "items"), Chemin(c, "vert.items") }.Concat(LesScenes(c).SelectMany(s => new[] { Chemin(s, "h.items"), Chemin(s, "v.items") })).OfType<object[]>().SelectMany(x => x).Where(i => Val(i, "type") as string == "count")
             .GroupBy(i => Val(i, "cmd") as string ?? "").Select(g => D("cmd", g.Key, "nom", string.IsNullOrEmpty(Val(g.First(), "text") as string) ? g.Key : Val(g.First(), "text"))).ToArray();
-        return D("regles", regles, "sources", Sources, "compteurs", compteurs);
+        return D("regles", regles, "scenes", Scenes(c), "sources", Sources, "compteurs", compteurs);
     }
     void DireEtat()
     {
@@ -271,14 +326,14 @@ public partial class Serveur
                 code = Lettres(10); codeFin = DateTime.UtcNow.AddMinutes(2); codeEssais = 0;
             }
             else if (quoi == "retirer") { tel.tels.RemoveAll(t => t.id == id); GarderTel(); Couper(t => t.id == id); }
-            else if (quoi == "loin" && Val(m, "on") is bool) { FermerLoin(); if ((bool)Val(m, "on")) OuvrirLoin(); }
+            else if (quoi == "loin" && Val(m, "on") is bool) { FermerLoin(); loinLocal = true.Equals(Val(m, "local")); if ((bool)Val(m, "on")) OuvrirLoin(); }
             else if (quoi == "inviter" && porteLoin != null && tel.tels.Count(t => t.loin) < 5) { invitation = Lettres(32); invitationFin = DateTime.UtcNow.AddMinutes(10); }
             else if (quoi == "accepter") { foreach (var t in tel.tels.Where(t => t.id == id && t.loin)) t.ok = true; GarderTel(); }
             if (code != null && DateTime.UtcNow > codeFin) code = null;
             if (invitation != null && DateTime.UtcNow > invitationFin) invitation = null;
             return Json(D("actif", porte != null, "erreur", telErreur, "code", code, "reste", code == null ? null : (object)(int)Math.Ceiling((codeFin - DateTime.UtcNow).TotalSeconds),
                 "adresses", NetworkInterface.GetAllNetworkInterfaces().Where(n => n.OperationalStatus == OperationalStatus.Up && n.NetworkInterfaceType != NetworkInterfaceType.Loopback).SelectMany(n => n.GetIPProperties().UnicastAddresses).Select(a => a.Address).Where(Maison).Select(a => a.ToString()).ToArray(),
-                "tels", Liste(false), "loin", D("actif", porteLoin != null, "erreur", loinErreur, "box", loinBox, "ip", loinIp, "port", PortLoin, "empreinte", porteLoin == null ? "" : empreinte,
+                "tels", Liste(false), "loin", D("actif", porteLoin != null, "local", loinLocal, "erreur", loinErreur, "box", loinBox, "ip", loinIp, "port", PortLoin, "empreinte", porteLoin == null ? "" : empreinte,
                     "invitation", invitation, "reste", invitation == null ? null : (object)(int)Math.Ceiling((invitationFin - DateTime.UtcNow).TotalSeconds), "gens", Liste(true))));
         }
     }

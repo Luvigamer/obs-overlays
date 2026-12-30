@@ -135,16 +135,27 @@ final class Liaison {
     private void revenir(String ip) throws IOException, GeneralSecurityException, JSONException {
         if (ip.isEmpty()) throw new IOException();
         String cert = prefs.getString("cert", "");
-        SSLSocket s = ouvrir(ip, new Epingle(cert));
+        SSLSocket s = ouvrir(ip, new Epingle(cert)); prete = false; prise = s;
         try {
-            InputStream in = new BufferedInputStream(s.getInputStream());
-            Signature sig = signature(); sig.update(("overlay-telephone|" + lire(in).getString("defi") + "|" + cert).getBytes(StandardCharsets.UTF_8));
-            ecrire(s, new JSONObject().put("id", prefs.getString("id", "")).put("sig", b64(sig.sign())).toString());
-            JSONObject r = lire(in);
-            if (r.has("ko")) throw new Refus(r.getString("ko"));
+            InputStream in = new BufferedInputStream(s.getInputStream()); JSONObject r = prouver(s, in, cert);
             prefs.edit().putString("ip", ip).apply();
             suivre(in, r);
         } finally { couper(s); }
+    }
+
+    private JSONObject prouver(SSLSocket s, InputStream in, String cert) throws IOException, GeneralSecurityException, JSONException {
+        Signature sig = signature(); sig.update(("overlay-telephone|" + lire(in).getString("defi") + "|" + cert).getBytes(StandardCharsets.UTF_8));
+        ecrire(s, new JSONObject().put("id", prefs.getString("id", "")).put("sig", b64(sig.sign())).toString());
+        JSONObject r = lire(in); if (r.has("ko")) throw new Refus(r.getString("ko")); return r;
+    }
+    /** Une deuxième connexion, réservée à l’écran : après l’accord du PC, elle ne porte plus que des images (voir Partage). */
+    SSLSocket ecran() throws IOException, GeneralSecurityException, JSONException {
+        String cert = prefs.getString("cert", ""); SSLSocket s = ouvrir(prefs.getString("ip", ""), new Epingle(cert));
+        try {
+            InputStream in = new BufferedInputStream(s.getInputStream()); prouver(s, in, cert); ecrire(s, "{\"do\":\"ecran\"}");
+            for (JSONObject r = lire(in); !"ecran".equals(r.optString("fait")); r = lire(in)) if (r.has("ko")) throw new Refus(r.getString("ko"));
+            return s;
+        } catch (IOException | GeneralSecurityException | JSONException | RuntimeException e) { s.close(); throw e; }
     }
 
     private void suivre(InputStream in, JSONObject r) throws IOException, JSONException {
@@ -164,7 +175,7 @@ final class Liaison {
             if (!actif()) return;
             Epingle vu = new Epingle(null);
             try {
-                SSLSocket s = ouvrir(ip, vu);
+                SSLSocket s = ouvrir(ip, vu); prete = false; prise = s;
                 try {
                     InputStream in = new BufferedInputStream(s.getInputStream());
                     String defi = lire(in).getString("defi"), cle = b64(nouvelleCle()), nom = nomDuTelephone(), suite = "|" + defi + "|" + vu.vue + "|" + cle + "|" + nom;
@@ -235,7 +246,7 @@ final class Liaison {
             Set<String> v = new LinkedHashSet<>(Arrays.asList(s.getSupportedProtocols())); v.retainAll(Arrays.asList("TLSv1.2", "TLSv1.3"));
             s.setEnabledProtocols(v.toArray(new String[0]));
             s.setTcpNoDelay(true); s.connect(new InetSocketAddress(ip, PORT), 4000);
-            s.setSoTimeout(40000); s.startHandshake(); prete = false; prise = s; return s;
+            s.setSoTimeout(40000); s.startHandshake(); return s;
         } catch (IOException | RuntimeException x) { s.close(); throw x instanceof IOException ? (IOException) x : new IOException(x); }
     }
 

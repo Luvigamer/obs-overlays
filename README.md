@@ -31,6 +31,7 @@ Alertes, chat, musique, Discord, sondages : un lien à coller dans OBS ou TikTok
 - **La musique est détectée toute seule** sur Windows : Spotify, Deezer, YouTube, VLC…
 - **Ton téléphone devient la télécommande** sur le même Wi-Fi, avec tes propres raccourcis (Android). Un QR code suffit pour l'associer.
 - **Quelqu'un peut piloter ton overlay à distance**, depuis son PC, avec une [invitation que tu acceptes et que tu coupes quand tu veux](wiki/A-distance.md).
+- **Tes propres dispositions** : jeu, discussion, pause… Crée des onglets et passe de l'un à l'autre en direct.
 - **Mode studio** : prépare tes changements à côté de l'écran en direct, puis envoie-les d'un clic.
 
 ## Démarrer
@@ -83,13 +84,13 @@ Pour PC 64 bits (x64). Les réglages s'affichent dans ton navigateur.
 
 | | |
 |---|---|
-| **Blocs** | Alertes, chat, musique, objectif, sondage, serveur Discord, réseaux sociaux, derniers événements, compteur, bandeau défilant, cadre webcam, combo d'emotes, textes, images, zones de couleur plus ou moins transparentes |
+| **Blocs** | Alertes, chat, musique, objectif, sondage, serveur Discord, réseaux sociaux, derniers événements, compteur, bandeau défilant, webcam avec effets, écran du téléphone, combo d'emotes, textes, images, zones de couleur ou floues. Tu peux les superposer et les grouper |
 | **Alertes** | Follow, sub, Prime, réabo, subs offerts, raid, bits, points de chaîne, shoutout. Texte, image ou GIF et son pour chacune |
 | **Kick et autres sites** | Kicks et cadeaux, classements, bocal à cadeaux, cadeau souhaité, bilan du live, 3 modèles verticaux |
 | **Musique** | Détection sur Windows, ou Spotify, Last.fm et Tuna. Carte, vinyle, fine ou texte seul |
 | **Chat** | Emotes 7TV, BetterTTV et FrankerFaceZ, rôles, mots et liens masqués |
 | **Styles** | 9 styles, la couleur de ta chaîne, des profils et des modèles prêts |
-| **Écrans** | Début, Pause et Fin avec compte à rebours, mode subathon |
+| **Dispositions** | Autant d'onglets que tu veux, chacun avec ses blocs, fond d'attente, compte à rebours, mode subathon |
 | **Formats** | Horizontal et vertical, chacun avec sa disposition et son compte |
 
 <img src="docs/vertical.png" alt="Le format vertical relié à Kick">
@@ -178,7 +179,7 @@ node test.mjs       # tester (demande Chrome)
 | `serveur.mjs` | Serveur local pour Mac, Linux et le lancement depuis le code |
 | `app/Serveur.cs` | Le même serveur pour Windows. **À modifier en même temps que `serveur.mjs`** |
 | `app/Telephone.cs` | Liaison avec le téléphone sur Windows, même chose que la partie « Téléphone » de `serveur.mjs` |
-| `app/Distance.cs` | Contrôle par internet, même chose que la partie « À distance » de `serveur.mjs` |
+| `app/Distance.cs` | Contrôle depuis un autre PC, même chose que la partie « À distance » de `serveur.mjs` |
 | `telephone/` | L'appli Android, en Java, et son APK signé. Une seule bibliothèque, [ZXing](https://github.com/zxing/zxing) (Apache 2.0), lit le QR code |
 | `wiki/` | Le guide d'utilisation |
 | `app/Musique.cs` | Détection de la musique sur Windows |
@@ -188,7 +189,7 @@ node test.mjs       # tester (demande Chrome)
 - Windows : `powershell -ExecutionPolicy Bypass -File app\construire.ps1`
 - Mac et Linux : `node app/construire.mjs` (Node 26)
 - Android : `node telephone/construire.mjs`, avec les outils Android et Java indiqués dans le fichier. GitHub ne fabrique pas l'APK, car la clé de signature reste privée : copie `sortie/Overlay-Twitch-Android.apk` dans `telephone/`, il sera joint à la version suivante.
-- Nouvelle version : envoyer une étiquette comme `v2.8.0`. GitHub teste, fabrique les programmes et publie la version.
+- Nouvelle version : envoyer une étiquette comme `v2.9.0`. GitHub teste, fabrique les programmes et publie la version.
 
 `index.html` marche aussi seul, hébergé sur un site, sans la détection de musique ni les fichiers du PC.
 

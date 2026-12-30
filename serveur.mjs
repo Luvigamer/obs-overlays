@@ -9,6 +9,7 @@ import { BlockList } from 'node:net';
 import { homedir, networkInterfaces } from 'node:os';
 import { dirname, join } from 'node:path';
 import { createInterface } from 'node:readline';
+import { StringDecoder } from 'node:string_decoder';
 import { getAsset, isSea } from 'node:sea';
 import tls from 'node:tls';
 import { fileURLToPath } from 'node:url';
@@ -79,7 +80,7 @@ const TEL_PORT = PORT + 1, TEL_FILE = join(dirname(FILE), 'telephone.json');
 let tel = { actif: false, tels: [] }, code = null, telErreur = '';
 if (existsSync(TEL_FILE)) try { tel = JSON.parse(readFileSync(TEL_FILE, 'utf8')); } catch { console.log('Liste des téléphones illisible : il faudra les associer à nouveau.'); }
 const enLigne = new Map(); // connexion → téléphone, ou PC à distance (« loin »)
-const loin = { actif: false, erreur: '', box: '', ip: '' }; let invitation = null;
+const loin = { actif: false, local: false, erreur: '', box: '', ip: '' }; let invitation = null;
 const maison = new BlockList(); // seulement les adresses d’un réseau local, jamais internet
 [['10.0.0.0', 8], ['172.16.0.0', 12], ['192.168.0.0', 16], ['169.254.0.0', 16], ['127.0.0.0', 8]].forEach(x => maison.addSubnet(...x));
 const empreinte = () => createHash('sha256').update(Buffer.from(tel.cert, 'base64')).digest('hex');
@@ -93,10 +94,14 @@ const COMMANDES = {
   cd: v => Number.isInteger(v) && v >= 0 && v <= 600,
   count: v => /^\w{1,30}$/.test(v?.cmd) && ['+1', '-1', '=0'].includes(v.v)
 };
+// La disposition à l’écran : un bloc affiché ou masqué l’est dans celle-là. Rien : la première, rangée à la racine
+const surAir = o => o?.onAir && Array.isArray(o.scenes) ? o.scenes.find(s => s?.id === o.onAir) : null;
+const chemin = (o, d) => { const ks = d.split('.'), i = d.endsWith('.on') && Array.isArray(o?.scenes) ? o.scenes.indexOf(surAir(o)) : -1; return i < 0 ? ks : ['scenes', i, ks[0] === 'vert' ? (ks.shift(), 'v') : 'h', ...ks]; };
+const scenes = () => [{ id: '', n: String(cfg?.nomLive || 'Principal') }, ...(Array.isArray(cfg?.scenes) ? cfg.scenes : []).filter(s => typeof s?.id === 'string').map(s => ({ id: s.id, n: String(s.n || s.id) }))];
 function commande(d, v) {
-  if (d === 'onAir' ? ['', 'debut', 'pause', 'fin'].includes(v) : (d === 'sound' || BLOCS.includes(d)) && typeof v === 'boolean') {
+  if (d === 'onAir' ? scenes().some(s => s.id === v) : (d === 'sound' || BLOCS.includes(d)) && typeof v === 'boolean') {
     if (!cfg) return false;
-    const o = structuredClone(cfg), ks = d.split('.'), nom = ks.pop();
+    const o = structuredClone(cfg), ks = chemin(o, d), nom = ks.pop();
     ks.reduce((x, k) => x[k] ??= {}, o)[nom] = v; o.rev = Date.now();
     enregistrer(o, { [d]: v }); return true;
   }
@@ -105,9 +110,9 @@ function commande(d, v) {
 }
 function etat() {
   const regles = { onAir: cfg?.onAir || '', sound: cfg?.sound !== false };
-  for (const b of BLOCS) regles[b] = b.split('.').reduce((x, k) => x?.[k], cfg) ?? !b.includes('goal');
-  const compteurs = [cfg?.items, cfg?.vert?.items].flat().filter(i => i?.type === 'count').map(i => ({ cmd: String(i.cmd), nom: String(i.text || i.cmd) }));
-  return { regles, sources: sources(), compteurs: compteurs.filter((c, i) => compteurs.findIndex(x => x.cmd === c.cmd) === i) };
+  for (const b of BLOCS) regles[b] = chemin(cfg, b).reduce((x, k) => x?.[k], cfg) ?? !b.includes('goal');
+  const compteurs = [cfg, cfg?.vert, ...(Array.isArray(cfg?.scenes) ? cfg.scenes : []).flatMap(s => [s?.h, s?.v])].flatMap(L => Array.isArray(L?.items) ? L.items : []).filter(i => i?.type === 'count').map(i => ({ cmd: String(i.cmd), nom: String(i.text || i.cmd) }));
+  return { regles, scenes: scenes(), sources: sources(), compteurs: compteurs.filter((c, i) => compteurs.findIndex(x => x.cmd === c.cmd) === i) };
 }
 const direEtat = () => enLigne.forEach((_, s) => s.write(JSON.stringify({ etat: etat() }) + '\n'));
 
@@ -140,6 +145,7 @@ function telephone(s, distant) {
     if (moi) {
       const t = Math.floor(Date.now() / 1000); if (t !== seconde) { seconde = t; n = 0; }
       if (++n > 20) return s.destroy();
+      if (m.do === 'ecran' && !distant) return filmer(s, moi, dire);
       return dire(m.do === 'ping' || commande(m.do, m.v) ? { fait: m.do } : { ko: 'refuse' });
     }
     if (m.cle) return associer(m);
@@ -148,10 +154,10 @@ function telephone(s, distant) {
     if (distant && !t.ok) return fin('attente');
     entrer(t);
   };
-  s.setEncoding('utf8'); s.on('error', () => {});
+  const utf8 = new StringDecoder('utf8'); s.on('error', () => {});
   s.on('close', () => { clearTimeout(trop); if (enLigne.delete(s)) direTel(); });
   s.on('data', d => {
-    tampon += d;
+    tampon += utf8.write(d);
     for (let i; !s.writableEnded && !s.destroyed && (i = tampon.indexOf('\n')) >= 0;) {
       const l = tampon.slice(0, i); tampon = tampon.slice(i + 1);
       try { ligne(JSON.parse(l)); } catch { s.destroy(); }
@@ -159,6 +165,25 @@ function telephone(s, distant) {
     if (tampon.length > 4096) s.destroy();
   });
   dire({ defi });
+}
+
+/* ---------- Écran du téléphone : après « ecran », la connexion ne porte plus que des images JPEG, chacune précédée de sa taille sur 4 octets ---------- */
+let film = null; const spectateurs = new Set(), MORCEAU = b => Buffer.concat([Buffer.from(`Content-Type: image/jpeg\r\nContent-Length: ${b.length}\r\n\r\n`), b, Buffer.from('\r\n--image\r\n')]);
+function filmer(s, t, dire) {
+  s.removeAllListeners('data'); enLigne.delete(s); film?.s.destroy();
+  const moi = film = { s, t, image: null }; let recu = Buffer.alloc(0);
+  s.setTimeout(15000); // l’appli renvoie une image au moins chaque seconde
+  s.on('data', d => {
+    recu = recu.length ? Buffer.concat([recu, d]) : d;
+    for (let n; recu.length >= 4 && film === moi; recu = recu.subarray(4 + n)) {
+      n = recu.readUInt32BE(0); if (n < 4 || n > 3e6) return s.destroy(); if (recu.length < 4 + n) return;
+      const b = Buffer.from(recu.subarray(4, 4 + n)); if (b.readUInt16BE(0) !== 0xffd8) return s.destroy();
+      const premiere = !moi.image; moi.image = b; if (premiere) send({ ecranTel: true });
+      const m = MORCEAU(b); spectateurs.forEach(r => { if (!r.writableNeedDrain) r.write(m); }); // un lecteur trop lent saute des images
+    }
+  });
+  s.on('close', () => { if (film !== moi) return; film = null; send({ ecranTel: false }); spectateurs.forEach(r => r.end()); });
+  dire({ fait: 'ecran' }); direTel();
 }
 
 // Certificat signé par lui-même : Node ne sait pas en fabriquer, on l’écrit donc octet par octet (X.509, format DER)
@@ -171,7 +196,7 @@ function certificat() {
   tel.cert = der(48, corps, algo, der(3, [0], sign('sha256', corps, privateKey))).toString('base64');
 }
 let porte = null, reperage = null;
-function fermerTel() { porte?.close(); reperage?.close(); porte = reperage = code = null; enLigne.forEach((t, s) => { if (!t.loin) s.destroy(); }); }
+function fermerTel() { porte?.close(); reperage?.close(); porte = reperage = code = null; film?.s.destroy(); enLigne.forEach((t, s) => { if (!t.loin) s.destroy(); }); }
 function ouvrirTel() {
   if (!tel.cert) { certificat(); ecrire(TEL_FILE, tel); }
   porte = tls.createServer({ key: tel.cle, cert: `-----BEGIN CERTIFICATE-----\n${tel.cert}\n-----END CERTIFICATE-----`, minVersion: 'TLSv1.2', handshakeTimeout: 10000 }, s => telephone(s, false));
@@ -193,8 +218,8 @@ async function reglerTel(m) {
   else if (m.do === 'code' && porte && tel.tels.filter(t => !t.loin).length < 10) {
     code = { texte: Array.from({ length: 10 }, () => LETTRES[randomInt(32)]).join(''), fin: Date.now() + 120000, essais: 0 };
   }
-  else if (m.do === 'retirer') { tel.tels = tel.tels.filter(t => t.id !== m.id); ecrire(TEL_FILE, tel); enLigne.forEach((t, s) => { if (t.id === m.id) s.destroy(); }); }
-  else if (m.do === 'loin' && typeof m.on === 'boolean') { await fermerLoin(); if (m.on) await ouvrirLoin(); }
+  else if (m.do === 'retirer') { tel.tels = tel.tels.filter(t => t.id !== m.id); ecrire(TEL_FILE, tel); if (film?.t.id === m.id) film.s.destroy(); enLigne.forEach((t, s) => { if (t.id === m.id) s.destroy(); }); }
+  else if (m.do === 'loin' && typeof m.on === 'boolean') { await fermerLoin(); loin.local = m.local === true; if (m.on) await ouvrirLoin(); }
   else if (m.do === 'inviter' && loin.actif && tel.tels.filter(t => t.loin).length < 5) invitation = { texte: Array.from({ length: 32 }, () => LETTRES[randomInt(32)]).join(''), fin: Date.now() + 600000 };
   else if (m.do === 'accepter') { const t = tel.tels.find(x => x.id === m.id && x.loin); if (t) { t.ok = true; ecrire(TEL_FILE, tel); } }
   if (code && Date.now() > code.fin) code = null;
@@ -208,11 +233,12 @@ async function reglerTel(m) {
 }
 const liste = distant => tel.tels.filter(t => !!t.loin === distant).map(({ id, nom, vu, ok }) => ({ id, nom, vu, ok, la: [...enLigne.values()].some(t => t.id === id) }));
 
-/* ---------- À distance : un autre PC, par internet. Même chose dans app/Distance.cs ----------
+/* ---------- À distance : un autre PC, par internet ou sur le même réseau. Même chose dans app/Distance.cs ----------
    Même protocole que le téléphone, sur un autre port, fermé à chaque arrêt du logiciel. En plus :
    - l’invitation contient l’empreinte du certificat : personne ne peut se mettre au milieu ;
    - son secret a 160 bits, sert une fois et dure 10 minutes ;
-   - la personne devant ce PC accepte chaque nouvel arrivant. */
+   - la personne devant ce PC accepte chaque nouvel arrivant.
+   Sur le même réseau (« local »), la box n’est pas touchée et toute adresse venue d’internet est refusée. */
 const LOIN_PORT = PORT + 2;
 let porteLoin = null, boite = null;
 async function ouvrirLoin() {
@@ -220,14 +246,15 @@ async function ouvrirLoin() {
   const s = tls.createServer({ key: tel.cle, cert: `-----BEGIN CERTIFICATE-----\n${tel.cert}\n-----END CERTIFICATE-----`, minVersion: 'TLSv1.2', handshakeTimeout: 10000 }, x => telephone(x, true)), parIp = new Map();
   s.maxConnections = 20;
   s.prependListener('connection', x => { // une seule adresse ne peut pas prendre toutes les places
+    if (loin.local && !maison.check(x.remoteAddress || '0.0.0.0')) return x.destroy();
     const ip = x.remoteAddress, n = (parIp.get(ip) || 0) + 1; parIp.set(ip, n); if (n > 4) x.destroy();
     x.on('close', () => { const r = parIp.get(ip) - 1; if (r) parIp.set(ip, r); else parIp.delete(ip); });
   });
   await new Promise(ok => {
     s.once('error', e => { loin.erreur = e.code === 'EADDRINUSE' ? `Le port ${LOIN_PORT} est pris par un autre logiciel.` : e.message; ok(); });
-    s.listen(LOIN_PORT, '0.0.0.0', () => { porteLoin = s; Object.assign(loin, { actif: true, erreur: '', box: 'cherche', ip: '' }); ok(); });
+    s.listen(LOIN_PORT, '0.0.0.0', () => { porteLoin = s; Object.assign(loin, { actif: true, erreur: '', box: loin.local ? 'local' : 'cherche', ip: '' }); ok(); });
   });
-  if (porteLoin) upnp().then(b => { if (porteLoin !== s) return b?.fermer(); boite = b; loin.box = b ? 'ok' : 'non'; loin.ip = b?.ip || ''; direTel(); });
+  if (porteLoin && !loin.local) upnp().then(b => { if (porteLoin !== s) return b?.fermer(); boite = b; loin.box = b ? 'ok' : 'non'; loin.ip = b?.ip || ''; direTel(); });
 }
 async function fermerLoin() {
   porteLoin?.close(); porteLoin = invitation = null; loin.actif = false; loin.erreur = '';
@@ -314,6 +341,10 @@ const server = http.createServer(async (q, r) => {
   }
   const img = q.method === 'GET' && path.startsWith('/pochette/') && pochettes.get(path.slice(10));
   if (img) return r.writeHead(200, { 'content-type': 'image/jpeg', 'cache-control': 'no-store' }).end(img);
+  if (q.method === 'GET' && path === '/ecran-telephone') {
+    if (!film?.image || (q.headers['sec-fetch-site'] || 'same-origin') !== 'same-origin') return end(404); // un autre site n’a rien à voir ici
+    r.writeHead(200, { 'content-type': 'multipart/x-mixed-replace; boundary=image', 'cache-control': 'no-store' }); r.write('--image\r\n'); r.write(MORCEAU(film.image)); spectateurs.add(r); r.on('close', () => spectateurs.delete(r)); return;
+  }
   const nom = q.method === 'GET' && /^\/fichier\/([a-f0-9]{32}\.(\w+))$/.exec(path);
   if (nom && TYPES[nom[2]] && existsSync(join(FICHIERS, nom[1]))) return r.writeHead(200, { 'content-type': TYPES[nom[2]], 'x-content-type-options': 'nosniff', 'cache-control': 'max-age=31536000' }).end(readFileSync(join(FICHIERS, nom[1])));
   if (q.method !== 'POST' || !['/reglages', '/action', '/fichier', '/telephone', '/distance'].includes(path)) return end(404);
@@ -344,6 +375,7 @@ server.on('upgrade', (q, s) => {
   s.on('close', () => { socks.delete(s); count(); });
   if (cfg) s.write(frame({ cfg })); // rattrape ce qui a changé pendant une coupure
   if (musique) s.write(frame({ musique }));
+  if (film?.image) s.write(frame({ ecranTel: true }));
   count();
 });
 

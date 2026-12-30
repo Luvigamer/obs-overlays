@@ -7,7 +7,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync
 import { delimiter, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const VERSION = '1.1', NUMERO = 2; // le numéro doit augmenter à chaque version publiée
+const VERSION = '1.2', NUMERO = 3; // le numéro doit augmenter à chaque version publiée
 const { ANDROID_HOME: sdk, JAVA_HOME: java } = process.env;
 if (!sdk || !java) throw new Error('Indique les dossiers ANDROID_HOME et JAVA_HOME');
 process.chdir(fileURLToPath(new URL('.', import.meta.url)));

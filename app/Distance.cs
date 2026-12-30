@@ -1,4 +1,4 @@
-// Contrôle par internet, d’un PC à l’autre : mêmes règles que la partie « À distance » de serveur.mjs, où elles sont expliquées. À modifier en même temps.
+// Contrôle d’un PC à l’autre, par internet ou sur le même réseau : mêmes règles que la partie « À distance » de serveur.mjs, où elles sont expliquées. À modifier en même temps.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -16,7 +16,7 @@ using System.Web.Script.Serialization;
 public partial class Serveur
 {
     /* ---------- Laisser quelqu’un entrer ---------- */
-    TcpListener porteLoin; string invitation; DateTime invitationFin; string loinErreur = "", loinBox = "", loinIp = "";
+    TcpListener porteLoin; string invitation; DateTime invitationFin; bool loinLocal; string loinErreur = "", loinBox = "", loinIp = "";
     Action fermerBox; readonly Dictionary<string, int> parIp = new Dictionary<string, int>();
     int PortLoin { get { return port + 2; } }
 
@@ -40,9 +40,9 @@ public partial class Serveur
         try
         {
             PreparerCertificat();
-            var l = new TcpListener(IPAddress.Any, PortLoin) { ExclusiveAddressUse = true }; l.Start(); porteLoin = l; loinBox = "cherche"; loinIp = "";
+            var l = new TcpListener(IPAddress.Any, PortLoin) { ExclusiveAddressUse = true }; l.Start(); porteLoin = l; loinBox = loinLocal ? "local" : "cherche"; loinIp = "";
             Fond(() => { for (;;) { TcpClient c; try { c = l.AcceptTcpClient(); } catch (Exception) { return; } Fond(() => Accueillir(c, true)); } });
-            Fond(() =>
+            if (!loinLocal) Fond(() => // même réseau : la box n’est pas touchée
             {
                 string ip; var fermer = Upnp(out ip); bool garde;
                 lock (verrouTel) { garde = porteLoin == l; if (garde) { fermerBox = fermer; loinBox = fermer == null ? "non" : "ok"; loinIp = ip; } }

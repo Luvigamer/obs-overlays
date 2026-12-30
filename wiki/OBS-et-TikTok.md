@@ -15,7 +15,7 @@ Il y a un lien par format. Tu les trouves dans l'onglet **OBS**, et ils ne chang
 2. Mets la largeur à 1920 et la hauteur à 1080.
 3. Place la source tout en haut de la liste.
 
-Une seule source suffit : alertes, chat, musique et écrans d'attente passent tous par elle.
+Une seule source suffit : alertes, chat, musique et dispositions passent tous par elle.
 
 ## Dans TikTok Studio
 

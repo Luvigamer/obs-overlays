@@ -4,7 +4,7 @@ import http from 'node:http';
 import { spawn } from 'node:child_process';
 import { createHash, createHmac, generateKeyPairSync, pbkdf2Sync, sign } from 'node:crypto';
 import dgram from 'node:dgram';
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import tls from 'node:tls';
@@ -77,7 +77,7 @@ const exe = [process.env.CHROME, 'C:/Program Files/Google/Chrome/Application/chr
   '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome', '/usr/bin/chromium'].find(p => p && existsSync(p));
 if (!exe) throw new Error('Chrome introuvable : indique son chemin dans la variable CHROME');
 const dir = mkdtempSync(join(tmpdir(), 'ovl-'));
-const chrome = spawn(exe, ['--headless=new', '--remote-debugging-port=0', '--user-data-dir=' + dir, '--no-first-run', '--mute-audio', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', '--disable-extensions', '--disable-background-networking', '--disable-component-update', '--window-size=1600,900', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
+const chrome = spawn(exe, ['--headless=new', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--auto-select-desktop-capture-source=Entire screen', '--remote-debugging-port=0', '--user-data-dir=' + dir, '--no-first-run', '--mute-audio', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', '--disable-extensions', '--disable-background-networking', '--disable-component-update', '--window-size=1600,900', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
 const wsUrl = await new Promise((ok, ko) => { let s = ''; chrome.stderr.on('data', d => { s += d; const m = /ws:\/\/\S+/.exec(s); if (m) ok(m[0]); }); chrome.on('exit', () => ko(new Error('Chrome s’est fermé'))); });
 const cdp = new WebSocket(wsUrl), calls = new Map(), errors = [];
 let callId = 0;
@@ -138,13 +138,19 @@ async function context() {
     return { js, until, go, click, type, text, c };
   };
 }
+// Des réglages d’avant la 2.9 : ses trois écrans deviennent des dispositions
+const TROIS = { screens: { debut: { title: 'On arrive' }, pause: { title: 'Je mange' }, fin: { title: 'Salut' } } }, avecTrois = f => writeFileSync(f, JSON.stringify(TROIS));
+// Un vrai clic au milieu d’un bloc de l’aperçu
+const viser = async (p, sel) => { const [x, y] = await p.js(`(r => [r.x + r.width / 2, r.y + r.height / 2])(document.querySelector('${sel}').getBoundingClientRect())`); for (const type of ['mousePressed', 'mouseReleased']) await p.c('Input.dispatchMouseEvent', { type, x, y, button: 'left', buttons: 1, clickCount: 1 }); await sleep(80); };
+const oui = async p => { await p.until(`document.querySelector('#question').open`, 'question posée'); await p.click('#questionOui'); };
+const CS = process.platform === 'win32' || !!process.env.SERVEUR_CS; // SERVEUR_CS : le serveur C# déjà compilé, pour l’essayer avec Mono
 const cfgOf = p => p.js(`JSON.parse(localStorage.getItem('ovl.cfg.v1'))`);
 const say = (user, text, tags = '') => `@badges=${tags.includes('mod') ? 'moderator/1' : ''};display-name=${user};id=${user}1;color=#ff0000 :${user.toLowerCase()}!u@u PRIVMSG #ma_chaine :${text}`;
 const irc = (p, l) => p.js(`irc(${JSON.stringify(l)})`);
 
 async function lancer(kind, port, file, env = {}) {
   const here = x => fileURLToPath(new URL(x, import.meta.url)), ps = `Add-Type -ReferencedAssemblies System.Core, System.Web.Extensions, System.Security -Path '${here('./app/Serveur.cs')}', '${here('./app/Telephone.cs')}', '${here('./app/Distance.cs')}'; $s = New-Object Serveur ${port}, '${file}', ([IO.File]::ReadAllText('${here('./index.html')}')), 'test'; $s.Demarrer(); $s.Pochette('abc', [byte[]](1, 2, 3)); $s.Musique('[{"app":"Lecteur.exe","titre":"Titre PC","artiste":"Artiste","joue":true,"img":"abc","duree":100000,"pos":50000}]'); 'pret'; [Threading.Thread]::Sleep(-1)`;
-  const s = spawn(...(kind === 'cs' ? ['powershell', ['-NoProfile', '-Command', ps]] : [process.execPath, [here('./serveur.mjs')]]), { env: { ...process.env, OVERLAY_PORT: port, OVERLAY_FICHIER: file, OVERLAY_SANS_PAGE: '1', ...env }, stdio: ['ignore', 'pipe', 'inherit'] });
+  const s = spawn(...(kind === 'cs' && process.env.SERVEUR_CS ? ['mono', [process.env.SERVEUR_CS, port, file, here('./index.html')]] : kind === 'cs' ? ['powershell', ['-NoProfile', '-Command', ps]] : [process.execPath, [here('./serveur.mjs')]]), { env: { ...process.env, OVERLAY_PORT: port, OVERLAY_FICHIER: file, OVERLAY_SANS_PAGE: '1', ...env }, stdio: ['ignore', 'pipe', 'inherit'] });
   await new Promise((ok, ko) => { s.stdout.once('data', ok); s.once('exit', () => ko(new Error('serveur arrêté'))); }); return s;
 }
 
@@ -174,7 +180,7 @@ async function revenir(port, id, { privateKey }, defi) {
 const QR = /^function qr\([\s\S]*?^}/m.exec(readFileSync(new URL('./index.html', import.meta.url), 'utf8'))[0];
 async function telephone(kind) {
   const port = 27000 + Math.floor(Math.random() * 4000), home = `http://localhost:${port}`, file = join(dir, kind + '-tel', 'reglages.json');
-  mkdirSync(join(dir, kind + '-tel')); let srv = await lancer(kind, port, file);
+  mkdirSync(join(dir, kind + '-tel')); avecTrois(file); let srv = await lancer(kind, port, file);
   try {
     const open = await context(), e = await open(home + '/');
     // Fermé tant qu’on ne l’a pas demandé
@@ -199,6 +205,7 @@ async function telephone(kind) {
     c = await code(); for (let i = 0; i < 5; i++) assert.equal((await associer(port, 'AAAAAAAAAA', pirate)).ko, 'code');
     assert.equal((await associer(port, c, pirate)).ko, 'code', 'cinq erreurs annulent le code');
     const { etat } = await p.jusqua('etat'); assert.deepEqual([etat.regles.onAir, etat.regles['chat.on'], etat.regles['goal.on'], etat.sources], ['', true, false, 1]);
+    assert.deepEqual(etat.scenes.map(s => s.id + ':' + s.n), [':Principal', 'debut:Début', 'pause:Pause', 'fin:Fin']);
     assert.doesNotMatch(JSON.stringify(etat), /SECRET|ma_chaine/, 'aucun compte envoyé au téléphone');
     await e.until(`document.querySelector('#tels').textContent.includes('Téléphone de test') && document.querySelector('#tels').textContent.includes('relié')`);
     // Commandes : l’overlay suit, et l’éditeur ouvert ne les efface pas
@@ -207,13 +214,21 @@ async function telephone(kind) {
     assert.equal(await faire('onAir', 'pause'), true); await o.until(ecran); await e.until(`document.querySelector('[data-air=pause]').getAttribute('aria-pressed') === 'true'`);
     assert.equal(await faire('chat.on', false), true); await o.until(`getComputedStyle(document.querySelector('#chat')).display === 'none'`);
     await sleep(700); await e.type('[data-b=hold]', '9'); await waitFor(() => JSON.parse(readFileSync(file, 'utf8')).hold === 9, 'réglage du PC');
-    const g = JSON.parse(readFileSync(file, 'utf8')); assert.deepEqual([g.onAir, g.chat.on, g.vert.chat.on, g.clientId], ['pause', false, true, 'SECRET-TWITCH']);
+    const g = JSON.parse(readFileSync(file, 'utf8')); assert.deepEqual([g.onAir, g.chat.on, g.scenes[1].h.chat.on, g.scenes[1].v.chat.on, g.scenes[0].h.chat.on, g.clientId], ['pause', true, false, true, true, 'SECRET-TWITCH'], 'seule la disposition à l’écran change');
     assert.equal(await faire('onAir', ''), true); await o.until('!(' + ecran + ')');
     assert.equal(await faire('test', 'raid'), true); await o.until(`document.querySelector('#island').classList.contains('on')`);
     assert.equal(await faire('poll', 'Pizza ? | Oui | Non'), true); await o.until(`document.querySelector('#poll .q').textContent === 'Pizza ?'`);
     assert.equal(await faire('count', { cmd: 'mort', v: '+1' }), true); await o.until(`Object.values(localStorage).some(x => x.includes('"mort":1'))`);
     for (const [d, v] of [['clientId', 'x'], ['channel', 'pirate'], ['token'], ['alert', { title: 'x' }], ['chat.on', 'oui'], ['onAir', 'x'], ['constructor'], ['__proto__.x', true], ['test', 'toString'], ['cd', -1], ['cd', 1.5], ['poll', 'x'.repeat(301)], ['count', { cmd: 'a b', v: '+1' }], ['count', { cmd: 'mort', v: '=999' }], ['desinstaller'], [{}], [null]])
       assert.equal(await faire(d, v), false, 'refusé : ' + d);
+    // Écran du téléphone : des images JPEG, relayées à la source et retirées à la fin
+    const film = await revenir(port, (await e.js(`fetch('/telephone', { method: 'POST', body: '{"do":"etat"}' }).then(r => r.json())`)).tels[0].id, moi); film.dire({ do: 'ecran' }); await film.jusqua('fait');
+    await e.click('[data-add=tel]');
+    const img = Buffer.from(await e.js(`(() => { const c = document.createElement('canvas'); c.width = 90; c.height = 160; c.getContext('2d').fillRect(0, 0, 90, 160); return c.toDataURL('image/jpeg').split(',')[1]; })()`), 'base64'), taille = Buffer.alloc(4); taille.writeUInt32BE(img.length);
+    const tourne = setInterval(() => { film.s.write(taille.subarray(0, 3)); film.s.write(Buffer.concat([taille.subarray(3), img])); }, 200); // coupé n’importe où
+    try { await o.until(`document.querySelector('.tel img')?.naturalWidth === 90`, 'écran du téléphone dans OBS'); } finally { clearInterval(tourne); }
+    const vol = await new Promise(ok => http.get({ host: '127.0.0.1', port, path: '/ecran-telephone', headers: { host: 'localhost:' + port, 'sec-fetch-site': 'cross-site' } }, r => { r.destroy(); ok(r.statusCode); })); assert.equal(vol, 404, 'un autre site ne le voit pas');
+    film.s.destroy(); await o.until(`!document.querySelector('.tel img')`, 'retiré quand le téléphone arrête');
     // Retour avec la clé du téléphone ; sans elle, ou avec une ancienne signature, rien
     const vieux = p.defi; p.s.destroy();
     p = await revenir(port, p.id && (await e.js(`fetch('/telephone', { method: 'POST', body: '{"do":"etat"}' }).then(r => r.json())`)).tels[0].id, moi); assert.ok(p.r.etat);
@@ -228,7 +243,7 @@ async function telephone(kind) {
     for (let i = 0; i < 50 && !(await joindre(port)).defi; i++) await sleep(100);
     const p2 = await revenir(port, id, moi); assert.ok(p2.r.etat); assert.equal(p2.empreinte, p.empreinte);
     // Retiré : coupé tout de suite, et pour de bon
-    await e.until(`document.querySelector('#tels').textContent.includes('relié')`); await e.click('#tels button'); while (await p2.lire()); 
+    await e.until(`document.querySelector('#tels').textContent.includes('relié')`); await e.click('#tels button'); await oui(e); while (await p2.lire()); 
     assert.equal((await revenir(port, id, moi)).r.ko, 'inconnu');
     // Un site ouvert sur le PC ne peut ni l’activer ni lire le code
     const st = await new Promise(ok => http.request({ host: '127.0.0.1', port, path: '/telephone', method: 'POST', headers: { host: 'localhost:' + port, origin: 'https://pirate.fr', 'content-length': 13 } }, r => { r.resume(); ok(r.statusCode); }).end('{"do":"code"}')); assert.equal(st, 403);
@@ -239,7 +254,7 @@ async function telephone(kind) {
 /* ---------- Contrôle par internet : « hote » laisse entrer, « invite » pilote ---------- */
 async function distance(hote, invite) {
   const a = 31000 + Math.floor(Math.random() * 1500) * 6, b = a + 3, fa = join(dir, hote + invite + '-hote', 'reglages.json'), fb = join(dir, hote + invite + '-invite', 'reglages.json');
-  for (const f of [fa, fb]) mkdirSync(join(f, '..'));
+  for (const f of [fa, fb]) mkdirSync(join(f, '..')); avecTrois(fa);
   // Fausse box : note les ports qu’on lui demande d’ouvrir et de fermer. Elle refuse une durée, comme certaines vraies
   const box = [], xml = http.createServer((q, r) => {
     let t = ''; q.on('data', d => t += d).on('end', () => {
@@ -260,6 +275,9 @@ async function distance(hote, invite) {
     const o = await open(`http://localhost:${a}/?overlay=1`);
     assert.equal((await joindre(a, 2)).defi, undefined, 'fermé par défaut');
     assert.equal((await loin({ do: 'inviter' })).invitation ?? null, null, 'pas d’invitation tant que c’est fermé');
+    // Même réseau : la box n’est pas touchée
+    await A.click('#loinOn'); await A.until(`document.querySelector('#loinBox').textContent.includes('réseau')`); assert.equal((await loin({ do: 'etat' })).local, true); assert.ok((await joindre(a, 2)).defi); assert.equal(box.length, 0);
+    await A.click('#loinOn'); await A.until(`document.querySelector('#loinPlus').hidden`); await A.type('#loinOu', 'net');
     await A.click('#loinOn'); await A.until(`document.querySelector('#loinBox').textContent === 'Ta box a ouvert le port.' && document.querySelector('#loinIp').value === '8.8.4.4'`);
     assert.deepEqual(box.map(x => x.slice(0, 2)), [['AddPortMapping', a + 2], ['GetExternalIPAddress', NaN]]); assert.equal(box[0][2], '127.0.0.1');
     await A.click('#loinInviter'); await A.until(`!document.querySelector('#loinCopier').hidden`);
@@ -289,12 +307,12 @@ async function distance(hote, invite) {
     // Commandes : l’overlay de l’hôte suit, le reste est refusé
     const bouton = t => B.js(`[...document.querySelectorAll('#versCmd button')].find(b => b.textContent === '${t}').click()`), ecran = `getComputedStyle(document.querySelector('#screen')).display === 'block'`;
     await bouton('Pause'); await o.until(ecran); await B.until(`[...document.querySelectorAll('#versCmd button')].find(b => b.textContent === 'Pause').getAttribute('aria-pressed') === 'true'`);
-    await bouton('Live'); await o.until('!(' + ecran + ')');
+    await bouton('Principal'); await o.until('!(' + ecran + ')');
     await B.js(`[...document.querySelectorAll('#versCmd label')].find(b => b.textContent.trim() === 'Chat').querySelector('input').click()`); await o.until(`getComputedStyle(document.querySelector('#chat')).display === 'none'`);
     // L’hôte prépare quelque chose en mode studio : une commande à distance passe sans l’envoyer ni l’effacer
     await A.click('#studio'); await A.click('[data-theme=neon].th'); await bouton('Fin'); await o.until(ecran); await sleep(500);
     assert.deepEqual([await A.js(`[document.querySelector('#stage').dataset.theme, document.querySelector('[data-air=fin]').getAttribute('aria-pressed'), document.querySelector('#envoyer').disabled]`), await o.js(`document.querySelector('#stage').dataset.theme`)], [['neon', 'true', false], 'ilot']);
-    await bouton('Live'); await o.until('!(' + ecran + ')'); await A.click('#studio'); await o.until(`document.querySelector('#stage').dataset.theme === 'neon'`); assert.equal(await o.js(ecran), false);
+    await bouton('Principal'); await o.until('!(' + ecran + ')'); await A.click('#studio'); await o.until(`document.querySelector('#stage').dataset.theme === 'neon'`); assert.equal(await o.js(ecran), false);
     await sleep(800); const avant = readFileSync(fa, 'utf8'); for (const [quoi, v] of [['clientId', 'x'], ['channel', 'pirate'], ['retirer', 'x'], ['loin', true], ['accepter', 'x'], ['desinstaller'], ['fichier', 'x'], ['__proto__.x', true]]) await post(B, 'distance', { do: 'commande', quoi, v });
     await sleep(500); assert.equal(readFileSync(fa, 'utf8'), avant, 'aucun réglage changé'); assert.equal(await phase(), 'relie');
     // Le même identifiant avec une autre clé, ou sur la porte du téléphone : refusé
@@ -310,7 +328,7 @@ async function distance(hote, invite) {
     entre.dire({ id: 'x', sig: '' }); assert.equal(await entre.lire(), null, 'connexion ouverte juste avant : coupée aussi');
     assert.deepEqual(box.at(-1).slice(0, 2), ['DeletePortMapping', a + 2]); assert.equal((await joindre(a, 2)).defi, undefined);
     await A.click('#loinOn'); await waitFor(async () => await phase() === 'relie', 'retour');
-    await A.js(`[...document.querySelectorAll('#loinGens button')].find(b => b.textContent === 'Retirer').click()`); await waitFor(async () => await phase() === 'inconnu', 'retiré');
+    await A.js(`[...document.querySelectorAll('#loinGens button')].find(b => b.textContent === 'Retirer').click()`); await oui(A); await waitFor(async () => await phase() === 'inconnu', 'retiré');
     await B.until(`!document.querySelector('#versForm').hidden && document.querySelector('#versErr').textContent.includes('retiré')`); assert.equal(existsSync(join(fb, '..', 'distance.json')), false);
     // L’hôte redémarre : la porte est refermée
     srvA.kill(); await new Promise(r => srvA.once('exit', r)); srvA = await lancer(hote, a, fa, env); assert.equal((await joindre(a, 2)).defi, undefined, 'fermé à chaque démarrage');
@@ -321,7 +339,7 @@ async function distance(hote, invite) {
 /* ---------- Mode studio et images glissées ---------- */
 async function studio() {
   const port = 41000 + Math.floor(Math.random() * 3000), home = `http://localhost:${port}`, file = join(dir, 'studio', 'reglages.json');
-  mkdirSync(join(file, '..')); const srv = await lancer('node', port, file), garde = () => JSON.parse(readFileSync(file, 'utf8'));
+  mkdirSync(join(file, '..')); avecTrois(file); const srv = await lancer('node', port, file), garde = () => JSON.parse(readFileSync(file, 'utf8'));
   try {
     const open = await context(), e = await open(home + '/');
     await e.type('#channel', 'ma_chaine'); await waitFor(() => existsSync(file) && garde().channel === 'ma_chaine', 'réglages');
@@ -347,14 +365,37 @@ async function studio() {
     await e.go(home + '/'); await e.until(theme('document') + ` === 'neon' && !document.querySelector('#envoyer').disabled`); await e.click('[data-air=""]'); await o.until('!(' + ecran + ')');
     await e.click('#envoyer'); await o.until(theme('document') + ` === 'neon'`); await e.until(theme(cadre) + ` === 'neon'`); assert.equal(await e.js(`document.querySelector('#envoyer').disabled`), true);
     // Annuler revient à ce qui est à l’écran
-    await e.click('[data-theme=ilot].th'); await e.until(`!document.querySelector('#jeter').disabled`); await e.js('window.vieux = 1'); await e.click('#jeter'); await e.until(`!window.vieux && ${theme('document')} === 'neon'`);
+    await e.click('[data-theme=ilot].th'); await e.until(`!document.querySelector('#jeter').disabled`); await e.js('window.vieux = 1'); await e.click('#jeter'); await oui(e); await e.until(`!window.vieux && ${theme('document')} === 'neon'`);
     // Quitter le mode envoie ce qui restait
     await e.click('[data-theme=ilot].th'); await e.until(`!document.querySelector('#envoyer').disabled`); await e.click('#studio'); await o.until(theme('document') + ` === 'ilot'`); assert.equal(await e.js(`!!document.querySelector('#direct iframe')`), false);
   } finally { srv.kill(); }
 }
 
+/* ---------- Webcam et écran : ouverts par l’éditeur, montrés par la source OBS ---------- */
+async function direct() {
+  const port = 45000 + Math.floor(Math.random() * 3000), home = `http://localhost:${port}`, file = join(dir, 'direct', 'reglages.json');
+  mkdirSync(join(file, '..')); const srv = await lancer('node', port, file);
+  try {
+    const open = await context(), e = await open(home + '/');
+    const image = sel => `(v => !!v && v.videoWidth > 0 && v.currentTime > 0)(document.querySelector('${sel} video'))`;
+    await e.type('#channel', 'ma_chaine'); const o = await open(home + '/?overlay=1'); await e.click('[data-add=cam]'); await sleep(300); assert.equal(await o.js(`!!document.querySelector('.cam video')`), false, 'cadre vide par défaut');
+    await e.click('[data-i=web]'); await e.until(image('.cam'), 'webcam dans l’éditeur'); await o.until(image('.cam'), 'webcam dans OBS');
+    await e.type('[data-i=fx]', 'nb'); await o.until(`document.querySelector('.cam video').style.filter.includes('grayscale')`); assert.ok(await o.js(image('.cam')), 'un effet ne coupe pas l’image');
+    // Zone floue : opaque tant que l’écran n’est pas partagé
+    await e.click('[data-add=zone]'); await e.click('[data-i=flou]');
+    await o.until(`(m => m && getComputedStyle(m).backgroundColor === 'rgb(30, 30, 32)' && getComputedStyle(document.querySelector('.zone video')).visibility === 'hidden')(document.querySelector('.zone .media'))`, 'opaque sans partage');
+    await e.js(`navigator.mediaDevices.getDisplayMedia = async () => { const c = document.createElement('canvas'); c.width = 1280; c.height = 720; const x = c.getContext('2d'); setInterval(() => { x.fillStyle = 'red'; x.fillRect(0, 0, 1280, 720); }, 50); return c.captureStream(20); }`);
+    await e.click('#flouGo'); await o.until(image('.zone'), 'écran flouté dans OBS'); assert.ok(await o.js(`document.querySelector('.zone video').videoHeight <= 180`), 'image trop petite pour être lue');
+    assert.ok(await o.js(`document.querySelector('.zone video').style.filter.includes('blur')`));
+    // La source se recharge, puis l’éditeur : l’image revient ; décocher coupe tout
+    await o.js('location.reload()'); await sleep(500); await o.until(image('.cam'), 'webcam après rechargement de la source');
+    await e.go(home + '/'); await o.until(`document.querySelector('.zone video')?.style.visibility === 'hidden'`, 'éditeur fermé : de nouveau opaque'); await o.until(image('.cam'), 'webcam après rechargement de l’éditeur');
+    await e.js(`window.piste = document.querySelector('.cam video').srcObject.getVideoTracks()[0]`); await viser(e, '.cam'); await e.click('[data-i=web]'); await o.until(`!document.querySelector('.cam video')`); assert.equal(await e.js('piste.readyState'), 'ended', 'webcam éteinte');
+  } finally { srv.kill(); }
+}
+
 async function local(kind) {
-  const port = 18000 + Math.floor(Math.random() * 9000), home = `http://localhost:${port}`, file = join(dir, kind + '-reglages.json');
+  const port = 18000 + Math.floor(Math.random() * 9000), home = `http://localhost:${port}`, file = join(dir, kind + '-reglages.json'); avecTrois(file);
   const run = () => lancer(kind, port, file);
   let srv = await run();
   try {
@@ -487,7 +528,7 @@ const T = {
     await p.click('#undo'); assert.equal((await cfgOf(p)).chat.on, true);
     await p.click('#profs .nm'); c = await cfgOf(p); assert.equal(c.style.theme, 'papier'); assert.equal(c.channel, 'ma_chaine');
     for (const b of await p.js(`[...document.querySelectorAll('[data-add]:not(#addPlus *)')].map(b => b.dataset.add)`)) { await p.click(`[data-add=${b}]`); assert.equal(await p.js(`document.querySelector('#form-item').hidden`), false); }
-    assert.equal((await cfgOf(p)).items.length, 8);
+    assert.equal((await cfgOf(p)).items.length, 9);
   },
   async 'alertes, seuils et objectif'() {
     const p = await (await context())(HOME + '?overlay=1#' + enc({ channel: 'ma_chaine', hold: 3, sound: false, min: { raid: 10 }, text: { giftN: 'régale {nb} personnes' }, goal: { on: true }, target: { kind: 'subs', title: 'Subs', from: 5, to: 20 } }));
@@ -656,7 +697,7 @@ const T = {
   },
   async 'OBS : installer, régler en direct, changer de compte'() {
     const obs = await fakeOBS({ inputs: { Autre: 'https://exemple.fr' } }), open = await context();
-    const p = await open(HOME, { 'ovl.cfg.v1': { channel: 'ma_chaine', token: 'JETON', uid: '7', hold: 6 }, 'ovl.obs': { port: obs.port, pass: 'faux', auto: false } });
+    const p = await open(HOME, { 'ovl.cfg.v1': { channel: 'ma_chaine', token: 'JETON', uid: '7', hold: 6, ...TROIS }, 'ovl.obs': { port: obs.port, pass: 'faux', auto: false } });
     await p.click('#obsGo'); await p.until(`document.querySelector('#s-obs').textContent === 'Mot de passe refusé par OBS'`);
     await p.type('#obsPass', 'secret'); await p.click('#obsGo');
     await p.until(`document.querySelector('#obsPill').textContent.includes('Installer')`); await p.click('#obsPill');
@@ -668,7 +709,7 @@ const T = {
     await p.click('[data-test=raid]'); await waitFor(() => obs.events.at(-1).event_data.do === 'alert', 'alerte de test dans OBS');
     await p.type('[data-b=clientId]', 'NOUVEAU'); await waitFor(() => dec(obs.inputs['Overlay Twitch']).clientId === 'NOUVEAU', 'lien mis à jour');
     await p.click('#obsScenes'); await p.until(`document.querySelector('#toast').textContent.includes('Scènes ajoutées')`);
-    assert.deepEqual(obs.scenes, ['Jeu', 'Écran Début', 'Écran Pause', 'Écran Fin']); assert.match(obs.inputs['Overlay Pause'], /screen=pause/); assert.equal(obs.inputs.Autre, 'https://exemple.fr');
+    assert.deepEqual(obs.scenes, ['Jeu', 'Overlay Début', 'Overlay Pause', 'Overlay Fin']); assert.match(obs.inputs['Overlay Twitch Pause'], /screen=pause/); assert.equal(obs.inputs.Autre, 'https://exemple.fr');
     // La source reçoit le réglage sans se recharger, et le garde au prochain démarrage d’OBS
     const o = await open(url); await o.js(`dispatchEvent(new CustomEvent('ovl-cfg', { detail: ${JSON.stringify({ ...ev.event_data, rev: Date.now(), style: { theme: 'pixel', accent: '#00ff00' }, token: 'PIRATE' })} }))`);
     assert.equal(await o.js(`document.querySelector('#stage').dataset.theme`), 'pixel');
@@ -685,12 +726,41 @@ const T = {
     obs.stop();
   },
   'version locale : un lien fixe, réglé en direct': () => local('node'),
-  ...(process.platform === 'win32' && { 'application Windows : même serveur, en C#': () => local('cs') }),
+  ...(CS && { 'application Windows : même serveur, en C#': () => local('cs') }),
   'téléphone : association, commandes et tricheries': () => telephone('node'),
-  ...(process.platform === 'win32' && { 'téléphone avec l’application Windows': () => telephone('cs') }),
-  'à distance : invitation, accord, commandes et tricheries': () => distance('node', process.platform === 'win32' ? 'cs' : 'node'),
-  ...(process.platform === 'win32' && { 'à distance, chez quelqu’un qui a l’application Windows': () => distance('cs', 'node') }),
+  ...(CS && { 'téléphone avec l’application Windows': () => telephone('cs') }),
+  'à distance : invitation, accord, commandes et tricheries': () => distance('node', CS ? 'cs' : 'node'),
+  ...(CS && { 'à distance, chez quelqu’un qui a l’application Windows': () => distance('cs', 'node') }),
   'mode studio et images': studio,
+  'webcam, zone floue et écran partagé': direct,
+  async 'dispositions : créer, régler, supprimer'() {
+    const p = await (await context())(HOME, { 'ovl.cfg.v1': { channel: 'ma_chaine', screens: { debut: { title: 'Ça commence bientôt', sub: 'Installe-toi, on arrive', min: 10 }, pause: { title: 'Je mange', sub: '', min: 3 } } } });
+    const noms = () => p.js(`[...document.querySelectorAll('#vues button')].map(b => b.textContent)`);
+    assert.deepEqual(await noms(), ['Principal', 'Pause'], 'seul l’écran personnalisé est gardé');
+    await p.click('#sceneAjout'); await p.type('[data-s=n]', 'Discussion'); assert.deepEqual(await noms(), ['Principal', 'Pause', 'Discussion']);
+    await p.click('[data-view=""]'); const avant = await p.js(`document.querySelector('#music').style.left`); await p.js(`[...document.querySelectorAll('#vues button')][2].click()`);
+    await viser(p, '#music'); await p.js(`for (let i = 0; i < 5; i++) document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', shiftKey: true, bubbles: true }))`); await sleep(300); const c = await cfgOf(p);
+    assert.equal(c.music.x, parseFloat(avant)); assert.ok(c.scenes[1].h.music.x < c.music.x, 'seul l’onglet ouvert change');
+    await p.click('[data-view=""]'); assert.equal(await p.js(`document.querySelector('#music').style.left`), avant);
+    await p.click('[data-view=pause]'); assert.equal(await p.text('#screen h2'), 'Je mange'); await p.click('[data-s=plein]'); assert.equal(await p.js(`getComputedStyle(document.querySelector('#screen')).display`), 'none');
+    await p.click('#sceneSuppr'); await p.until(`document.querySelector('#question').open`); await p.click('#questionNon'); assert.equal((await noms()).length, 3);
+    await p.click('#sceneSuppr'); await oui(p); await sleep(200); assert.deepEqual(await noms(), ['Principal', 'Discussion']);
+    await p.click('#undo'); assert.deepEqual(await noms(), ['Principal', 'Pause', 'Discussion']);
+  },
+  async 'ordre des blocs et groupes'() {
+    const p = await (await context())(HOME, { 'ovl.cfg.v1': { channel: 'ma_chaine', goal: { on: true }, items: [{ type: 'zone', x: 0, y: 0 }] } });
+    const z = s => p.js(`+document.querySelector('${s}').style.zIndex`), cadre = s => p.js(`(r => [r.left, r.top, r.width, r.bottom].map(Math.round))(document.querySelector('${s}').getBoundingClientRect())`);
+    assert.ok(await z('.zone') < await z('[data-key=alert]')); await viser(p, '.zone'); await p.click('#zPlus'); assert.ok(await z('.zone') > await z('[data-key=alert]')); await p.click('#zMoins'); assert.ok(await z('.zone') < await z('#music'));
+    await viser(p, '#music'); await p.type('#grpAvec', 'goal'); await sleep(900);
+    let m = await cadre('#music'), g = await cadre('#goal'); assert.ok(Math.abs(m[0] - g[0]) <= 1 && Math.abs(m[2] - g[2]) <= 1 && Math.abs(g[3] - m[1]) <= 2, 'alignés et collés : ' + JSON.stringify([g, m]));
+    await viser(p, '#poll'); await p.type('#grpAvec', 'music'); let c = await cfgOf(p); assert.equal(c.groupes.length, 1); assert.equal(new Set([c.music.g, c.goal.g, c.poll.g]).size, 1);
+    await viser(p, '#goal'); await p.click('#grpBas'); await sleep(700); assert.ok((await cadre('#goal'))[1] > (await cadre('#music'))[1]);
+    // À l’écran : le sondage n’occupe de place que pendant le vote
+    const o = await (await context())(HOME + '?overlay=1#' + enc({ ...await cfgOf(p), channel: 'ma_chaine' })), haut = () => o.js(`parseFloat(document.querySelector('.groupe').style.height)`);
+    await sleep(700); const avant = await haut(); await irc(o, say('Lina', '!sondage Pizza ? | Oui | Non', 'mod')); await o.until(`parseFloat(document.querySelector('.groupe').style.height) > ${avant + 60}`, 'le groupe s’ouvre');
+    await p.click('#grpSortir'); c = await cfgOf(p); assert.equal(c.goal.g || '', ''); assert.equal(c.groupes.length, 1);
+    await viser(p, '#music'); await p.click('#grpSortir'); c = await cfgOf(p); assert.deepEqual([c.groupes.length, c.poll.g || ''], [0, '']);
+  },
   async 'un seul son avec deux sources ouvertes'() {
     const open = await context(), c = enc({ channel: 'ma_chaine' }), pages = [await open(HOME + '?overlay=1#' + c), await open(HOME + '?overlay=1&vertical=1#' + c)];
     for (const p of pages) await p.js(`window.sons = 0; window.AudioContext = function () { window.sons++; throw 0; }`);
@@ -716,7 +786,7 @@ try {
     for (let t; (t = todo.shift());) {
       const [name, fn] = t, t0 = Date.now(), sec = () => ((Date.now() - t0) / 1000).toFixed(1) + ' s';
       try { await within(fn(), 180000, name); console.log(`ok     ${name} (${sec()})`); }
-      catch (e) { failed++; console.log(`ÉCHEC  ${name} (${sec()})\n       ` + String(e.message).split('\n').slice(0, 12).join('\n       ')); if (process.env.GITHUB_ACTIONS) console.log(`::error title=${name}::` + String(e.stack).slice(0, 600).replaceAll('\n', '%0A')); }
+      catch (e) { failed++; console.log(`ÉCHEC  ${name} (${sec()})\n       ` + String(process.env.PILE ? e.stack : e.message).split('\n').slice(0, 12).join('\n       ')); if (process.env.GITHUB_ACTIONS) console.log(`::error title=${name}::` + String(e.stack).slice(0, 600).replaceAll('\n', '%0A')); }
     }
   }));
   if (errors.length) { failed++; console.log('Erreurs dans la page :\n' + [...new Set(errors)].join('\n')); }

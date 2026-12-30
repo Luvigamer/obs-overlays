@@ -19,13 +19,13 @@ using Windows.ApplicationModel;
 [assembly: AssemblyDescription("Overlay de stream pour OBS et TikTok Studio")]
 [assembly: AssemblyCompany("Luvigamer")]
 [assembly: AssemblyCopyright("Licence MIT, github.com/Luvigamer/obs-overlays")]
-[assembly: AssemblyVersion("2.8.0.0")]
-[assembly: AssemblyFileVersion("2.8.0.0")]
+[assembly: AssemblyVersion("2.9.0.0")]
+[assembly: AssemblyFileVersion("2.9.0.0")]
 
 public static class Programme
 {
     public const int Port = 17171; // fixe : il est dans le lien collé dans OBS
-    public const string Version = "2.8.0";
+    public const string Version = "2.9.0";
     public static readonly string Nom = Boutique.Nom ?? "Overlay Twitch";
     public static readonly string Dossier = Boutique.Dossier ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Nom);
 
@@ -104,8 +104,7 @@ public static class Programme
     {
         AvecWindows(false);
         // Un programme ouvert ne peut pas s’effacer : on le montre, la personne le met à la corbeille
-        MessageBox.Show((Vider(Dossier) ? "Tes réglages et tes connexions sont supprimés." : "Certains fichiers n’ont pas pu être supprimés. Efface ce dossier :\n" + Dossier)
-            + "\n\nPour finir, mets le programme à la corbeille : son dossier va s’ouvrir.", Nom, MessageBoxButtons.OK, MessageBoxIcon.Information);
+        if (!Vider(Dossier)) MessageBox.Show("Certains fichiers n’ont pas pu être supprimés. Efface ce dossier :\n" + Dossier, Nom, MessageBoxButtons.OK, MessageBoxIcon.Warning);
         Process.Start("explorer.exe", "/select,\"" + Application.ExecutablePath + "\"");
     }
     // Efface tout sauf Composants, encore utilisé par ce programme et sans rien de personnel
@@ -160,12 +159,13 @@ public class Fenetre : Form
     public Fenetre(Serveur serveur, string home, string profil)
     {
         this.serveur = serveur; this.home = home; this.profil = profil;
-        Text = Programme.Nom; BackColor = Color.FromArgb(14, 14, 15); StartPosition = FormStartPosition.CenterScreen;
+        Text = Programme.Nom; BackColor = Color.FromArgb(14, 14, 15); StartPosition = FormStartPosition.Manual;
         try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
         float z; using (var g = CreateGraphics()) z = g.DpiX / 96;
-        var ecran = Screen.PrimaryScreen.WorkingArea;
-        Size = new Size(Math.Min((int)(1360 * z), ecran.Width), Math.Min((int)(840 * z), ecran.Height));
+        // CreateGraphics crée déjà la fenêtre : « CenterScreen » la centrait à sa taille de départ, minuscule, et elle débordait ensuite en bas à droite
+        bool plein; var p = Retrouver(z, out plein); Bounds = place = p;
         MinimumSize = new Size((int)(1000 * z), (int)(560 * z));
+        if (plein) WindowState = FormWindowState.Maximized;
         retour.Height = (int)(36 * z); retour.FlatAppearance.BorderSize = 0;
         retour.Click += (o, e) => web.CoreWebView2.Navigate(home);
         Controls.Add(web); Controls.Add(retour);
@@ -175,16 +175,18 @@ public class Fenetre : Form
             if (Boutique.Nom == null) new Thread(() => { MiseAJour.Nettoyer(Application.ExecutablePath); ChercherMaj(false); }) { IsBackground = true }.Start(); // le Store met à jour la sienne
             try
             {
-                await web.EnsureCoreWebView2Async(await CoreWebView2Environment.CreateAsync(null, profil));
+                await web.EnsureCoreWebView2Async(await CoreWebView2Environment.CreateAsync(null, profil, new CoreWebView2EnvironmentOptions("--disable-features=WebRtcHideLocalIpsWithMdns")));
                 var s = web.CoreWebView2.Settings; s.AreDevToolsEnabled = false; s.IsStatusBarEnabled = false; s.IsZoomControlEnabled = false;
                 web.CoreWebView2.WebMessageReceived += Bouton;
+                // La webcam, seulement pour notre page, et seulement quand un bloc la demande
+                web.CoreWebView2.PermissionRequested += (a, b) => { if (b.PermissionKind == CoreWebView2PermissionKind.Camera && b.Uri.StartsWith(home, StringComparison.Ordinal)) b.State = CoreWebView2PermissionState.Allow; };
                 try { s.IsNonClientRegionSupportEnabled = cadre = true; } catch (Exception) { cadre = false; } // WebView2 trop ancien : la barre de titre reste
-                web.CoreWebView2.ProcessFailed += (a, b) => Barre(true);
+                web.CoreWebView2.ProcessFailed += (a, b) => { prete = false; Barre(true); };
                 web.CoreWebView2.NavigationCompleted += (a, b) => { if (!b.IsSuccess) Barre(true); };
                 // Connexion Twitch : dans le navigateur de la personne, où elle a déjà son compte
                 web.CoreWebView2.NewWindowRequested += (a, b) => { b.Handled = true; if (b.Uri.StartsWith("https://", StringComparison.Ordinal)) Process.Start(b.Uri); };
                 // Page de connexion Spotify : un bouton pour revenir
-                web.CoreWebView2.SourceChanged += (a, b) => { retour.Visible = !web.CoreWebView2.Source.StartsWith(home) && !web.CoreWebView2.Source.StartsWith("about:"); if (retour.Visible) Barre(true); };
+                web.CoreWebView2.SourceChanged += (a, b) => { retour.Visible = !web.CoreWebView2.Source.StartsWith(home) && !web.CoreWebView2.Source.StartsWith("about:"); if (retour.Visible) { prete = false; Barre(true); } };
                 web.CoreWebView2.Navigate(home);
             }
             catch (WebView2RuntimeNotFoundException)
@@ -196,10 +198,33 @@ public class Fenetre : Form
         };
         FormClosing += (o, e) =>
         {
-            if (ADesinstaller || MisAJour || e.CloseReason != CloseReason.UserClosing || serveur.Sources == 0) return;
-            e.Cancel = MessageBox.Show(this, "OBS affiche l’overlay en ce moment. Si tu fermes, il ne suivra plus tes réglages.\n\nFermer quand même ?", Programme.Nom, MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes;
+            if (ADesinstaller || MisAJour || accord || e.CloseReason != CloseReason.UserClosing || serveur.Sources == 0) return;
+            // La page pose la question. Si elle ne répond pas, un deuxième clic passe par Windows
+            if (prete && !demande) { e.Cancel = demande = true; if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal; Page("quitter"); return; }
+            demande = false; e.Cancel = MessageBox.Show(this, "OBS affiche l’overlay en ce moment. Si tu fermes, il ne suivra plus tes réglages.\n\nFermer quand même ?", Programme.Nom, MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes;
         };
+        FormClosed += (o, e) => { if (!ADesinstaller) Retenir(); };
     }
+
+    /* ---------- La fenêtre se rouvre là où on l’a laissée, toujours en entier sur un écran ---------- */
+    Rectangle place; bool demande, accord; // accord : la personne a confirmé la fermeture
+    static string FichierPlace { get { return Path.Combine(Programme.Dossier, "fenetre.txt"); } }
+    static Rectangle Retrouver(float z, out bool plein)
+    {
+        plein = false; var e = Screen.PrimaryScreen.WorkingArea; int l = (int)(1360 * z), h = (int)(840 * z), x = 0, y = 0; bool connue = false;
+        try
+        {
+            var n = File.ReadAllText(FichierPlace).Split(',').Select(int.Parse).ToArray(); var r = new Rectangle(n[0], n[1], n[2], n[3]);
+            foreach (var s in Screen.AllScreens) if (r.Width > 200 && r.Height > 200 && s.WorkingArea.Contains(r.X + r.Width / 2, r.Y + r.Height / 2)) { connue = true; e = s.WorkingArea; x = r.X; y = r.Y; l = r.Width; h = r.Height; plein = n[4] == 1; }
+        }
+        catch (Exception) { } // première ouverture, ou fichier abîmé : au milieu de l’écran principal
+        l = Math.Min(l, e.Width); h = Math.Min(h, e.Height);
+        if (!connue) return new Rectangle(e.X + (e.Width - l) / 2, e.Y + (e.Height - h) / 2, l, h);
+        return new Rectangle(Math.Max(e.X, Math.Min(x, e.Right - l)), Math.Max(e.Y, Math.Min(y, e.Bottom - h)), l, h);
+    }
+    void Noter() { if (Visible && WindowState == FormWindowState.Normal && !IsZoomed(Handle)) place = Bounds; }
+    void Retenir() { try { File.WriteAllText(FichierPlace, string.Join(",", place.X, place.Y, place.Width, place.Height, WindowState == FormWindowState.Maximized ? 1 : 0)); } catch (IOException) { } catch (UnauthorizedAccessException) { } }
+    protected override void OnMove(EventArgs e) { base.OnMove(e); Noter(); }
     protected override void OnHandleCreated(EventArgs e)
     {
         base.OnHandleCreated(e);
@@ -220,20 +245,22 @@ public class Fenetre : Form
         switch (e.TryGetWebMessageAsString())
         {
             case "pret":
-                prete = true; if (cadre) { Barre(false); Dire(); }
+                prete = true; demande = false; if (cadre) { Barre(false); Dire(); }
                 if (Boutique.Nom == null) Page("exe"); if (maj != null) Proposer(); break;
             case "chercher": new Thread(() => ChercherMaj(true)) { IsBackground = true }.Start(); break;
             case "installer": if (maj != null) Installer(); break;
             case "reduire": WindowState = FormWindowState.Minimized; break;
             case "agrandir": WindowState = IsZoomed(Handle) ? FormWindowState.Normal : FormWindowState.Maximized; break;
             case "fermer": Close(); break;
+            case "fermer-oui": accord = true; Close(); break;
+            case "fermer-non": demande = false; break;
         }
     }
     // Windows Forms rajoute sinon la hauteur de la barre disparue chaque fois que la fenêtre est rétablie
     protected override void SetBoundsCore(int x, int y, int l, int h, BoundsSpecified quoi) { if (!sansBarre) base.SetBoundsCore(x, y, l, h, quoi); }
     void Page(string t) { web.CoreWebView2.PostWebMessageAsString(t); }
     void Dire() { if (sansBarre) Page(IsZoomed(Handle) ? "max" : "normal"); }
-    protected override void OnResize(EventArgs e) { base.OnResize(e); if (sansBarre && WindowState != FormWindowState.Minimized) { Bord(); Dire(); } }
+    protected override void OnResize(EventArgs e) { base.OnResize(e); Noter(); if (sansBarre && WindowState != FormWindowState.Minimized) { Bord(); Dire(); } }
     protected override void WndProc(ref Message m)
     {
         if (sansBarre && m.Msg == 0x83 && m.WParam != IntPtr.Zero) // WM_NCCALCSIZE : la page prend aussi la place de la barre
@@ -272,8 +299,8 @@ public class Fenetre : Form
         try { await System.Threading.Tasks.Task.Run(() => maj.Installer(Application.ExecutablePath)); }
         catch (Exception x)
         {
-            if (page) Page("rate");
-            MessageBox.Show(this, "La mise à jour n’a pas pu s’installer :\n" + x.Message + "\n\nLa page de téléchargement va s’ouvrir.", "Mise à jour", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            if (page) Page("rate|" + x.Message.Replace("|", " ").Replace("\r", "").Replace("\n", " "));
+            else MessageBox.Show(this, "La mise à jour n’a pas pu s’installer :\n" + x.Message + "\n\nLa page de téléchargement va s’ouvrir.", "Mise à jour", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             Process.Start(MiseAJour.Source + "latest"); return;
         }
         MisAJour = true; Close();
@@ -281,7 +308,7 @@ public class Fenetre : Form
     void Desinstaller()
     {
         if (Boutique.Nom != null) { Process.Start("ms-settings:appsfeatures"); return; } // Windows s’en charge, réglages compris
-        if (ADesinstaller || MessageBox.Show(this, "Désinstaller Overlay Twitch ?\n\nTes réglages et tes connexions seront supprimés de ce PC.", Programme.Nom, MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
+        if (ADesinstaller) return; // la page a déjà demandé confirmation
         ADesinstaller = true; Close();
     }
 }

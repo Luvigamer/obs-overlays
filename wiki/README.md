@@ -12,8 +12,9 @@ Tout ce que fait le logiciel, et comment s'en servir.
 | [Alertes](Alertes.md) | Follows, subs, raids, bits et leurs sons |
 | [Chat, sondages et tirages](Chat-sondages-tirages.md) | Afficher le chat et faire participer les viewers |
 | [Musique](Musique.md) | Afficher le morceau en cours |
-| [Écrans d'attente](Ecrans-d-attente.md) | Début, pause, fin, compte à rebours et subathon |
-| [Zones](Zones.md) | Cacher une partie de l'écran |
+| [Dispositions](Dispositions.md) | Tes onglets, le fond d'attente, le compte à rebours et le subathon |
+| [Webcam et écran du téléphone](Webcam-et-telephone.md) | Les mettre directement dans l'overlay |
+| [Zones](Zones.md) | Cacher ou flouter une partie de l'écran |
 | [Téléphone](Telephone.md) | Piloter l'overlay depuis un téléphone Android |
 | [Contrôle à distance](A-distance.md) | Laisser quelqu'un piloter ton overlay depuis son PC |
 | [Dépannage](Depannage.md) | Quand quelque chose ne marche pas |
@@ -33,7 +34,7 @@ Tout ce que fait le logiciel, et comment s'en servir.
 | **Connexion** | Compte de chaque format : Twitch, Kick ou un autre site |
 | **Blocs** | Ce qui est affiché, modèles. Clique sur un bloc pour le régler : alertes, chat, musique, objectif, sondage et tirage |
 | **Style** | Thème, couleur, effets, profils |
-| **Écrans** | Début, pause, fin, compte à rebours |
+| **Dispositions** | Tes onglets, compte à rebours |
 | **OBS** | Liens à coller |
 | **Contrôle** | Télécommande Android, et contrôle depuis un autre PC |
 | **Application** (icône en haut à droite) | Démarrage avec Windows, désinstallation (version Windows) |

@@ -87,6 +87,7 @@ public partial class Serveur
             string html = page.Substring(0, i) + "<script type=\"application/json\" id=\"local\">" + data.Replace("<", "\\u003c") + "</script>\n" + page.Substring(i);
             Repondre(f, "200 OK", html, "Content-Type: text/html; charset=utf-8\r\nX-Frame-Options: SAMEORIGIN\r\n"); return;
         }
+        if (q.Methode == "GET" && chemin == "/ecran-telephone") { string de = Tete(q, "sec-fetch-site"); if (de != "" && de != "same-origin" || !Projeter(f)) Repondre(f, "404 Not Found"); return; } // un autre site n’a rien à voir ici
         byte[] img = null;
         if (q.Methode == "GET" && chemin.StartsWith("/pochette/")) lock (pochettes) pochettes.TryGetValue(chemin.Substring(10), out img);
         if (img != null) { Repondre(f, "200 OK", img, "Content-Type: image/jpeg\r\n"); return; }
@@ -170,7 +171,7 @@ public partial class Serveur
         var h = Encoding.ASCII.GetBytes("HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: " + cle + "\r\n\r\n");
         f.Write(h, 0, h.Length); c.ReceiveTimeout = 0;
         var moi = new Client { Flux = f, Source = q.Url == "/direct?overlay" };
-        lock (verrou) { if (cfg != "null") Ecrire(f, Trame("{\"cfg\":" + cfg + "}")); if (musique != null) Ecrire(f, Trame("{\"musique\":" + musique + "}")); clients.Add(moi); } // rattrape ce qui a changé pendant une coupure
+        lock (verrou) { if (cfg != "null") Ecrire(f, Trame("{\"cfg\":" + cfg + "}")); if (musique != null) Ecrire(f, Trame("{\"musique\":" + musique + "}")); if (imageTel != null) Ecrire(f, Trame("{\"ecranTel\":true}")); clients.Add(moi); } // rattrape ce qui a changé pendant une coupure
         Compter();
         try { var t = new byte[512]; int n; while ((n = f.Read(t, 0, t.Length)) > 0 && (t[0] & 15) != 8) { } }
         catch (IOException) { }

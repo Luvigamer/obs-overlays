@@ -17,6 +17,7 @@ import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.Icon;
 import android.graphics.drawable.RippleDrawable;
+import android.media.projection.MediaProjectionManager;
 import android.os.Bundle;
 import android.text.InputFilter;
 import android.text.InputType;
@@ -74,7 +75,7 @@ public final class Ecran extends Activity implements Liaison.Ecoute {
     private final List<Raccourci> liste = new ArrayList<>();
     private JSONObject etat; // null : pas relié
     private String phrase = "", aLancer;
-    private boolean modifie, verrouille;
+    private boolean modifie, verrouille, premiere;
     private FrameLayout racine; private Dialog scan;
 
     @Override protected void onCreate(Bundle b) {
@@ -103,10 +104,10 @@ public final class Ecran extends Activity implements Liaison.Ecoute {
 
     /* ---------- Nouvelles de la connexion (reçues hors du fil d’affichage) ---------- */
     @Override public void phrase(String t) { runOnUiThread(() -> { phrase = t; dessinerEtat(); }); }
-    @Override public void etat(JSONObject e) { runOnUiThread(() -> { boolean avant = etat != null; etat = e; if (!avant) phrase = ""; dessiner(); lancerDepuisAccueil(); }); }
+    @Override public void etat(JSONObject e) { runOnUiThread(() -> { boolean avant = etat != null; etat = e; if (!avant) phrase = ""; if (premiere) { premiere = false; liste.addAll(depart(e)); garder(); } dessiner(); lancerDepuisAccueil(); }); }
     @Override public void coupe() { runOnUiThread(() -> { if (etat == null) return; etat = null; dessiner(); }); }
     @Override public void refuse() { runOnUiThread(() -> dire("Le PC a refusé cette commande")); }
-    @Override public void associe() { runOnUiThread(() -> { if (liste.isEmpty()) { liste.addAll(depart()); garder(); } dessiner(); }); }
+    @Override public void associe() { runOnUiThread(() -> { premiere = liste.isEmpty(); dessiner(); }); }
     @Override public void oublie(String pourquoi) { runOnUiThread(() -> { etat = null; phrase = pourquoi; dessiner(); }); }
     @Override public void deverrouiller() { runOnUiThread(this::demanderVerrou); }
 
@@ -118,18 +119,21 @@ public final class Ecran extends Activity implements Liaison.Ecoute {
     }
     @Override protected void onActivityResult(int code, int resultat, Intent i) {
         if (code == 1) { verrouille = resultat != RESULT_OK; dessinerEtat(); }
+        if (code == 3 && resultat == RESULT_OK && i != null) { Partage.lancer(this, resultat, i); racine.postDelayed(this::dessiner, 600); }
         if (code == Maj.REGLAGE && getPackageManager().canRequestPackageInstalls()) Maj.installer(this);
     }
 
     /* ---------- Raccourcis ---------- */
-    private static List<Raccourci> depart() {
-        List<Raccourci> l = new ArrayList<>(); Map<String, List<Raccourci>> c = catalogue(null);
-        l.addAll(c.get("Écrans")); l.addAll(c.get("Afficher ou masquer").subList(0, 4)); l.add(c.get("Actions").get(0)); return l;
+    private static List<Raccourci> depart(JSONObject etat) {
+        List<Raccourci> l = new ArrayList<>(); Map<String, List<Raccourci>> c = catalogue(etat);
+        l.addAll(c.get("Dispositions")); l.addAll(c.get("Afficher ou masquer").subList(0, 4)); l.add(c.get("Actions").get(0)); return l;
     }
     private static Map<String, List<Raccourci>> catalogue(JSONObject etat) {
-        Map<String, List<Raccourci>> m = new LinkedHashMap<>(); List<Raccourci> l = new ArrayList<>(); m.put("Écrans", l);
+        Map<String, List<Raccourci>> m = new LinkedHashMap<>(); List<Raccourci> l = new ArrayList<>(); m.put("Dispositions", l);
         String[][] e = {{"Live", "", "obs"}, {"Début", "debut", "tout"}, {"Pause", "pause", "pause"}, {"Fin", "fin", "fin"}};
-        for (String[] x : e) l.add(new Raccourci(x[0], "onAir", x[1], x[2], CLAIR));
+        JSONArray d = etat == null ? null : etat.optJSONArray("scenes"); // un PC d’avant la 2.9 n’en envoie pas : ses quatre écrans fixes
+        if (d == null) for (String[] x : e) l.add(new Raccourci(x[0], "onAir", x[1], x[2], CLAIR));
+        else for (int i = 0; i < d.length(); i++) { JSONObject x = d.optJSONObject(i); if (x != null) l.add(new Raccourci(x.optString("n"), "onAir", x.optString("id"), "ecrans", CLAIR)); }
         m.put("Afficher ou masquer", l = new ArrayList<>());
         String[][] b = {{"Chat", "chat", "chat"}, {"Musique", "music", "musique"}, {"Alertes", "alert", "alertes"}, {"Objectif", "goal", "follow"}, {"Sondage", "poll", "blocs"}};
         for (String[] x : b) { l.add(new Raccourci(x[0], x[1] + ".on", null, x[2], 0xff58b987)); if (x[1].equals("alert")) l.add(new Raccourci("Son des alertes", "sound", null, "so", 0xff58b987)); }
@@ -270,6 +274,14 @@ public final class Ecran extends Activity implements Liaison.Ecoute {
         d.setContentView(c); d.show();
     }
 
+    /** Android demande ensuite son propre accord, à chaque fois. */
+    @SuppressWarnings("deprecation")
+    private void montrer() {
+        if (Partage.actif) { Partage.arreter(this); racine.postDelayed(this::dessiner, 300); return; }
+        boite("Montrer ton écran ?").setMessage("Tes viewers verront tout ce qui s’affiche : messages, notifications, mots de passe. Active « Ne pas déranger » avant.\n\nSur le PC, ajoute le bloc « Écran du téléphone ».").setNegativeButton("Annuler", null)
+            .setPositiveButton("Continuer", (d, x) -> startActivityForResult(getSystemService(MediaProjectionManager.class).createScreenCaptureIntent(), 3)).show();
+    }
+
     private View grille() {
         LinearLayout c = colonne();
         LinearLayout haut = new LinearLayout(this); haut.setGravity(Gravity.CENTER_VERTICAL); haut.setPadding(dp(16), dp(8), dp(8), dp(8));
@@ -282,6 +294,7 @@ public final class Ecran extends Activity implements Liaison.Ecoute {
         if (modifie || liste.isEmpty()) { View p = carreau("Ajouter", R.drawable.i_plus, DOUX, false); p.setOnClickListener(v -> ajouter()); g.addView(p, place()); }
         for (int i = g.getChildCount(); i < n; i++) g.addView(new View(this), place()); // garde la largeur des colonnes
         ScrollView s = new ScrollView(this); LinearLayout dedans = colonne(); s.addView(dedans); dedans.addView(g);
+        if (!modifie && etat != null) { Button e = bouton(Partage.actif ? "Arrêter de montrer mon écran" : "Montrer mon écran", Partage.actif ? PLEIN : TUILE); e.setOnClickListener(v -> montrer()); LinearLayout.LayoutParams q = new LinearLayout.LayoutParams(-1, dp(48)); q.setMargins(dp(12), 0, dp(12), dp(16)); dedans.addView(e, q); }
         if (modifie) {
             TextView aide = texte("Touche un raccourci pour le changer. Appuie longtemps pour le déplacer.", 13, DOUX); aide.setPadding(dp(16), 0, dp(16), dp(16)); dedans.addView(aide);
             Button u = bouton("Chercher une mise à jour", TUILE); u.setOnClickListener(v -> Maj.chercher(this, true)); LinearLayout.LayoutParams q = new LinearLayout.LayoutParams(-2, dp(48)); q.setMargins(dp(12), 0, 0, dp(12)); dedans.addView(u, q);

@@ -2,14 +2,14 @@
 
 [Retour au guide](README.md)
 
-Une personne de confiance peut piloter ton overlay depuis son PC, par internet. Vous avez tous les deux besoin d'Overlay Twitch, rien d'autre.
+Une personne de confiance peut piloter ton overlay depuis son PC, sur le même réseau ou par internet. Ça marche aussi avec ton deuxième PC. Vous avez tous les deux besoin d'Overlay Twitch, rien d'autre.
 
 <img src="../docs/distance.png" width="340" alt="La page Autre PC de l'onglet Contrôle">
 
 ## Laisser quelqu'un piloter ton overlay
 
-1. Onglet **Contrôle**, puis **Autre PC**. Coche **Autoriser par internet**. Si Windows demande l'autorisation, clique sur **Autoriser**.
-2. Le logiciel demande à ta box d'ouvrir le port 17173. Si elle ne le fait pas, suis « La box n'a pas ouvert le port » plus bas.
+1. Onglet **Contrôle**, puis **Autre PC**. Choisis **Le même réseau** ou **Internet**, puis coche **Autoriser un autre PC**. Si Windows demande l'autorisation, clique sur **Autoriser**.
+2. Par internet, le logiciel demande à ta box d'ouvrir le port 17173. Si elle ne le fait pas, suis « La box n'a pas ouvert le port » plus bas. Sur le même réseau, la box n'est pas touchée et rien n'est ouvert sur internet.
 3. Clique sur **Créer une invitation**, puis **Copier l'invitation**, et envoie-la en privé.
 4. Quand la personne se relie, son nom apparaît : clique sur **Accepter**.
 
@@ -19,7 +19,7 @@ L'accès se coupe quand tu fermes le logiciel ou que tu décoches la case. À la
 
 Onglet **Contrôle**, **Autre PC**, partie **Contrôler quelqu'un** : écris ton nom, colle l'invitation, clique sur **Se relier**, puis attends d'être accepté.
 
-Tu peux changer l'écran (live, début, pause, fin), afficher ou masquer des blocs, lancer un sondage ou un tirage, vider le chat et tester une alerte. Rien d'autre.
+Tu peux changer de disposition, afficher ou masquer des blocs, lancer un sondage ou un tirage, vider le chat et tester une alerte. Rien d'autre.
 
 ## La box n'a pas ouvert le port
 

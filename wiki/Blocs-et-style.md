@@ -21,7 +21,7 @@
 
 Au-dessus de l'aperçu, **Mode studio** affiche deux écrans : à gauche ce que tu prépares, à droite ce que tes spectateurs voient. Rien ne part avant **Envoyer**. **Annuler** revient à ce qui est à l'écran.
 
-Les boutons du direct (écran de pause, tests d'alerte, sondages) agissent toujours tout de suite. Si tu fermes le logiciel, tes changements préparés sont gardés, sans être envoyés. Si tu quittes le mode studio, ils sont envoyés.
+Les boutons du direct (disposition à l'écran, tests d'alerte, sondages) agissent toujours tout de suite. Si tu fermes le logiciel, tes changements préparés sont gardés, sans être envoyés. Si tu quittes le mode studio, ils sont envoyés.
 
 ## Les blocs de base
 
@@ -76,3 +76,16 @@ Choisis le nom de sa commande, par exemple `mort`. Toi et tes modos écrivez `!m
 Neuf thèmes : Îlot, Voile, Néon, Bulle, Pixel, Affiche, Discord, Terminal et Papier. Choisis ensuite ta couleur. Tu peux aussi activer la pluie d'emotes, et les confettis pour les subs et les raids.
 
 **Profils** garde plusieurs styles, un par jeu par exemple. **Exporter** crée un fichier avec ton style et ta disposition, sans tes comptes.
+
+## Ordre et groupes
+
+En haut de la page de chaque bloc, ouvre **Placement et groupe**.
+
+- **Premier plan** et **Arrière-plan** choisissent quel bloc passe par-dessus les autres.
+- **Grouper avec** met deux blocs ou plus dans le même cadre, par exemple la musique et l'objectif. Ils restent alignés et se déplacent ensemble.
+- Un sondage ou une alerte dans un groupe s'ouvre dedans, avec une animation, puis le cadre se referme. L'alerte ne passe donc plus par-dessus l'objectif.
+- Décoche **Un seul cadre** pour garder des blocs séparés mais alignés.
+
+## Fond de l'aperçu
+
+**Fond**, en haut à droite, met derrière l'aperçu ton écran en direct ou une image. Il ne se voit jamais dans OBS.

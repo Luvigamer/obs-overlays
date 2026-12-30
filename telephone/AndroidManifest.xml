@@ -4,6 +4,9 @@
     <uses-permission android:name="android.permission.CAMERA" />
     <!-- Pour se mettre à jour depuis GitHub, avec l’accord de la personne à chaque fois -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- Pour montrer l’écran dans l’overlay : Android demande l’accord de la personne à chaque fois -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
     <uses-permission android:name="android.permission.INTERNET" />
@@ -18,5 +21,6 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <service android:name=".Partage" android:exported="false" android:foregroundServiceType="mediaProjection" />
     </application>
 </manifest>
