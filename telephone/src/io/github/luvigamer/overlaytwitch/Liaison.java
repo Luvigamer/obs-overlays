@@ -91,7 +91,7 @@ final class Liaison {
 
     /* ---------- Vie de la connexion ---------- */
     void demarrer() { if (fil == null && associee()) lancer(this::rester); }
-    void associer(String code, String adresse) { arreter(); lancer(() -> premiereFois(code, adresse)); }
+    void associer(String code, List<String> adresses) { arreter(); lancer(() -> premiereFois(code, adresses)); }
     void arreter() { fil = null; fermer(); }
     void fin() { arreter(); envoi.shutdownNow(); }
     private void lancer(Runnable r) { Thread t = new Thread(r); fil = t; t.start(); }
@@ -156,10 +156,11 @@ final class Liaison {
     private void couper(SSLSocket s) { if (prise == s) { prete = false; prise = null; } try { s.close(); } catch (IOException ignore) { } if (actif()) ecoute.coupe(); }
 
     /* ---------- Association : le code tapé prouve que c’est le bon PC, et au PC que c’est le bon téléphone ---------- */
-    private void premiereFois(String code, String adresse) {
+    private void premiereFois(String code, List<String> adresses) {
         String erreur = "PC introuvable. Vérifie que le téléphone est sur le même Wi-Fi, ou écris l’adresse affichée sur le PC.";
         ecoute.phrase("Recherche du PC…");
-        for (String ip : adresse.isEmpty() ? chercher() : Collections.singleton(adresse)) {
+        Set<String> ips = new LinkedHashSet<>(chercher()); ips.addAll(adresses);
+        for (String ip : ips) {
             if (!actif()) return;
             Epingle vu = new Epingle(null);
             try {

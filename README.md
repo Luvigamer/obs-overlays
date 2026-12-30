@@ -24,12 +24,14 @@ Alertes, chat, musique, Discord, sondages : un lien à coller dans OBS ou TikTok
 ## Pourquoi celui-ci
 
 - **Gratuit et open source.** Pas de compte à créer, pas de version payante.
-- **Tout reste chez toi.** Le logiciel tourne sur ton PC et n'est pas accessible depuis internet.
+- **Tout reste chez toi.** Le logiciel tourne sur ton PC. Il n'est pas accessible depuis internet, sauf si tu l'autorises toi-même pour quelqu'un.
 - **Un lien par format.** Horizontal pour OBS, vertical pour TikTok Studio. Ils ne changent jamais, et chaque réglage s'applique en direct.
 - **Twitch, Kick et les autres.** Chaque format suit son compte : par exemple Twitch en horizontal et Kick en vertical. Un autre site se branche avec une simple adresse.
 - **Mises à jour en un clic** sur Windows : le logiciel te prévient et s'en occupe.
 - **La musique est détectée toute seule** sur Windows : Spotify, Deezer, YouTube, VLC…
-- **Ton téléphone devient la télécommande** sur le même Wi-Fi, avec tes propres raccourcis (Android).
+- **Ton téléphone devient la télécommande** sur le même Wi-Fi, avec tes propres raccourcis (Android). Un QR code suffit pour l'associer.
+- **Quelqu'un peut piloter ton overlay à distance**, depuis son PC, avec une [invitation que tu acceptes et que tu coupes quand tu veux](wiki/A-distance.md).
+- **Mode studio** : prépare tes changements à côté de l'écran en direct, puis envoie-les d'un clic.
 
 ## Démarrer
 
@@ -98,11 +100,13 @@ Pour PC 64 bits (x64). Les réglages s'affichent dans ton navigateur.
 
 Pour Android 8 ou plus récent, sur le même Wi-Fi que le PC. Tout est expliqué dans [le guide](wiki/Telephone.md).
 
-<img src="docs/telephone.png" width="300" alt="L'onglet Téléphone du logiciel, avec un code d'association">
+<img src="docs/telephone.png" width="300" alt="L'onglet Contrôle du logiciel, avec un code d'association">
 
 1. Télécharge [Overlay-Twitch-Android.apk](https://github.com/Luvigamer/obs-overlays/releases/latest/download/Overlay-Twitch-Android.apk) sur le téléphone et ouvre-le. Android demande d'autoriser l'installation, car l'appli ne vient pas du Play Store.
-2. Sur le PC, onglet **Téléphone** : active **Autoriser mes téléphones**, puis clique sur **Associer un téléphone**.
-3. Tape le code dans l'appli.
+2. Sur le PC, onglet **Contrôle** : active **Autoriser mes téléphones**, puis clique sur **Associer un téléphone**.
+3. Dans l'appli, touche **Scanner le QR code**, ou tape le code.
+
+L'appli te propose ensuite ses mises à jour toute seule.
 
 Touche **Modifier** pour ajouter, renommer, déplacer ou supprimer un raccourci, ou le mettre sur l'écran d'accueil.
 
@@ -118,7 +122,7 @@ Touche **Modifier** pour ajouter, renommer, déplacer ou supprimer un raccourci,
 
 </details>
 
-**« PC introuvable » ?** Vérifie que les deux sont sur le même Wi-Fi, pas un réseau invité, et accepte la demande du pare-feu Windows. Sinon, tape l'adresse affichée dans l'onglet Téléphone.
+**« PC introuvable » ?** Vérifie que les deux sont sur le même Wi-Fi, pas un réseau invité, et accepte la demande du pare-feu Windows. Sinon, tape l'adresse affichée dans l'onglet Contrôle.
 
 ## Commandes du chat
 
@@ -152,7 +156,7 @@ Ce dossier contient tes connexions (Twitch, Spotify…) : ne le partage pas.
 Sur Windows : icône **Application** en haut à droite, puis **Désinstaller**. Sur Mac et Linux : supprime le programme et le dossier ci-dessus.
 
 **À quels sites se connecte-t-il ?**
-Twitch, les services d'emotes et Google Fonts. GitHub, sur Windows, pour savoir s'il y a une mise à jour. Kick, Spotify, Last.fm et Discord seulement si tu t'en sers.
+Twitch, les services d'emotes et Google Fonts. GitHub, pour savoir s'il y a une mise à jour (Windows et Android). Kick, Spotify, Last.fm et Discord seulement si tu t'en sers.
 
 ## Participer
 
@@ -174,7 +178,8 @@ node test.mjs       # tester (demande Chrome)
 | `serveur.mjs` | Serveur local pour Mac, Linux et le lancement depuis le code |
 | `app/Serveur.cs` | Le même serveur pour Windows. **À modifier en même temps que `serveur.mjs`** |
 | `app/Telephone.cs` | Liaison avec le téléphone sur Windows, même chose que la partie « Téléphone » de `serveur.mjs` |
-| `telephone/` | L'appli Android, en Java, sans bibliothèque, et son APK signé |
+| `app/Distance.cs` | Contrôle par internet, même chose que la partie « À distance » de `serveur.mjs` |
+| `telephone/` | L'appli Android, en Java, et son APK signé. Une seule bibliothèque, [ZXing](https://github.com/zxing/zxing) (Apache 2.0), lit le QR code |
 | `wiki/` | Le guide d'utilisation |
 | `app/Musique.cs` | Détection de la musique sur Windows |
 | `app/Fenetre.cs` | Fenêtre Windows (WebView2) |
@@ -183,7 +188,7 @@ node test.mjs       # tester (demande Chrome)
 - Windows : `powershell -ExecutionPolicy Bypass -File app\construire.ps1`
 - Mac et Linux : `node app/construire.mjs` (Node 26)
 - Android : `node telephone/construire.mjs`, avec les outils Android et Java indiqués dans le fichier. GitHub ne fabrique pas l'APK, car la clé de signature reste privée : copie `sortie/Overlay-Twitch-Android.apk` dans `telephone/`, il sera joint à la version suivante.
-- Nouvelle version : envoyer une étiquette comme `v2.7.0`. GitHub teste, fabrique les programmes et publie la version.
+- Nouvelle version : envoyer une étiquette comme `v2.8.0`. GitHub teste, fabrique les programmes et publie la version.
 
 `index.html` marche aussi seul, hébergé sur un site, sans la détection de musique ni les fichiers du PC.
 

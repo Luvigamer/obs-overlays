@@ -1,5 +1,6 @@
 reglages.json*
 telephone.json*
+distance.json*
 fichiers/
 moteur/
 app/obj/
@@ -7,3 +8,4 @@ app/obj/
 sortie/
 telephone/obj/
 telephone/essai.p12
+telephone/*.jar

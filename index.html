@@ -33,6 +33,15 @@ button:disabled{cursor:default}
 .rail{grid-area:1/1/2/3;display:flex;align-items:center;gap:12px;padding:0 16px;min-width:0}
 .rail h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .rail .fin{margin-left:auto;display:flex;align-items:center;gap:8px}
+/* Fenêtre Windows sans barre de titre : on la déplace par le haut de la page */
+.rail:has(.fen:not([hidden])){padding-right:0;app-region:drag}
+.rail :is(button,.tabs){app-region:no-drag}
+.fen{align-self:stretch;display:flex;margin-left:-4px;padding-right:6px}
+.fen button{position:relative;isolation:isolate;display:grid;place-items:center;width:42px;padding:0;border:0;background:none;color:var(--mut);transition:color .16s}
+.fen button::before{content:"";position:absolute;z-index:-1;inset:50% auto auto 50%;width:34px;height:34px;translate:-50% -50%;scale:.8;opacity:0;border-radius:10px;background:var(--survol);transition:opacity .16s,scale .28s var(--rebond)}
+.fen button:hover{color:var(--tx)} .fen button:hover::before{opacity:1;scale:1}
+.fen [data-fen=fermer]:hover::before{background:#c42b1c}
+.fen svg{width:10px;height:10px;fill:none;stroke:currentColor;overflow:visible}
 .regie{grid-area:2/1;display:grid;grid-template-rows:44px minmax(0,1fr) auto;min-width:0;min-height:0;padding:0 0 14px 16px}
 .panel{grid-area:2/2;overflow-y:auto;overflow-x:hidden;margin:0 16px 16px;background:var(--carte);border:1px solid var(--trait);border-radius:18px;padding:0 18px 22px}
 
@@ -127,6 +136,11 @@ details[open]::details-content{height:auto;opacity:1}
 .panel ol li{margin-bottom:6px}
 .panel ol .btn{display:flex;margin:8px 0}
 code{background:var(--fond);padding:2px 5px;border-radius:5px;font:12px Consolas,Menlo,monospace;word-break:break-all}
+[data-panel=telephone]>.seg{margin-bottom:14px} [data-ctlp]>h3:first-child{margin-top:4px}
+#versCmd .seg{width:100%;margin-bottom:10px} #versCmd .seg>button{flex:1;padding:0 6px} #versCmd .seg>[aria-pressed=true]{background:rgba(255,255,255,.14)}
+#loinGens .dem{flex-wrap:wrap;padding-bottom:10px} #loinGens .dem .nm{flex:1 1 calc(100% - 30px);padding-top:10px}
+#versCmd .tests{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:14px} #versCmd .tests .btn{padding:0 4px}
+.telqr{display:block;width:205px;margin:0 auto 14px;background:#fff;border-radius:12px;shape-rendering:crispEdges}
 .telcode{margin:0 0 12px;padding:14px;background:var(--fond);border-radius:12px;font:600 26px Consolas,Menlo,monospace;letter-spacing:3px;text-align:center;user-select:text}
 .linkrow{display:flex;gap:8px;margin-bottom:10px}
 .linkrow input{flex:1}
@@ -159,6 +173,11 @@ code{background:var(--fond);padding:2px 5px;border-radius:5px;font:12px Consolas
 .th:hover{border-color:#6a6a6f} .th:hover span{translate:0 -2px}
 .th[aria-pressed=true]{border-color:#fff;box-shadow:0 0 0 1px #fff}
 .th span{display:block;margin-bottom:12px;padding:7px 3px;font-family:var(--w-font);background:var(--w-bg);color:var(--w-fg);border-radius:calc(var(--w-r)*.4);box-shadow:var(--w-line);font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;transition:translate .28s var(--rebond)}
+.boite{width:400px;padding:24px;border:1px solid var(--bord);border-radius:20px;background:var(--carte);color:var(--tx);box-shadow:0 24px 80px rgba(0,0,0,.6)}
+.boite[open]{animation:boite .34s var(--rebond)} .boite::backdrop{background:rgba(0,0,0,.55);backdrop-filter:blur(3px)}
+@keyframes boite{from{opacity:0;scale:.94;translate:0 12px}}
+.boite h2{margin:0 0 8px;font-size:18px} .boite p{margin:0 0 10px;color:var(--mut)} .boite b{color:var(--tx)} .boite a{color:var(--tx)}
+.boite .row{justify-content:flex-end;margin:20px 0 0}
 #toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);translate:0 14px;scale:.94;opacity:0;padding:11px 18px;border-radius:14px;font-weight:500;pointer-events:none;transition:opacity .18s,translate .34s var(--rebond),scale .34s var(--rebond);z-index:99;max-width:90vw;background:rgba(44,44,47,.88);backdrop-filter:blur(16px) saturate(170%);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),inset 0 0 0 1px rgba(255,255,255,.07),0 14px 40px rgba(0,0,0,.45)}
 #toast.show{opacity:1;translate:0 0;scale:1}
 
@@ -168,6 +187,13 @@ code{background:var(--fond);padding:2px 5px;border-radius:5px;font:12px Consolas
 .ib{width:34px;height:34px;padding:0}
 #undo:not(:disabled):hover .i{translate:-2px 0} #redo:not(:disabled):hover .i{translate:2px 0}
 #main{display:grid;place-items:center;padding:12px 0;min-width:0;min-height:0;overflow:hidden}
+#main.studio{grid-template-columns:auto auto auto;justify-content:center;gap:0 12px} #main.studio #stageWrap{order:-1}
+.envoi{display:grid;gap:8px;width:92px} .envoi .btn{padding:0}
+#main.depot #stageWrap{outline:2px dashed #fff;outline-offset:3px}
+.direct{position:relative;margin:0} .direct>div{overflow:hidden;border-radius:14px;background:#48484b;box-shadow:0 0 0 1px rgba(255,255,255,.09)} .direct iframe{display:block;border:0;transform-origin:0 0;pointer-events:none}
+.direct figcaption{position:absolute;left:2px;top:-24px;color:var(--mut);font-size:12.5px}
+#studio[aria-pressed=true]{background:var(--survol);color:var(--tx)}
+body.overlay :is(.envoi,.direct){display:none}
 #stageWrap{position:relative;overflow:hidden;border-radius:14px;box-shadow:0 0 0 1px rgba(255,255,255,.09)}
 #stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;overflow:hidden;font-family:var(--w-font);background:#48484b center/cover no-repeat}
 .deck{display:flex;flex-wrap:wrap;justify-content:center;gap:2px;justify-self:center;max-width:100%;padding:5px;border-radius:18px}
@@ -176,7 +202,7 @@ code{background:var(--fond);padding:2px 5px;border-radius:5px;font:12px Consolas
 .pad:hover{background:rgba(255,255,255,.07);color:var(--tx)} .pad:hover .i{scale:1.18;translate:0 -2px}
 .pad.on{background:rgba(255,255,255,.1);color:var(--tx)} .pad.on .i{animation:bat .9s ease-in-out infinite}
 
-@media (max-width:1180px){.app{grid-template-columns:minmax(0,1fr) 348px} .rail{gap:8px;padding:0 12px} .tabs>button{padding:0 11px;gap:6px} .tabs>button .i{display:none} .regie{padding-left:12px} .panel{margin:0 12px 12px} .pad{min-width:40px;padding:7px 4px 6px;font-size:10.5px} .th span{font-size:11px}}
+@media (max-width:1180px){.top{gap:4px} .top>.btn.quiet,.top .seg>button{padding:0 9px} .app{grid-template-columns:minmax(0,1fr) 348px} .rail{gap:8px;padding:0 12px} .tabs>button{padding:0 11px;gap:6px} .tabs>button .i{display:none} .regie{padding-left:12px} .panel{margin:0 12px 12px} .pad{min-width:40px;padding:7px 4px 6px;font-size:10.5px} .th span{font-size:11px}}
 @media (max-width:820px){
   .app{display:block;height:auto}
   .rail{height:60px} .tabs{overflow-x:auto;scrollbar-width:none} .tabs>button{flex:none} .rail .fin{display:none}
@@ -401,11 +427,16 @@ body.test .widget{outline:2px dashed rgba(255,255,255,.4);outline-offset:4px}
       <button data-tab="style">Style</button>
       <button data-tab="ecrans">Écrans</button>
       <button data-tab="obs">OBS</button>
-      <button data-tab="telephone" hidden>Téléphone</button>
+      <button data-tab="telephone" hidden>Contrôle</button>
     </nav>
     <div class="fin">
       <button class="btn" id="obsPill"><span class="dot"></span><span>Relier à OBS</span></button>
       <button class="btn quiet ib" data-tab="application" title="Application" aria-label="Application" hidden></button>
+    </div>
+    <div class="fen" hidden>
+      <button data-fen="reduire" title="Réduire" aria-label="Réduire"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M0 5.500h10"/></svg></button>
+      <button data-fen="agrandir" title="Agrandir" aria-label="Agrandir"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M.5.5h9v9h-9z"/></svg></button>
+      <button data-fen="fermer" title="Fermer" aria-label="Fermer"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M.5.5l9 9M9.500.5l-9 9"/></svg></button>
     </div>
   </header>
 
@@ -815,7 +846,9 @@ body.test .widget{outline:2px dashed rgba(255,255,255,.4);outline-offset:4px}
     </section>
 
     <section data-panel="telephone" hidden>
-      <h2>Téléphone</h2>
+      <h2>Contrôle</h2>
+      <div class="seg gl" role="group" aria-label="Qui contrôle"><button data-ctl="tel">Téléphone</button><button data-ctl="loin">Autre PC</button></div>
+      <div data-ctlp="tel">
       <p>Pilote l’overlay depuis l’appli Android, sur le même Wi‑Fi que ce PC.</p>
       <label class="chk"><input type="checkbox" id="telOn"> Autoriser mes téléphones</label>
       <p id="telErr" role="alert" hidden></p>
@@ -823,7 +856,9 @@ body.test .widget{outline:2px dashed rgba(255,255,255,.4);outline-offset:4px}
         <p>Si Windows demande l’autorisation, clique sur «&nbsp;Autoriser&nbsp;».</p>
         <div class="row"><button class="btn primary" id="telCode">Associer un téléphone</button></div>
         <div id="telSaisie" hidden>
-          <p>Tape ce code dans l’appli :</p>
+          <p>Dans l’appli, touche «&nbsp;Scanner le QR code&nbsp;» :</p>
+          <svg class="telqr" viewBox="-4 -4 41 41" role="img" aria-label="QR code d’association"><path id="telQr"/></svg>
+          <p>Ou tape ce code :</p>
           <div class="telcode" id="telTexte"></div>
           <p>Il marche une seule fois, encore <span id="telReste"></span>. Ne le montre pas en live.</p>
         </div>
@@ -831,13 +866,41 @@ body.test .widget{outline:2px dashed rgba(255,255,255,.4);outline-offset:4px}
         <h3>Téléphones associés</h3>
         <p id="telVide">Aucun pour l’instant.</p>
         <ul class="list" id="tels"></ul>
-        <p>Téléphone perdu ? Retire-le : il est coupé tout de suite.</p>
+        <p>Téléphone perdu ? Retire-le : il est coupé tout de suite.</p>
+      </div>
+      </div>
+      <div data-ctlp="loin" hidden>
+        <h3>Donner le contrôle</h3>
+        <p>Une personne de confiance pilote ton overlay depuis son PC, par internet. Elle ne voit jamais tes comptes ni tes fichiers.</p>
+        <label class="chk"><input type="checkbox" id="loinOn"> Autoriser par internet</label>
+        <p id="loinErr" role="alert" hidden></p>
+        <div id="loinPlus" hidden>
+          <p id="loinBox" role="status"></p>
+          <label>Adresse <input id="loinIp" type="text" placeholder="Adresse internet de ta box" spellcheck="false" autocomplete="off"></label>
+          <div class="row"><button class="btn primary" id="loinInviter">Créer une invitation</button><button class="btn" id="loinCopier" hidden>Copier l’invitation</button></div>
+          <p id="loinDuree" hidden>Envoie-la en privé. Elle marche une seule fois, encore <span id="loinReste"></span>. Ensuite, tu acceptes la personne ici.</p>
+          <ul class="list" id="loinGens"></ul>
+          <p>L’accès se coupe quand tu fermes le logiciel.</p>
+        </div>
+        <h3>Contrôler quelqu’un</h3>
+        <div id="versForm">
+          <label>Ton nom <input id="versNom" type="text" maxlength="40" autocomplete="off"></label>
+          <label>Invitation <input id="versLien" type="password" placeholder="overlay~…" autocomplete="off"></label>
+          <div class="row"><button class="btn primary" id="versGo">Se relier</button></div>
+        </div>
+        <div id="versPlus" hidden>
+          <div class="row"><span class="dot" id="versDot"></span><span id="versEtat" role="status"></span></div>
+          <div id="versCmd"></div>
+          <div class="row"><button class="btn danger" id="versFin">Quitter</button></div>
+        </div>
+        <p id="versErr" role="alert" hidden></p>
       </div>
     </section>
 
     <section data-panel="application" hidden>
       <h2>Application</h2>
       <p id="appVer"></p>
+      <div class="row" id="majLigne" hidden><button class="btn" id="majBtn">Chercher une mise à jour</button><span id="majInfo" role="status"></span></div>
       <p>Tes réglages et tes comptes restent sur ce PC.</p>
       <label class="chk"><input type="checkbox" id="autoRun"> Lancer avec Windows</label>
       <h3>Désinstaller</h3>
@@ -845,6 +908,15 @@ body.test .widget{outline:2px dashed rgba(255,255,255,.4);outline-offset:4px}
       <div class="row"><button class="btn danger" id="uninstall">Désinstaller…</button></div>
     </section>
   </aside>
+
+  <dialog class="boite" id="maj" aria-labelledby="majT">
+    <h2 id="majT">Mise à jour disponible</h2>
+    <p>La version <b id="majV"></b> est prête, tu as la <span id="majIci"></span>. Tu veux l’installer maintenant ?</p>
+    <p>Le logiciel se relance tout seul et tes réglages sont gardés.</p>
+    <p id="majLive" hidden>Ton overlay est affiché en ce moment : il se figera quelques secondes.</p>
+    <p><a href="https://github.com/Luvigamer/obs-overlays/releases/latest" target="_blank" rel="noopener">Voir les nouveautés</a></p>
+    <div class="row"><button class="btn quiet" id="majNon">Plus tard</button><button class="btn primary" id="majOui">Installer</button></div>
+  </dialog>
 
   <main class="regie">
     <div class="top">
@@ -854,6 +926,7 @@ body.test .widget{outline:2px dashed rgba(255,255,255,.4);outline-offset:4px}
       <div class="seg gl" role="group" aria-label="Aperçu">
         <button data-view="">Live</button><button data-view="debut">Début</button><button data-view="pause">Pause</button><button data-view="fin">Fin</button>
       </div>
+      <button class="btn quiet" id="studio" aria-pressed="false" title="Prépare tes changements à côté, puis envoie-les à l’écran" hidden>Mode studio</button>
       <button class="btn quiet ib end" id="undo" title="Annuler (Ctrl+Z)" aria-label="Annuler" disabled></button>
       <button class="btn quiet ib" id="redo" title="Rétablir (Ctrl+Y)" aria-label="Rétablir" disabled></button>
       <button class="btn quiet" id="bgBtn" title="Mettre une capture de ton jeu derrière l’aperçu">Image de fond</button>
@@ -861,6 +934,8 @@ body.test .widget{outline:2px dashed rgba(255,255,255,.4);outline-offset:4px}
     </div>
 
     <div id="main">
+      <div class="envoi" id="envoi" hidden><button class="btn primary" id="envoyer" disabled>Envoyer</button><button class="btn quiet" id="jeter" disabled>Annuler</button></div>
+      <figure class="direct" id="direct" hidden><figcaption>À l’écran</figcaption><div></div></figure>
       <div id="stageWrap">
         <div id="stage" data-theme="ilot">
           <div id="screen"><div class="mire"></div><div class="st"><h2></h2><p></p><time></time></div></div>
@@ -916,6 +991,7 @@ document.body.classList.add(MODE);
 const TEST = MODE === 'overlay' && /[?&]test/.test(location.search);
 if (TEST) document.body.classList.add('test');
 const SCREENS = { debut: 'Début', pause: 'Pause', fin: 'Fin' };
+const APERCU = /[?&]apercu/.test(location.search); // l’écran réel montré à côté dans le mode studio : muet, et pas compté comme une source
 const SCREEN = MODE === 'overlay' ? Object.keys(SCREENS).find(s => new RegExp('[?&]screen=' + s).test(location.search)) || '' : '';
 
 /* ================= Configuration ================= */
@@ -1068,13 +1144,27 @@ function save(bump = true) {
   if (MODE !== 'edit') return;
   if (bump) cfg.rev = Date.now();
   ls.set(KEY, JSON.stringify(cfg)); refreshLink();
-  clearTimeout(save.t); save.t = setTimeout(() => { snap(); LOCAL ? localPush() : obsPush(); }, 300);
+  if (STUDIO) attente(true);
+  clearTimeout(save.t); save.t = setTimeout(() => { snap(); if (STUDIO) save.t = 0; else LOCAL ? localPush() : obsPush(); }, 300);
 }
 async function post(path, body) {
   try { if ((await fetch(path, { method: 'POST', body: JSON.stringify(body) })).ok) return; } catch {}
   toast('Réglage non enregistré : relance « Overlay Twitch » sur ce PC');
 }
-const localPush = () => { save.t = 0; return post('/reglages', cfg); };
+let reel = copyOf(LOCAL?.cfg || cfg); // ce qui est à l’écran
+const localPush = () => { save.t = 0; attente(false); reel = copyOf(cfg); return post('/reglages', cfg); };
+// Mode studio : les changements restent ici (et dans ce navigateur, si on ferme) jusqu’au bouton « Envoyer »
+let STUDIO = !!LOCAL && MODE === 'edit' && ls.get('ovl.studio') === '1';
+function attente(on) { if (MODE === 'edit') { $('#envoyer').disabled = $('#jeter').disabled = !on; ls.set('ovl.attente', on ? '1' : ''); } }
+function direct(v) { // Live, début, pause, fin : tout de suite à l’écran, même en mode studio
+  cfg.onAir = v; if (!STUDIO) return save();
+  reel.onAir = v; reel.rev = Date.now(); ls.set(KEY, JSON.stringify(cfg)); post('/reglages', reel);
+}
+function studio(on) {
+  if (!on && !$('#envoyer').disabled) localPush(); // sans le mode studio, l’écran suit toujours l’éditeur
+  STUDIO = on; ls.set('ovl.studio', on ? '1' : ''); $('#studio').setAttribute('aria-pressed', on); $('#main').classList.toggle('studio', on); $('#envoi').hidden = $('#direct').hidden = !on;
+  if (!on) $('#direct>div').replaceChildren(); fit();
+}
 const baseUrl = () => location.href.split(/[?#]/)[0];
 function obsLink({ test, v, screen } = {}) {
   const { login, ...c } = cfg;
@@ -1136,7 +1226,13 @@ function fit() {
   if (MODE === 'overlay') k = Math.min(innerWidth / W, innerHeight / H);
   else {
     const m = $('#main'), cs = getComputedStyle(m);
-    k = Math.max(.08, Math.min((m.clientWidth - 2 * parseFloat(cs.paddingLeft)) / W, (m.clientHeight - 2 * parseFloat(cs.paddingTop)) / H));
+    k = Math.max(.08, Math.min((m.clientWidth - 2 * parseFloat(cs.paddingLeft) - (STUDIO ? 116 : 0)) / (STUDIO ? 2 : 1) / W, (m.clientHeight - 2 * parseFloat(cs.paddingTop) - (STUDIO ? 48 : 0)) / H));
+    if (STUDIO) {
+      const b = $('#direct>div'), url = '/?overlay=1&apercu=1' + (ORI === 'v' ? '&vertical=1' : ''); let i = b.firstChild;
+      if (!i) { i = el('iframe'); i.title = 'Ce qui est à l’écran'; i.tabIndex = -1; b.append(i); }
+      if (i.dataset.url !== url) i.src = i.dataset.url = url;
+      b.style.cssText = `width:${W * k}px;height:${H * k}px`; i.style.cssText = `width:${W}px;height:${H}px;transform:scale(${k})`;
+    }
     wrap.style.width = W * k + 'px';
     wrap.style.height = H * k + 'px';
   }
@@ -1352,7 +1448,7 @@ function show(a) {
     I.t.textContent = a.title;
     I.s.textContent = a.sub;
     I.m.textContent = a.meta || '';
-    if (cfg.sound && (MODE === 'overlay' || a.test)) alone(() => play(cfg.snds[a.k] || cfg.snd));
+    if (cfg.sound && !APERCU && (MODE === 'overlay' || a.test)) alone(() => play(cfg.snds[a.k] || cfg.snd));
     const pad = $(`.pad[data-test="${a.k}"]`);
     if (pad) pad.classList.add('on');
     const hold = cfg.hold * 1000;
@@ -2086,7 +2182,7 @@ function spKeep() { ls.set(MODE === 'edit' ? 'ovl.sp.edit' : 'ovl.sp', JSON.stri
 async function spToken() {
   if (SP.at && Date.now() < SP.exp) return SP.at;
   // Spotify change le jeton à chaque renouvellement : si l’éditeur le faisait, celui d’OBS ne marcherait plus
-  if (!SP.rt || !cfg.spotify.clientId || MODE === 'edit') return null;
+  if (!SP.rt || !cfg.spotify.clientId || MODE === 'edit' || APERCU) return null;
   const renew = async () => {
     initSpotify(); // une autre source OBS a pu renouveler entre-temps
     if (SP.at && Date.now() < SP.exp) return SP.at;
@@ -2507,6 +2603,16 @@ function renderLists() {
   }));
   select(selKey);
 }
+const IMAGES = '.png,.jpg,.jpeg,.gif,.webp';
+// Range un fichier à côté des réglages et rend son adresse, ou null s’il est refusé
+async function envoyerFichier(file, accept) {
+  if (file.size > 1e7) { toast('Fichier trop lourd : 10 Mo au maximum'); return null; }
+  const ext = file.name.split('.').pop().toLowerCase().replace('jpeg', 'jpg');
+  const data = await new Promise(ok => { const rd = new FileReader(); rd.onload = () => ok(rd.result.split(',')[1] || ''); rd.readAsDataURL(file); });
+  const res = await fetch('/fichier', { method: 'POST', body: JSON.stringify({ ext, data }) }).catch(() => null);
+  if (!res || !res.ok) { toast('Fichier refusé : ' + accept.replace(/,/g, ' ')); return null; }
+  return res.text();
+}
 function addItem(it) {
   const { w: W, h: H } = SZ(), L = lay();
   L.items.push({ ...ITEM[it.type], x: Math.round(W / 2 - 200), y: Math.round(H / 2 - 60), ...it });
@@ -2738,13 +2844,14 @@ function act(name, v) {
 // Lien direct avec serveur.mjs. L’éditeur ne s’en sert que pour savoir si OBS affiche l’overlay.
 let sources = 0;
 function listenLocal() {
-  const ws = new WebSocket(location.origin.replace('http', 'ws') + '/direct' + (MODE === 'overlay' ? '?overlay' : ''));
+  const ws = new WebSocket(location.origin.replace('http', 'ws') + '/direct' + (MODE === 'overlay' && !APERCU ? '?overlay' : ''));
   ws.onmessage = e => {
     const m = JSON.parse(e.data);
     if (m.musique) return onMusique(m.musique);
     if (MODE === 'edit') {
       if ('sources' in m) { sources = m.sources; obsUI(); }
       if (m.telephone) telUI();
+      if (m.distance) versUI();
       if (m.action && m.action.do === 'twitch') retourTwitch(m.action);
       if (m.tel) fromTel(m);
     }
@@ -2757,12 +2864,90 @@ function listenLocal() {
 // Changement fait sur le téléphone : l’éditeur le reprend, sinon son prochain enregistrement l’effacerait
 function fromTel(m) {
   if (m.action) return doAction(m.action);
-  for (const k in m.tel) { const ks = k.split('.'), last = ks.pop(); ks.reduce((o, x) => o[x], cfg)[last] = m.tel[k]; }
-  save(); renderAll(); airUI();
+  for (const k in m.tel) { const ks = k.split('.'), last = ks.pop(); for (const c of [cfg, reel]) ks.reduce((o, x) => o[x] ??= {}, c)[last] = m.tel[k]; }
+  if (STUDIO) ls.set(KEY, JSON.stringify(cfg)); else save(); // en mode studio : déjà à l’écran, rien à envoyer
+  renderAll(); airUI();
+}
+// QR code version 4, correction L : une seule taille suffit (114 signes, majuscules et chiffres)
+function qr(t) {
+  const N = 33, A = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ $%*+-./:', bin = (n, l) => n.toString(2).padStart(l, '0');
+  let b = '0010' + bin(t.length, 9);
+  for (let i = 0; i < t.length; i += 2) b += i + 1 < t.length ? bin(A.indexOf(t[i]) * 45 + A.indexOf(t[i + 1]), 11) : bin(A.indexOf(t[i]), 6);
+  const d = (b + '0000').match(/.{1,8}/g).map(x => parseInt(x.padEnd(8, '0'), 2));
+  for (let i = 0; d.length < 80; i++) d.push(i % 2 ? 17 : 236);
+  // 20 octets de correction (Reed-Solomon)
+  const mul = (x, y) => { let r = 0; for (; y; y >>= 1) { if (y & 1) r ^= x; x = x << 1 ^ (x > 127 ? 0x11d : 0); } return r; };
+  let g = [1]; for (let i = 0, a = 1; i < 20; i++, a = mul(a, 2)) { const h = [...g, 0]; g.forEach((c, k) => h[k + 1] ^= mul(c, a)); g = h; }
+  const r = [...d, ...Array(20).fill(0)]; for (let i = 0; i < 80; i++) { const c = r[i]; g.forEach((x, k) => r[i + k] ^= mul(x, c)); }
+  const bits = [...d, ...r.slice(80)].map(x => bin(x, 8)).join('');
+  // Repères fixes
+  const m = Array.from({ length: N }, () => []), rond = (cy, cx, n, vide) => { for (let y = -n; y <= n; y++) for (let x = -n; x <= n; x++) if (m[cy + y] && cx + x >= 0 && cx + x < N) m[cy + y][cx + x] = !vide.includes(Math.max(Math.abs(x), Math.abs(y))); };
+  for (let i = 8; i < N - 8; i++) m[6][i] = m[i][6] = i % 2 === 0;
+  rond(3, 3, 4, [2, 4]); rond(3, N - 4, 4, [2, 4]); rond(N - 4, 3, 4, [2, 4]); rond(26, 26, 2, [1]);
+  const format = (m, n) => { // correction L et numéro du masque, écrits deux fois
+    let e = (8 | n) << 10; for (let i = 14; i > 9; i--) if (e >> i & 1) e ^= 0x537 << i - 10;
+    e = ((8 | n) << 10 | e) ^ 0x5412;
+    for (let i = 0; i < 15; i++) { const f = !!(e >> i & 1); m[i < 6 ? i : i < 8 ? i + 1 : 8][i < 8 ? 8 : i < 9 ? 7 : 14 - i] = f; m[i < 8 ? 8 : N - 15 + i][i < 8 ? N - 1 - i : 8] = f; }
+    m[N - 8][8] = true; return m;
+  };
+  format(m, 0);
+  // Données, deux colonnes à la fois, de bas en haut puis de haut en bas
+  let k = 0; const libre = [];
+  for (let c = N - 1; c > 0; c -= 2) { if (c === 6) c = 5; for (let v = 0; v < N; v++) for (const x of [c, c - 1]) { const y = (c + 1) & 2 ? v : N - 1 - v; if (m[y][x] === undefined) libre.push([y, x, bits[k++] === '1']); } }
+  // Parmi quatre masques, celui qui imite le moins les trois coins : sinon un lecteur s’y trompe une fois sur cent
+  const faux = g => [...g, ...g[0].map((_, x) => g.map(l => l[x]))].reduce((n, l) => n + (l.map(Number).join('').match(/(?=1011101)/g) || []).length, 0);
+  const [g2] = [(x, y) => (x + y) % 2, (x, y) => y % 2, x => x % 3, (x, y) => (x + y) % 3].map((masque, n) => {
+    const g = format(m.map(l => [...l]), n); for (const [y, x, on] of libre) g[y][x] = on !== !masque(x, y); return g;
+  }).sort((a, b) => faux(a) - faux(b));
+  return g2.flatMap((l, y) => l.map((on, x) => on ? `M${x} ${y}h1v1h-1z` : '')).join('');
+}
+// Contrôle par un autre PC, dans les deux sens. Les règles de sécurité sont dans le serveur
+let loinT = 0, loinLien = '';
+function loinUI(l) {
+  $('#loinOn').checked = l.actif; $('#loinPlus').hidden = !l.actif;
+  $('#loinErr').hidden = !l.erreur; $('#loinErr').textContent = l.erreur;
+  const prive = /^(10|127|0)\.|^192\.168\.|^172\.(1[6-9]|2\d|3[01])\.|^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./.test(l.ip), main = `Ouvre toi-même le port ${l.port} (TCP) vers ce PC dans les réglages de ta box, puis écris ici son adresse internet.`;
+  $('#loinBox').textContent = l.box === 'cherche' ? 'Demande à ta box d’ouvrir le port…' : l.box !== 'ok' ? 'Ta box n’a pas ouvert le port toute seule. ' + main : prive ? 'Ton fournisseur partage ton adresse entre plusieurs clients : demande-lui une adresse à toi, sinon personne ne pourra se relier.' : 'Ta box a ouvert le port.';
+  const ip = $('#loinIp'); if (l.ip && !prive && !ip.value) ip.value = l.ip;
+  $('#loinInviter').disabled = l.gens.length >= 5;
+  $('#loinGens').hidden = !l.gens.length;
+  $('#loinGens').replaceChildren(...l.gens.map(x => {
+    const b = el('button', 'btn mini quiet', x.ok ? 'Retirer' : 'Refuser'); b.onclick = () => telUI({ do: 'retirer', id: x.id });
+    const li = el('li', x.ok ? '' : 'dem', el('span', 'dot' + (x.la ? ' on' : x.ok ? '' : ' wait')), el('span', 'nm', x.nom + (x.ok ? '' : ' demande à entrer')), ...(x.ok ? [el('small', '', x.la ? 'relié' : 'absent')] : []));
+    if (!x.ok) { const a = el('button', 'btn mini primary', 'Accepter'); a.onclick = () => telUI({ do: 'accepter', id: x.id }); li.append(a); }
+    li.append(b); return li;
+  }));
+  clearInterval(loinT); loinLien = l.invitation ? `:${l.port}~${l.empreinte}~${l.invitation}` : '';
+  const end = Date.now() + l.reste * 1000, left = () => { const s = Math.ceil((end - Date.now()) / 1000); $('#loinReste').textContent = clock(s); if (s <= 0) { clearInterval(loinT); loinLien = ''; } $('#loinCopier').hidden = $('#loinDuree').hidden = !loinLien; };
+  if (loinLien) { left(); loinT = setInterval(left, 1000); } else $('#loinCopier').hidden = $('#loinDuree').hidden = true;
+  if (l.gens.some(x => !x.ok) && !loinUI.vu) toast('Quelqu’un demande à contrôler ton overlay : onglet Contrôle'); loinUI.vu = l.gens.some(x => !x.ok);
+}
+const VERS_NON = { lien: 'Cette invitation n’est pas valable. Écris aussi ton nom, puis colle-la en entier.', code: 'Invitation refusée : elle a déjà servi ou a expiré. Demandes-en une autre.', inconnu: 'Cette personne t’a retiré l’accès.', refuse: 'Accès refusé.' };
+async function versUI(body = { do: 'etat' }) {
+  let d; try { d = await (await fetch('/distance', { method: 'POST', body: JSON.stringify(body) })).json(); } catch { return; }
+  const non = VERS_NON[d.erreur || d.phase], actif = !!d.phase && !VERS_NON[d.phase];
+  $('#versForm').hidden = actif; $('#versPlus').hidden = !actif; $('#versErr').hidden = !non; $('#versErr').textContent = non || '';
+  if (actif) $('#versLien').value = '';
+  $('#versDot').className = 'dot ' + (d.phase === 'relie' ? 'on' : 'wait');
+  $('#versEtat').textContent = { cherche: 'Connexion…', attente: 'En attente : la personne doit t’accepter sur son PC.', coupe: 'Pas joignable pour l’instant. Nouvel essai tout seul.', relie: d.etat?.sources ? 'Relié, l’overlay est affiché chez elle.' : 'Relié. L’overlay n’est pas ouvert dans son OBS.' }[d.phase] || '';
+  const c = $('#versCmd'), faire = (quoi, v) => versUI({ do: 'commande', quoi, v }); c.hidden = d.phase !== 'relie'; if (c.hidden) return;
+  const R = d.etat.regles, bt = (n, quoi, v, on) => { const b = el('button', on === undefined ? 'btn' : '', n); if (on !== undefined) b.setAttribute('aria-pressed', on); b.onclick = () => faire(quoi, v); return b; };
+  if (c.contains(document.activeElement) && document.activeElement.matches('textarea')) return; // ne pas effacer un sondage en train d’être écrit
+  const bascule = (n, k) => { const i = el('input'), l = el('label', 'chk'); i.type = 'checkbox'; i.checked = R[k]; i.onchange = () => faire(k, i.checked); l.append(i, ' ' + n); return l; };
+  const noms = [['Alertes', 'alert.on'], ['Son des alertes', 'sound'], ['Chat', 'chat.on'], ['Musique', 'music.on'], ['Objectif', 'goal.on'], ['Sondage', 'poll.on']];
+  const vert = el('details', '', el('summary', '', 'Format vertical'), ...noms.filter(x => x[1] !== 'sound').map(([n, k]) => bascule(n, 'vert.' + k))); vert.open = !!c.querySelector('details[open]');
+  const q = el('textarea'); q.rows = 3; q.maxLength = 300; q.placeholder = 'Quel jeu ce soir ?\nMinecraft\nRocket League'; q.setAttribute('aria-label', 'Sondage : la question, puis un choix par ligne'); q.value = c.querySelector('textarea')?.value || '';
+  const lancer = el('button', 'btn', 'Lancer le sondage'); lancer.onclick = () => { const l = q.value.split('\n').map(x => x.trim()).filter(Boolean); if (l.length < 3 || l.length > 6) return toast('Une question et 2 à 5 choix, un par ligne'); q.value = ''; faire('poll', l.join(' | ')); };
+  c.replaceChildren(
+    el('div', 'seg gl', ...[['Live', ''], ['Début', 'debut'], ['Pause', 'pause'], ['Fin', 'fin']].map(([n, v]) => bt(n, 'onAir', v, R.onAir === v))),
+    ...noms.map(([n, k]) => bascule(n, k)), vert, el('h3', '', 'Actions'),
+    q, el('div', 'row', lancer, bt('Finir', 'pollEnd')), el('div', 'row', bt('Vider le chat', 'clear'), bt('Tirer un gagnant', 'draw')),
+    el('h3', '', 'Tester une alerte'), el('div', 'tests', ...DECK.filter(([id]) => ['follow', 'sub', 'prime', 'resub', 'gift', 'giftN', 'raid', 'bits', 'reward', 'so'].includes(id)).map(([id, n]) => bt(n, 'test', id))));
 }
 let telT = 0;
 async function telUI(body = { do: 'etat' }) {
   let t; try { t = await (await fetch('/telephone', { method: 'POST', body: JSON.stringify(body) })).json(); } catch { return; }
+  if (t.loin) loinUI(t.loin);
   $('#telOn').checked = t.actif; $('#telPlus').hidden = !t.actif;
   $('#telErr').hidden = !t.erreur; $('#telErr').textContent = t.erreur;
   $('#telIp').textContent = t.adresses.join(' ou ') || 'pas de réseau';
@@ -2775,6 +2960,7 @@ async function telUI(body = { do: 'etat' }) {
   }));
   clearInterval(telT); $('#telSaisie').hidden = !t.code; if (!t.code) return;
   $('#telTexte').textContent = t.code.slice(0, 5) + '-' + t.code.slice(5);
+  $('#telQr').setAttribute('d', qr(['OVERLAY-TWITCH', t.code, ...t.adresses.slice(0, 5)].join(':')));
   const end = Date.now() + t.reste * 1000, left = () => { const s = Math.ceil((end - Date.now()) / 1000); $('#telReste').textContent = clock(s); if (s <= 0) { clearInterval(telT); $('#telSaisie').hidden = true; } };
   left(); telT = setInterval(left, 1000);
 }
@@ -2946,7 +3132,14 @@ function setupUI() {
   document.body.classList.toggle('zones', $('#zonesOn').checked);
   $$('[data-add]').forEach(b => b.onclick = () => addItem({ type: b.dataset.add, ...(b.dataset.add === 'banner' && { x: 0, y: SZ().h - 70, w: SZ().w }) }));
   $('#addText').onclick = () => addItem({ type: 'text', text: 'Dernier follow : {dernier_follow}' });
-  $('#addImage').onclick = () => addItem({ type: 'image' });
+  $('#addImage').onclick = () => { addItem({ type: 'image' }); if (LOCAL) $('#form-item [data-pc=image]').click(); };
+  if (LOCAL) {
+    const images = async (e, l) => { const f = [...(l || [])].filter(x => x.type.startsWith('image/')); if (!f.length) return; e.preventDefault(); for (const x of f) { const url = await envoyerFichier(x, IMAGES); if (url) addItem({ type: 'image', url }); } };
+    $('#main').ondragover = e => { if (e.dataTransfer.types.includes('Files')) { e.preventDefault(); $('#main').classList.add('depot'); } };
+    $('#main').ondragleave = $('#main').ondragend = e => { if (!$('#main').contains(e.relatedTarget)) $('#main').classList.remove('depot'); };
+    $('#main').ondrop = e => { e.preventDefault(); $('#main').classList.remove('depot'); images(e, e.dataTransfer.files); };
+    addEventListener('paste', e => { if (!e.target.closest?.('input,textarea')) images(e, e.clipboardData.files); });
+  }
   $$('[data-i]').forEach(el => el.addEventListener('input', () => {
     const it = getObj(selKey), key = el.dataset.i; if (!it) return;
     it[key] = el.type === 'checkbox' ? el.checked : el.type === 'range' ? +el.value : el.type === 'number' ? Math.max(1, Math.round(+el.value) || 1) : el.value;
@@ -2967,15 +3160,11 @@ function setupUI() {
   // Fichiers du PC
   $$('.pc').forEach(e => { if (!e.dataset.for) e.hidden = !LOCAL; });
   $$('[data-pc]').forEach(b => b.onclick = () => {
-    const what = b.dataset.pc, f = $('#pcFile'); f.accept = what === 'son' ? '.mp3,.wav,.ogg' : '.png,.jpg,.jpeg,.gif,.webp';
+    const what = b.dataset.pc, f = $('#pcFile'); f.accept = what === 'son' ? '.mp3,.wav,.ogg' : IMAGES;
     f.onchange = async () => {
       const file = f.files[0]; f.value = ''; if (!file) return;
-      if (file.size > 1e7) { toast('Fichier trop lourd : 10 Mo au maximum'); return; }
-      const ext = file.name.split('.').pop().toLowerCase().replace('jpeg', 'jpg');
-      const data = await new Promise(ok => { const rd = new FileReader(); rd.onload = () => ok(rd.result.split(',')[1] || ''); rd.readAsDataURL(file); });
-      const res = await fetch('/fichier', { method: 'POST', body: JSON.stringify({ ext, data }) }).catch(() => null);
-      if (!res || !res.ok) { toast('Fichier refusé : ' + f.accept.replace(/,/g, ' ')); return; }
-      const url = await res.text(), inp = what === 'image' ? $('#form-item [data-for=image] [data-i=url]') : $(`[data-b="${what === 'son' ? 'sndUrl' : what}"]`);
+      const url = await envoyerFichier(file, f.accept); if (!url) return;
+      const inp = what === 'image' ? $('#form-item [data-for=image] [data-i=url]') : $(`[data-b="${what === 'son' ? 'sndUrl' : what}"]`);
       inp.value = url; inp.dispatchEvent(new Event('input'));
       if (what === 'son') { cfg.snd = 'perso'; save(); UIPUTS.forEach(u => u()); }
     };
@@ -3044,7 +3233,7 @@ function setupUI() {
   $('#obsBye').onclick = () => { OB.auto = false; obsKeep(); OB.ws.onclose = null; OB.ws.close(); OB.ok = false; OB.src = []; obsUI(); setStatus('obs', '', 'Non relié'); };
   $('#addH').onclick = () => obsAdd(false);
   $('#addV').onclick = () => obsAdd(true);
-  $$('[data-air]').forEach(b => b.onclick = () => { cfg.onAir = b.dataset.air; save(); airUI(); });
+  $$('[data-air]').forEach(b => b.onclick = () => { direct(b.dataset.air); airUI(); });
   $('#obsPill').onclick = () => LOCAL ? (tab('obs'), sources || $(ORI === 'v' ? '#copyLinkV' : '#copyLink').click()) : OB.ok && !OB.src.length ? obsAdd(false) : tab('obs');
   $('#showLink').onclick = () => {
     const show = $('#obsLink').type === 'password';
@@ -3065,16 +3254,52 @@ function setupUI() {
   $('#bgFile').onchange = e => { const f = e.target.files[0]; if (f) stage.style.backgroundImage = `url("${URL.createObjectURL(f)}")`; };
 
   if (LOCAL) {
-    ['#obsLocal', '#obsMore', '#onAir'].forEach(x => $(x).hidden = false);
+    ['#obsLocal', '#obsMore', '#onAir', '#studio'].forEach(x => $(x).hidden = false);
+    $('#studio').onclick = () => studio(!STUDIO);
+    $('#envoyer').onclick = () => { localPush(); toast('Envoyé à l’écran'); };
+    $('#jeter').onclick = () => { ls.set(KEY, 'null'); location.reload(); };
+    if (STUDIO) {
+      studio(true); const b = json(ls.get(KEY));
+      if (b && ls.get('ovl.attente')) { load(b); cfg.onAir = reel.onAir || ''; attente(true); } // préparé avant la fermeture, pas encore envoyé
+    }
     ['#obsWs', '#obsLinksT', '#obsLinksP', '#showLink', '#screenManual'].forEach(x => $(x).hidden = true);
     $('#obsScenes').parentElement.hidden = true;
     $('#obsMore').append($('#obsTest'), $('#obsTestP')); $('#obsLocal').prepend($('#obsLinks')); $('#obsLink').type = $('#obsLinkV').type = 'text';
     if (LOCAL.app) { $('[data-tab=application]').hidden = false; $('#appVer').textContent = 'Overlay Twitch ' + LOCAL.app; $('#autoRun').checked = LOCAL.auto; $('#autoRun').onchange = e => post('/demarrage', { on: e.target.checked }); $('#uninstall').onclick = () => post('/desinstaller', {}); }
+    // La fenêtre Windows répond si elle sait se passer de sa barre de titre ; sinon rien ne change
+    const w = LOCAL.app && window.chrome?.webview;
+    if (w) {
+      const boite = $('#maj'), occupe = on => { $('#majOui').disabled = $('#majNon').disabled = on; $('#majOui').textContent = on ? 'Installation…' : 'Installer'; };
+      let prete = false;
+      $('#majIci').textContent = LOCAL.app; $('#majNon').onclick = () => boite.close(); $('#majOui').onclick = () => { occupe(true); w.postMessage('installer'); };
+      boite.oncancel = e => { if ($('#majOui').disabled) e.preventDefault(); };
+      $('#majBtn').onclick = () => { if (prete) return boite.showModal(); $('#majInfo').textContent = 'Recherche…'; w.postMessage('chercher'); };
+      w.addEventListener('message', ({ data }) => {
+        const [d, v, live] = data.split('|');
+        if (d === 'exe') return void ($('#majLigne').hidden = false);
+        if (d === 'ajour' || d === 'horsligne') return void ($('#majInfo').textContent = d === 'ajour' ? 'Tu as la dernière version.' : 'GitHub ne répond pas. Réessaie plus tard.');
+        if (d === 'rate') { occupe(false); return boite.close(); }
+        if (d === 'maj') {
+          prete = true; $('#majV').textContent = v; $('#majLive').hidden = live !== '1'; $('#majBtn').textContent = 'Installer la mise à jour'; $('#majInfo').textContent = 'Version ' + v + ' disponible.';
+          if (!boite.open) boite.showModal(); return;
+        }
+        $('.fen').hidden = false; const b = $('[data-fen=agrandir]'), max = d === 'max';
+        b.title = max ? 'Rétablir' : 'Agrandir'; b.setAttribute('aria-label', b.title); b.querySelector('path').setAttribute('d', max ? 'M.5 2.500h7v7h-7zM2.500 2.500v-2h7v7h-2' : 'M.5.5h9v9h-9z');
+      });
+      $$('[data-fen]').forEach(b => b.onclick = () => w.postMessage(b.dataset.fen)); w.postMessage('pret');
+    }
     airUI();
     $('[data-tab=telephone]').hidden = false; telUI();
     $('#telOn').onchange = e => telUI({ do: 'activer', on: e.target.checked });
     $('#telCode').onclick = () => telUI({ do: 'code' });
-    addEventListener('pagehide', () => { if (save.t) { clearTimeout(save.t); navigator.sendBeacon('/reglages', JSON.stringify(cfg)); } }); // réglage fait juste avant de fermer
+    const ctl = x => { $$('[data-ctl]').forEach(b => b.setAttribute('aria-pressed', b.dataset.ctl === x)); $$('[data-ctlp]').forEach(e => e.hidden = e.dataset.ctlp !== x); marques(); };
+    $$('[data-ctl]').forEach(b => b.onclick = () => ctl(b.dataset.ctl)); ctl('tel'); versUI();
+    $('#loinOn').onchange = e => telUI({ do: 'loin', on: e.target.checked });
+    $('#loinInviter').onclick = () => telUI({ do: 'inviter' });
+    $('#loinCopier').onclick = () => { const ip = $('#loinIp').value.trim(); if (!/^[\w.-]{1,100}$/.test(ip)) return toast('Écris d’abord l’adresse internet de ta box'); copy('overlay~' + ip + loinLien, 'Invitation'); };
+    $('#versGo').onclick = () => versUI({ do: 'rejoindre', nom: $('#versNom').value, lien: $('#versLien').value });
+    $('#versFin').onclick = () => versUI({ do: 'quitter' });
+    addEventListener('pagehide', () => { if (save.t && !STUDIO) { clearTimeout(save.t); navigator.sendBeacon('/reglages', JSON.stringify(cfg)); } }); // réglage fait juste avant de fermer
   }
   refreshLink(); authUI(); obsUI(); snap();
   $('#optPc').hidden = !LOCAL;

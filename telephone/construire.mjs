@@ -1,12 +1,13 @@
-// Fabrique l’appli Android avec les seuls outils de Google et de Java, sans Gradle ni bibliothèque : node telephone/construire.mjs
+// Fabrique l’appli Android avec les seuls outils de Google et de Java, sans Gradle. Une bibliothèque, ZXing, pour lire le QR code : node telephone/construire.mjs
 // Il faut ANDROID_HOME (build-tools et platforms) et JAVA_HOME (17 ou plus).
 // Signature : OVERLAY_CLE (fichier .p12) et OVERLAY_CLE_MDP. Sans elles, une clé d’essai est créée : l’APK s’installe, mais ne pourra pas remplacer la version officielle.
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { delimiter, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const VERSION = '1.0', NUMERO = 1; // le numéro doit augmenter à chaque version publiée
+const VERSION = '1.1', NUMERO = 2; // le numéro doit augmenter à chaque version publiée
 const { ANDROID_HOME: sdk, JAVA_HOME: java } = process.env;
 if (!sdk || !java) throw new Error('Indique les dossiers ANDROID_HOME et JAVA_HOME');
 process.chdir(fileURLToPath(new URL('.', import.meta.url)));
@@ -23,11 +24,15 @@ const icones = { plus: 'M12 5v14M5 12h14', pause: 'M8.500 5v14M15.500 5v14', fin
 for (const [, nom, trace] of readFileSync('../index.html', 'utf8').split('const PATHS = {')[1].split('\n};')[0].matchAll(/(\w+): '([^']+)'/g)) icones[nom.toLowerCase()] = trace;
 for (const [nom, trace] of Object.entries(icones)) writeFileSync(`obj/res/drawable/i_${nom}.xml`, `<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24"><path android:pathData="${trace}" android:strokeColor="#ffffff" android:strokeWidth="1.6" android:strokeLineCap="round" android:strokeLineJoin="round"/></vector>`);
 
+const zxing = 'zxing-core-3.5.3.jar', sha = '8d8064c1636fdaef7189dd9055c7d59950a8940a12f2293956446ec3c109fd82'; // licence Apache 2.0
+if (!existsSync(zxing)) writeFileSync(zxing, Buffer.from(await (await fetch('https://repo1.maven.org/maven2/com/google/zxing/core/3.5.3/core-3.5.3.jar')).arrayBuffer()));
+if (createHash('sha256').update(readFileSync(zxing)).digest('hex') !== sha) { rmSync(zxing); throw new Error('ZXing : fichier inattendu'); }
+
 const aapt = join(outils, 'aapt2' + exe);
 run(aapt, 'compile', '--dir', 'res', '-o', 'obj/res1.zip'); run(aapt, 'compile', '--dir', 'obj/res', '-o', 'obj/res2.zip');
 run(aapt, 'link', '-I', android, '--manifest', 'AndroidManifest.xml', '--java', 'obj/gen', '--min-sdk-version', '26', '--target-sdk-version', '36', '--version-code', String(NUMERO), '--version-name', VERSION, '-o', 'obj/base.apk', 'obj/res1.zip', 'obj/res2.zip');
-jv('javac', '-encoding', 'UTF-8', '-Xlint:all,-options,-deprecation,-serial,-this-escape', '-Werror', '--release', '11', '-cp', android, '-d', 'obj/classes', ...lister('src'), ...lister('obj/gen'));
-jv('java', '-cp', join(outils, 'lib/d8.jar'), 'com.android.tools.r8.D8', '--release', '--min-api', '26', '--lib', android, '--output', 'obj/dex', ...lister('obj/classes'));
+jv('javac', '-encoding', 'UTF-8', '-Xlint:all,-options,-deprecation,-serial,-this-escape', '-Werror', '--release', '11', '-cp', android + delimiter + zxing, '-d', 'obj/classes', ...lister('src'), ...lister('obj/gen'));
+jv('java', '-cp', join(outils, 'lib/d8.jar'), 'com.android.tools.r8.D8', '--release', '--min-api', '26', '--lib', android, '--output', 'obj/dex', ...lister('obj/classes'), zxing);
 jv('jar', '--update', '--file', 'obj/base.apk', '-C', 'obj/dex', 'classes.dex');
 run(join(outils, 'zipalign' + exe), '-f', '4', 'obj/base.apk', 'obj/aligne.apk');
 

@@ -18,7 +18,7 @@ const HOME = `http://127.0.0.1:${site.address().port}/`;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const within = (p, ms, what) => { let t; return Promise.race([p, new Promise((_, ko) => t = setTimeout(() => ko(new Error('Trop long : ' + what)), ms))]).finally(() => clearTimeout(t)); };
 // Un fichier lu pendant que le serveur l’écrit est refusé par Windows : on réessaie
-const waitFor = async (f, what) => { for (let i = 0; i < 300; i++) { try { if (f()) return; } catch (e) { if (!/EBUSY|EPERM|ENOENT|JSON/.test(e)) throw e; } await sleep(60); } throw new Error('Jamais arrivé : ' + what); };
+const waitFor = async (f, what) => { for (let i = 0; i < 300; i++) { try { if (await f()) return; } catch (e) { if (!/EBUSY|EPERM|ENOENT|JSON/.test(e)) throw e; } await sleep(60); } throw new Error('Jamais arrivé : ' + what); };
 const enc = o => Buffer.from(JSON.stringify(o)).toString('base64');
 const dec = url => JSON.parse(Buffer.from(url.split('#')[1], 'base64').toString());
 
@@ -142,15 +142,15 @@ const cfgOf = p => p.js(`JSON.parse(localStorage.getItem('ovl.cfg.v1'))`);
 const say = (user, text, tags = '') => `@badges=${tags.includes('mod') ? 'moderator/1' : ''};display-name=${user};id=${user}1;color=#ff0000 :${user.toLowerCase()}!u@u PRIVMSG #ma_chaine :${text}`;
 const irc = (p, l) => p.js(`irc(${JSON.stringify(l)})`);
 
-async function lancer(kind, port, file) {
-  const here = x => fileURLToPath(new URL(x, import.meta.url)), ps = `Add-Type -ReferencedAssemblies System.Core, System.Web.Extensions, System.Security -Path '${here('./app/Serveur.cs')}', '${here('./app/Telephone.cs')}'; $s = New-Object Serveur ${port}, '${file}', ([IO.File]::ReadAllText('${here('./index.html')}')), 'test'; $s.Demarrer(); $s.Pochette('abc', [byte[]](1, 2, 3)); $s.Musique('[{"app":"Lecteur.exe","titre":"Titre PC","artiste":"Artiste","joue":true,"img":"abc","duree":100000,"pos":50000}]'); 'pret'; [Threading.Thread]::Sleep(-1)`;
-  const s = spawn(...(kind === 'cs' ? ['powershell', ['-NoProfile', '-Command', ps]] : [process.execPath, [here('./serveur.mjs')]]), { env: { ...process.env, OVERLAY_PORT: port, OVERLAY_FICHIER: file, OVERLAY_SANS_PAGE: '1' }, stdio: ['ignore', 'pipe', 'inherit'] });
+async function lancer(kind, port, file, env = {}) {
+  const here = x => fileURLToPath(new URL(x, import.meta.url)), ps = `Add-Type -ReferencedAssemblies System.Core, System.Web.Extensions, System.Security -Path '${here('./app/Serveur.cs')}', '${here('./app/Telephone.cs')}', '${here('./app/Distance.cs')}'; $s = New-Object Serveur ${port}, '${file}', ([IO.File]::ReadAllText('${here('./index.html')}')), 'test'; $s.Demarrer(); $s.Pochette('abc', [byte[]](1, 2, 3)); $s.Musique('[{"app":"Lecteur.exe","titre":"Titre PC","artiste":"Artiste","joue":true,"img":"abc","duree":100000,"pos":50000}]'); 'pret'; [Threading.Thread]::Sleep(-1)`;
+  const s = spawn(...(kind === 'cs' ? ['powershell', ['-NoProfile', '-Command', ps]] : [process.execPath, [here('./serveur.mjs')]]), { env: { ...process.env, OVERLAY_PORT: port, OVERLAY_FICHIER: file, OVERLAY_SANS_PAGE: '1', ...env }, stdio: ['ignore', 'pipe', 'inherit'] });
   await new Promise((ok, ko) => { s.stdout.once('data', ok); s.once('exit', () => ko(new Error('serveur arrêté'))); }); return s;
 }
 
 /* ---------- Faux téléphone : même protocole que l’appli Android ---------- */
-async function joindre(port) {
-  const s = tls.connect({ host: '127.0.0.1', port: port + 1, rejectUnauthorized: false }), file = []; let t = '', reveil = () => {}, clos = false;
+async function joindre(port, plus = 1) {
+  const s = tls.connect({ host: '127.0.0.1', port: port + plus, rejectUnauthorized: false }), file = []; let t = '', reveil = () => {}, clos = false;
   s.setEncoding('utf8'); s.on('error', () => {}); s.on('close', () => { clos = true; reveil(); });
   s.on('data', d => { t += d; const l = t.split('\n'); t = l.pop(); file.push(...l.map(x => JSON.parse(x))); reveil(); });
   const lire = async () => { while (!file.length && !clos) await within(new Promise(r => reveil = r), 10000, 'réponse au téléphone'); return file.shift() ?? null; };
@@ -171,6 +171,7 @@ async function revenir(port, id, { privateKey }, defi) {
   p.dire({ id, sig: sign('sha256', Buffer.from(['overlay-telephone', defi || p.defi, p.empreinte].join('|')), privateKey).toString('base64') });
   return { ...p, r: await p.lire() };
 }
+const QR = /^function qr\([\s\S]*?^}/m.exec(readFileSync(new URL('./index.html', import.meta.url), 'utf8'))[0];
 async function telephone(kind) {
   const port = 27000 + Math.floor(Math.random() * 4000), home = `http://localhost:${port}`, file = join(dir, kind + '-tel', 'reglages.json');
   mkdirSync(join(dir, kind + '-tel')); let srv = await lancer(kind, port, file);
@@ -184,11 +185,14 @@ async function telephone(kind) {
     await e.type('#channel', 'ma_chaine'); await e.type('[data-b=clientId]', 'SECRET-TWITCH'); await waitFor(() => readFileSync(file, 'utf8').includes('SECRET-TWITCH'), 'réglages');
     const o = await open(home + '/?overlay=1');
     const code = async () => { await e.js(`document.querySelector('#telTexte').textContent = ''`); await e.click('#telCode'); await e.until(`document.querySelector('#telTexte').textContent`); return (await e.text('#telTexte')).replace('-', ''); };
+    const lireQr = `document.querySelector('#telQr').getAttribute('d')`;
     // Repérage sur le Wi-Fi : une réponse qui ne dit rien du PC
     const u = dgram.createSocket('udp4'), rep = new Promise(r => u.once('message', m => r(m.toString()))); u.send('overlay-twitch?', port + 1, '127.0.0.1');
     assert.equal(await within(rep, 5000, 'repérage'), 'overlay-twitch!'); u.close();
     // Mauvais code, code déjà utilisé, cinq erreurs
     let c = await code(); assert.match(c, /^[2-9A-HJ-NP-Z]{10}$/);
+    assert.ok(await e.js(`document.querySelector('#telIp').textContent === 'pas de réseau' || ${lireQr} === (${QR})(['OVERLAY-TWITCH:${c}', ...document.querySelector('#telIp').textContent.split(' ou ').slice(0, 5)].join(':'))`), 'QR code : le code affiché et l’adresse du PC');
+    assert.equal(createHash('sha256').update(await e.js(`(${QR})('OVERLAY-TWITCH:ABCDE23456:192.168.1.20')`)).digest('hex').slice(0, 16), 'ea05a07ee5bf7095', 'dessin vérifié avec un vrai lecteur (ZXing)');
     assert.equal((await associer(port, 'AAAAAAAAAA', pirate)).ko, 'code');
     let p = await associer(port, c, moi); assert.match(p.id, /^[a-f0-9]{32}$/); assert.match(p.chiffre, /^(ECDHE|TLS_)/, 'une clé neuve à chaque connexion');
     assert.equal((await associer(port, c, pirate)).ko, 'code', 'code à usage unique');
@@ -229,6 +233,123 @@ async function telephone(kind) {
     // Un site ouvert sur le PC ne peut ni l’activer ni lire le code
     const st = await new Promise(ok => http.request({ host: '127.0.0.1', port, path: '/telephone', method: 'POST', headers: { host: 'localhost:' + port, origin: 'https://pirate.fr', 'content-length': 13 } }, r => { r.resume(); ok(r.statusCode); }).end('{"do":"code"}')); assert.equal(st, 403);
     await e.click('#telOn'); await e.until(`document.querySelector('#telPlus').hidden`); assert.equal((await joindre(port)).defi, undefined, 'désactivé : porte fermée');
+  } finally { srv.kill(); }
+}
+
+/* ---------- Contrôle par internet : « hote » laisse entrer, « invite » pilote ---------- */
+async function distance(hote, invite) {
+  const a = 31000 + Math.floor(Math.random() * 1500) * 6, b = a + 3, fa = join(dir, hote + invite + '-hote', 'reglages.json'), fb = join(dir, hote + invite + '-invite', 'reglages.json');
+  for (const f of [fa, fb]) mkdirSync(join(f, '..'));
+  // Fausse box : note les ports qu’on lui demande d’ouvrir et de fermer. Elle refuse une durée, comme certaines vraies
+  const box = [], xml = http.createServer((q, r) => {
+    let t = ''; q.on('data', d => t += d).on('end', () => {
+      if (q.method === 'GET') return r.end('<root><service><serviceType>urn:schemas-upnp-org:service:WANIPConnection:1</serviceType><controlURL>/ctl</controlURL></service></root>');
+      const quoi = /#(\w+)/.exec(q.headers.soapaction)[1], n = +/<NewExternalPort>(\d+)/.exec(t)?.[1], duree = /<NewLeaseDuration>(\d+)/.exec(t)?.[1];
+      if (duree > 0) return r.writeHead(500).end();
+      box.push([quoi, n, /<NewInternalClient>([\d.]+)/.exec(t)?.[1]]); r.end(quoi === 'GetExternalIPAddress' ? '<NewExternalIPAddress>8.8.4.4</NewExternalIPAddress>' : '');
+    });
+  });
+  await new Promise(r => xml.listen(0, '127.0.0.1', r));
+  const env = { OVERLAY_BOX: `http://127.0.0.1:${xml.address().port}/box.xml` };
+  let srvA, srvB;
+  try {
+    [srvA, srvB] = await Promise.all([lancer(hote, a, fa, env), lancer(invite, b, fb, env)]);
+    const open = await context(), A = await open(`http://localhost:${a}/`), B = await (await context())(`http://localhost:${b}/`);
+    const post = (p, route, m) => p.js(`fetch('/${route}', { method: 'POST', body: ${JSON.stringify(JSON.stringify(m))} }).then(r => r.json())`), loin = async m => (await post(A, 'telephone', m)).loin, phase = async () => (await post(B, 'distance', { do: 'etat' })).phase;
+    await A.type('#channel', 'ma_chaine'); await A.type('[data-b=clientId]', 'SECRET-TWITCH'); await waitFor(() => existsSync(fa) && readFileSync(fa, 'utf8').includes('SECRET-TWITCH'), 'réglages');
+    const o = await open(`http://localhost:${a}/?overlay=1`);
+    assert.equal((await joindre(a, 2)).defi, undefined, 'fermé par défaut');
+    assert.equal((await loin({ do: 'inviter' })).invitation ?? null, null, 'pas d’invitation tant que c’est fermé');
+    await A.click('#loinOn'); await A.until(`document.querySelector('#loinBox').textContent === 'Ta box a ouvert le port.' && document.querySelector('#loinIp').value === '8.8.4.4'`);
+    assert.deepEqual(box.map(x => x.slice(0, 2)), [['AddPortMapping', a + 2], ['GetExternalIPAddress', NaN]]); assert.equal(box[0][2], '127.0.0.1');
+    await A.click('#loinInviter'); await A.until(`!document.querySelector('#loinCopier').hidden`);
+    const l = await loin({ do: 'etat' }); assert.match(l.invitation, /^[2-9A-HJ-NP-Z]{32}$/); assert.match(l.empreinte, /^[a-f0-9]{64}$/);
+    const lien = (x = {}) => `overlay~127.0.0.1:${a + 2}~${x.empreinte || l.empreinte}~${x.invitation || l.invitation}`;
+    // Mauvais secret : l’invitation reste bonne, mais rien ne passe. Une clé de téléphone n’ouvre pas cette porte
+    const pirate = CLES(), sonner = async (secret, cles, nom = 'Pirate') => {
+      const p = await joindre(a, 2), cle = cles.publicKey.export({ type: 'spki', format: 'der' }).toString('base64'), hm = q => createHmac('sha256', secret).update([q, p.defi, p.empreinte, cle, nom].join('|')).digest('base64');
+      p.dire({ cle, nom, preuve: hm('tel') }); const r = await p.lire(); p.s.destroy(); return r;
+    };
+    assert.equal((await sonner('A'.repeat(32), pirate)).ko, 'code');
+    const muet = await joindre(a, 2); muet.dire({ do: 'onAir', v: 'fin' }); assert.notEqual((await muet.lire())?.fait, 'onAir', 'aucune commande avant de se présenter'); muet.s.destroy();
+    // Quelqu’un se met au milieu : le certificat n’est pas celui de l’invitation, rien n’est envoyé
+    assert.equal((await post(B, 'distance', { do: 'rejoindre', nom: 'Léo', lien: 'n’importe quoi' })).erreur, 'lien');
+    await post(B, 'distance', { do: 'rejoindre', nom: 'Léo', lien: lien({ empreinte: '0'.repeat(64) }) }); await waitFor(async () => await phase() === 'coupe', 'mauvais certificat refusé');
+    assert.equal((await loin({ do: 'etat' })).gens.length, 0); await post(B, 'distance', { do: 'quitter' });
+    // Bonne invitation, depuis la vraie page : il faut encore être accepté
+    await B.type('#versNom', 'Léo'); await B.type('#versLien', lien()); await B.click('#versGo');
+    await B.until(`document.querySelector('#versEtat').textContent.startsWith('En attente')`); await A.until(`document.querySelector('#loinGens').textContent.includes('Léo') && document.querySelector('#loinGens').textContent.includes('demande à entrer')`);
+    assert.equal(await B.js(`document.querySelector('#versLien').value`), '', 'l’invitation ne reste pas à l’écran');
+    assert.equal((await sonner(l.invitation, pirate)).ko, 'code', 'invitation à usage unique');
+    assert.ok(!(await loin({ do: 'etat' })).invitation);
+    await A.js(`[...document.querySelectorAll('#loinGens button')].find(b => b.textContent === 'Accepter').click()`);
+    await B.until(`document.querySelector('#versEtat').textContent.startsWith('Relié')`);
+    const vu = await post(B, 'distance', { do: 'etat' }); assert.doesNotMatch(JSON.stringify(vu), /SECRET|ma_chaine/, 'aucun compte envoyé');
+    assert.doesNotMatch(readFileSync(join(fb, '..', 'distance.json'), 'utf8'), new RegExp(l.invitation));
+    // Commandes : l’overlay de l’hôte suit, le reste est refusé
+    const bouton = t => B.js(`[...document.querySelectorAll('#versCmd button')].find(b => b.textContent === '${t}').click()`), ecran = `getComputedStyle(document.querySelector('#screen')).display === 'block'`;
+    await bouton('Pause'); await o.until(ecran); await B.until(`[...document.querySelectorAll('#versCmd button')].find(b => b.textContent === 'Pause').getAttribute('aria-pressed') === 'true'`);
+    await bouton('Live'); await o.until('!(' + ecran + ')');
+    await B.js(`[...document.querySelectorAll('#versCmd label')].find(b => b.textContent.trim() === 'Chat').querySelector('input').click()`); await o.until(`getComputedStyle(document.querySelector('#chat')).display === 'none'`);
+    // L’hôte prépare quelque chose en mode studio : une commande à distance passe sans l’envoyer ni l’effacer
+    await A.click('#studio'); await A.click('[data-theme=neon].th'); await bouton('Fin'); await o.until(ecran); await sleep(500);
+    assert.deepEqual([await A.js(`[document.querySelector('#stage').dataset.theme, document.querySelector('[data-air=fin]').getAttribute('aria-pressed'), document.querySelector('#envoyer').disabled]`), await o.js(`document.querySelector('#stage').dataset.theme`)], [['neon', 'true', false], 'ilot']);
+    await bouton('Live'); await o.until('!(' + ecran + ')'); await A.click('#studio'); await o.until(`document.querySelector('#stage').dataset.theme === 'neon'`); assert.equal(await o.js(ecran), false);
+    await sleep(800); const avant = readFileSync(fa, 'utf8'); for (const [quoi, v] of [['clientId', 'x'], ['channel', 'pirate'], ['retirer', 'x'], ['loin', true], ['accepter', 'x'], ['desinstaller'], ['fichier', 'x'], ['__proto__.x', true]]) await post(B, 'distance', { do: 'commande', quoi, v });
+    await sleep(500); assert.equal(readFileSync(fa, 'utf8'), avant, 'aucun réglage changé'); assert.equal(await phase(), 'relie');
+    // Le même identifiant avec une autre clé, ou sur la porte du téléphone : refusé
+    const id = (await loin({ do: 'etat' })).gens[0].id, voleur = await joindre(a, 2);
+    voleur.dire({ id, sig: sign('sha256', Buffer.from(['overlay-telephone', voleur.defi, voleur.empreinte].join('|')), pirate.privateKey).toString('base64') }); assert.equal((await voleur.lire()).ko, 'inconnu');
+    // Une seule adresse ne prend pas toutes les places
+    const foule = await Promise.all(Array.from({ length: 8 }, () => joindre(a, 2))); assert.ok(foule.filter(p => p.defi).length <= 3); foule.forEach(p => p.s.destroy());
+    // Celui qui pilote redémarre : il revient seul
+    srvB.kill(); await new Promise(r => srvB.once('exit', r)); srvB = await lancer(invite, b, fb, env); await waitFor(async () => await phase().catch(() => '') === 'relie', 'retour après redémarrage');
+    // L’hôte ferme : coupé, et la box referme le port. Il rouvre : retour. Il retire la personne : terminé
+    const entre = await joindre(a, 2); assert.ok(entre.defi);
+    await A.click('#loinOn'); await waitFor(async () => await phase() === 'coupe', 'coupé'); await A.until(`document.querySelector('#loinPlus').hidden`);
+    entre.dire({ id: 'x', sig: '' }); assert.equal(await entre.lire(), null, 'connexion ouverte juste avant : coupée aussi');
+    assert.deepEqual(box.at(-1).slice(0, 2), ['DeletePortMapping', a + 2]); assert.equal((await joindre(a, 2)).defi, undefined);
+    await A.click('#loinOn'); await waitFor(async () => await phase() === 'relie', 'retour');
+    await A.js(`[...document.querySelectorAll('#loinGens button')].find(b => b.textContent === 'Retirer').click()`); await waitFor(async () => await phase() === 'inconnu', 'retiré');
+    await B.until(`!document.querySelector('#versForm').hidden && document.querySelector('#versErr').textContent.includes('retiré')`); assert.equal(existsSync(join(fb, '..', 'distance.json')), false);
+    // L’hôte redémarre : la porte est refermée
+    srvA.kill(); await new Promise(r => srvA.once('exit', r)); srvA = await lancer(hote, a, fa, env); assert.equal((await joindre(a, 2)).defi, undefined, 'fermé à chaque démarrage');
+    const st = await new Promise(ok => http.request({ host: '127.0.0.1', port: b, path: '/distance', method: 'POST', headers: { host: 'localhost:' + b, origin: 'https://pirate.fr', 'content-length': 2 } }, r => { r.resume(); ok(r.statusCode); }).end('{}')); assert.equal(st, 403);
+  } finally { srvA?.kill(); srvB?.kill(); xml.close(); xml.closeAllConnections(); }
+}
+
+/* ---------- Mode studio et images glissées ---------- */
+async function studio() {
+  const port = 41000 + Math.floor(Math.random() * 3000), home = `http://localhost:${port}`, file = join(dir, 'studio', 'reglages.json');
+  mkdirSync(join(file, '..')); const srv = await lancer('node', port, file), garde = () => JSON.parse(readFileSync(file, 'utf8'));
+  try {
+    const open = await context(), e = await open(home + '/');
+    await e.type('#channel', 'ma_chaine'); await waitFor(() => existsSync(file) && garde().channel === 'ma_chaine', 'réglages');
+    const o = await open(home + '/?overlay=1'); await e.c('Page.bringToFront');
+    // Image glissée sur l’aperçu, et texte refusé
+    const lacher = (nom, type) => e.js(`{ const d = new DataTransfer(); d.items.add(new File([Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='), c => c.charCodeAt())], '${nom}', { type: '${type}' })); document.querySelector('#main').dispatchEvent(new DragEvent('drop', { dataTransfer: d, bubbles: true, cancelable: true })); }`);
+    await lacher('note.txt', 'text/plain'); await lacher('logo.png', 'image/png'); await o.until(`[...document.querySelectorAll('.widget img')].some(i => i.src.includes('/fichier/') && i.naturalWidth === 1)`, 'image à l’écran');
+    await waitFor(() => (garde().items || []).filter(i => i.type === 'image').length === 1, 'une seule image');
+    // Studio : rien ne part avant « Envoyer »
+    const cadre = `document.querySelector('#direct iframe')?.contentDocument`, theme = d => `${d}?.querySelector('#stage')?.dataset.theme`;
+    const avant = await o.js(theme('document')), pill = await e.text('#obsPill'); assert.notEqual(avant, 'neon');
+    await e.click('#studio'); await e.until(theme(cadre) + ` === '${avant}'`, 'écran réel à côté');
+    assert.equal(await e.text('#obsPill'), pill, 'l’écran montré à côté ne compte pas comme une source');
+    const [m, d, s] = await e.js(`['#main', '#direct>div', '#stageWrap'].map(x => (r => [r.left, r.right, r.top, r.bottom])(document.querySelector(x).getBoundingClientRect()))`);
+    assert.ok(s[1] <= d[0] && s[0] >= m[0] && d[1] <= m[1] && Math.abs(s[2] - d[2]) < 1.5 && Math.abs(s[3] - d[3]) < 1.5, 'deux écrans de même taille, côte à côte : ' + JSON.stringify([m, d, s]));
+    await e.click('[data-theme=neon].th'); await e.until(`!document.querySelector('#envoyer').disabled`); await sleep(500);
+    assert.deepEqual([await e.js(theme('document')), await o.js(theme('document')), await e.js(theme(cadre)), garde().style?.theme === 'neon'], ['neon', avant, avant, false]);
+    // Fermer puis rouvrir garde ce qui est préparé, toujours sans l’envoyer
+    await e.go(home + '/'); await e.until(theme('document') + ` === 'neon' && !document.querySelector('#envoyer').disabled`); assert.equal(await o.js(theme('document')), avant);
+    // « Pause » passe tout de suite, sans emporter le reste
+    const ecran = `getComputedStyle(document.querySelector('#screen')).display === 'block'`;
+    await e.click('[data-air=pause]'); await o.until(ecran); assert.equal(await o.js(theme('document')), avant); assert.equal(garde().onAir, 'pause'); assert.equal(await e.js(`document.querySelector('#envoyer').disabled`), false);
+    await e.go(home + '/'); await e.until(theme('document') + ` === 'neon' && !document.querySelector('#envoyer').disabled`); await e.click('[data-air=""]'); await o.until('!(' + ecran + ')');
+    await e.click('#envoyer'); await o.until(theme('document') + ` === 'neon'`); await e.until(theme(cadre) + ` === 'neon'`); assert.equal(await e.js(`document.querySelector('#envoyer').disabled`), true);
+    // Annuler revient à ce qui est à l’écran
+    await e.click('[data-theme=ilot].th'); await e.until(`!document.querySelector('#jeter').disabled`); await e.js('window.vieux = 1'); await e.click('#jeter'); await e.until(`!window.vieux && ${theme('document')} === 'neon'`);
+    // Quitter le mode envoie ce qui restait
+    await e.click('[data-theme=ilot].th'); await e.until(`!document.querySelector('#envoyer').disabled`); await e.click('#studio'); await o.until(theme('document') + ` === 'ilot'`); assert.equal(await e.js(`!!document.querySelector('#direct iframe')`), false);
   } finally { srv.kill(); }
 }
 
@@ -567,6 +688,9 @@ const T = {
   ...(process.platform === 'win32' && { 'application Windows : même serveur, en C#': () => local('cs') }),
   'téléphone : association, commandes et tricheries': () => telephone('node'),
   ...(process.platform === 'win32' && { 'téléphone avec l’application Windows': () => telephone('cs') }),
+  'à distance : invitation, accord, commandes et tricheries': () => distance('node', process.platform === 'win32' ? 'cs' : 'node'),
+  ...(process.platform === 'win32' && { 'à distance, chez quelqu’un qui a l’application Windows': () => distance('cs', 'node') }),
+  'mode studio et images': studio,
   async 'un seul son avec deux sources ouvertes'() {
     const open = await context(), c = enc({ channel: 'ma_chaine' }), pages = [await open(HOME + '?overlay=1#' + c), await open(HOME + '?overlay=1&vertical=1#' + c)];
     for (const p of pages) await p.js(`window.sons = 0; window.AudioContext = function () { window.sons++; throw 0; }`);

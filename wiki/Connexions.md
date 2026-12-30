@@ -29,4 +29,4 @@ Sur Windows, tu n'en as pas besoin : la musique est détectée toute seule. Pour
 
 ## Où vont ces informations
 
-Elles restent sur ton PC. Le logiciel contacte seulement Twitch, les services d'emotes et Google Fonts, plus Kick, Spotify, Last.fm ou Discord si tu t'en sers. Sur Windows, il demande aussi à GitHub s'il y a une mise à jour.
+Elles restent sur ton PC. Le logiciel contacte seulement Twitch, les services d'emotes et Google Fonts, plus Kick, Spotify, Last.fm ou Discord si tu t'en sers. Sur Windows et Android, il demande aussi à GitHub s'il y a une mise à jour.

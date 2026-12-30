@@ -15,6 +15,14 @@
 
 **Image de fond**, au-dessus de l'aperçu, met une capture de ton jeu derrière les blocs pour mieux les placer. Elle n'apparaît pas dans OBS.
 
+## Mode studio
+
+<img src="../docs/studio.png" alt="Le mode studio : la préparation à gauche, l'écran réel à droite">
+
+Au-dessus de l'aperçu, **Mode studio** affiche deux écrans : à gauche ce que tu prépares, à droite ce que tes spectateurs voient. Rien ne part avant **Envoyer**. **Annuler** revient à ce qui est à l'écran.
+
+Les boutons du direct (écran de pause, tests d'alerte, sondages) agissent toujours tout de suite. Si tu fermes le logiciel, tes changements préparés sont gardés, sans être envoyés. Si tu quittes le mode studio, ils sont envoyés.
+
 ## Les blocs de base
 
 Alertes, chat, musique, objectif et sondage. L'**objectif** compte les followers, les nouveaux subs ou les bits, avec un départ et un but.
@@ -24,7 +32,7 @@ Alertes, chat, musique, objectif et sondage. L'**objectif** compte les followers
 | Bloc | Ce qu'il fait |
 |---|---|
 | **Texte** | Un texte, avec des infos en direct |
-| **Image** | Un logo ou un GIF, par adresse ou depuis ton PC |
+| **Image** | Un logo ou un GIF, par adresse ou depuis ton PC. Tu peux aussi glisser l'image sur l'aperçu, ou la coller avec Ctrl+V |
 | **Serveur Discord** | Présente ton serveur à partir de son invitation |
 | **Réseaux sociaux** | Une ligne par réseau, qui tournent toutes les 6 secondes |
 | **Derniers événements** | Les derniers soutiens reçus |

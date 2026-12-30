@@ -19,13 +19,13 @@ using Windows.ApplicationModel;
 [assembly: AssemblyDescription("Overlay de stream pour OBS et TikTok Studio")]
 [assembly: AssemblyCompany("Luvigamer")]
 [assembly: AssemblyCopyright("Licence MIT, github.com/Luvigamer/obs-overlays")]
-[assembly: AssemblyVersion("2.7.0.0")]
-[assembly: AssemblyFileVersion("2.7.0.0")]
+[assembly: AssemblyVersion("2.8.0.0")]
+[assembly: AssemblyFileVersion("2.8.0.0")]
 
 public static class Programme
 {
     public const int Port = 17171; // fixe : il est dans le lien collé dans OBS
-    public const string Version = "2.7.0";
+    public const string Version = "2.8.0";
     public static readonly string Nom = Boutique.Nom ?? "Overlay Twitch";
     public static readonly string Dossier = Boutique.Dossier ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Nom);
 
@@ -148,6 +148,10 @@ static class Boutique
 public class Fenetre : Form
 {
     [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr h, int a, ref int v, int t);
+    [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr h, IntPtr apres, int x, int y, int l, int t, int options);
+    [DllImport("user32.dll")] static extern bool IsZoomed(IntPtr h);
+    MiseAJour maj; bool cadre, page = true, prete; // page : WebView2 est là ; prete : la page écoute
+    bool sansBarre; // la page dessine elle-même les boutons réduire, agrandir et fermer
     readonly Serveur serveur; readonly string home, profil;
     readonly WebView2 web = new WebView2 { Dock = DockStyle.Fill, DefaultBackgroundColor = Color.FromArgb(14, 14, 15) };
     readonly Button retour = new Button { Dock = DockStyle.Top, Text = "← Retour à " + Programme.Nom, Visible = false, FlatStyle = FlatStyle.Flat, ForeColor = Color.White, BackColor = Color.FromArgb(22, 22, 23), TextAlign = ContentAlignment.MiddleLeft };
@@ -168,19 +172,24 @@ public class Fenetre : Form
         serveur.Desinstaller = () => BeginInvoke((Action)Desinstaller);
         Load += async (o, e) =>
         {
-            if (Boutique.Nom == null) new Thread(ChercherMaj) { IsBackground = true }.Start(); // le Store met à jour la sienne
+            if (Boutique.Nom == null) new Thread(() => { MiseAJour.Nettoyer(Application.ExecutablePath); ChercherMaj(false); }) { IsBackground = true }.Start(); // le Store met à jour la sienne
             try
             {
                 await web.EnsureCoreWebView2Async(await CoreWebView2Environment.CreateAsync(null, profil));
                 var s = web.CoreWebView2.Settings; s.AreDevToolsEnabled = false; s.IsStatusBarEnabled = false; s.IsZoomControlEnabled = false;
+                web.CoreWebView2.WebMessageReceived += Bouton;
+                try { s.IsNonClientRegionSupportEnabled = cadre = true; } catch (Exception) { cadre = false; } // WebView2 trop ancien : la barre de titre reste
+                web.CoreWebView2.ProcessFailed += (a, b) => Barre(true);
+                web.CoreWebView2.NavigationCompleted += (a, b) => { if (!b.IsSuccess) Barre(true); };
                 // Connexion Twitch : dans le navigateur de la personne, où elle a déjà son compte
                 web.CoreWebView2.NewWindowRequested += (a, b) => { b.Handled = true; if (b.Uri.StartsWith("https://", StringComparison.Ordinal)) Process.Start(b.Uri); };
                 // Page de connexion Spotify : un bouton pour revenir
-                web.CoreWebView2.SourceChanged += (a, b) => retour.Visible = !web.CoreWebView2.Source.StartsWith(home) && !web.CoreWebView2.Source.StartsWith("about:");
+                web.CoreWebView2.SourceChanged += (a, b) => { retour.Visible = !web.CoreWebView2.Source.StartsWith(home) && !web.CoreWebView2.Source.StartsWith("about:"); if (retour.Visible) Barre(true); };
                 web.CoreWebView2.Navigate(home);
             }
             catch (WebView2RuntimeNotFoundException)
             {
+                page = false; if (maj != null) Proposer();
                 MessageBox.Show("Il manque un composant de Microsoft (WebView2) pour afficher la fenêtre.\n\nLes réglages s’ouvrent dans ton navigateur. Garde cette fenêtre ouverte pendant le live.", Programme.Nom);
                 Process.Start(home);
             }
@@ -194,28 +203,76 @@ public class Fenetre : Form
     protected override void OnHandleCreated(EventArgs e)
     {
         base.OnHandleCreated(e);
-        int oui = 1, barre = 0x2C2A2A; // barre de titre sombre ; sans effet sur les vieux Windows 10
-        DwmSetWindowAttribute(Handle, 20, ref oui, 4); DwmSetWindowAttribute(Handle, 35, ref barre, 4);
+        int oui = 1, fond = 0x0F0E0E, bord = 0x282626; // barre de titre et bordure aux couleurs de la page ; sans effet sur les vieux Windows 10
+        DwmSetWindowAttribute(Handle, 20, ref oui, 4); DwmSetWindowAttribute(Handle, 35, ref fond, 4); DwmSetWindowAttribute(Handle, 34, ref bord, 4);
     }
-    void ChercherMaj()
+
+    /* ---------- Fenêtre sans barre de titre : Windows garde l’ombre, les coins ronds et le placement au bord de l’écran ---------- */
+    void Barre(bool visible)
     {
-        MiseAJour.Nettoyer(Application.ExecutablePath);
+        if (sansBarre == visible) { sansBarre = !visible; SetWindowPos(Handle, IntPtr.Zero, 0, 0, 0, 0, 0x37); } // 0x37 : seul le cadre est recalculé
+        Bord();
+    }
+    void Bord() { var p = new Padding(0, sansBarre && !IsZoomed(Handle) ? 4 : 0, 0, 0); if (Padding != p) Padding = p; } // de quoi attraper le bord du haut
+    void Bouton(object o, CoreWebView2WebMessageReceivedEventArgs e)
+    {
+        if (!e.Source.StartsWith(home, StringComparison.Ordinal)) return;
+        switch (e.TryGetWebMessageAsString())
+        {
+            case "pret":
+                prete = true; if (cadre) { Barre(false); Dire(); }
+                if (Boutique.Nom == null) Page("exe"); if (maj != null) Proposer(); break;
+            case "chercher": new Thread(() => ChercherMaj(true)) { IsBackground = true }.Start(); break;
+            case "installer": if (maj != null) Installer(); break;
+            case "reduire": WindowState = FormWindowState.Minimized; break;
+            case "agrandir": WindowState = IsZoomed(Handle) ? FormWindowState.Normal : FormWindowState.Maximized; break;
+            case "fermer": Close(); break;
+        }
+    }
+    // Windows Forms rajoute sinon la hauteur de la barre disparue chaque fois que la fenêtre est rétablie
+    protected override void SetBoundsCore(int x, int y, int l, int h, BoundsSpecified quoi) { if (!sansBarre) base.SetBoundsCore(x, y, l, h, quoi); }
+    void Page(string t) { web.CoreWebView2.PostWebMessageAsString(t); }
+    void Dire() { if (sansBarre) Page(IsZoomed(Handle) ? "max" : "normal"); }
+    protected override void OnResize(EventArgs e) { base.OnResize(e); if (sansBarre && WindowState != FormWindowState.Minimized) { Bord(); Dire(); } }
+    protected override void WndProc(ref Message m)
+    {
+        if (sansBarre && m.Msg == 0x83 && m.WParam != IntPtr.Zero) // WM_NCCALCSIZE : la page prend aussi la place de la barre
+        {
+            int gauche = Marshal.ReadInt32(m.LParam), haut = Marshal.ReadInt32(m.LParam, 4);
+            base.WndProc(ref m);
+            Marshal.WriteInt32(m.LParam, 4, haut + (IsZoomed(Handle) ? Marshal.ReadInt32(m.LParam) - gauche : 0)); // agrandie, une fenêtre dépasse de l’écran de l’épaisseur du cadre
+            return;
+        }
+        base.WndProc(ref m);
+        if (sansBarre && m.Msg == 0x84 && (int)m.Result == 1) // WM_NCHITTEST : le bord du haut redimensionne
+        {
+            var p = PointToClient(new Point(unchecked((short)(long)m.LParam), unchecked((short)((long)m.LParam >> 16))));
+            if (p.Y < Padding.Top) m.Result = (IntPtr)(p.X < 12 ? 13 : p.X >= ClientSize.Width - 12 ? 14 : 12);
+        }
+    }
+    // « demande » : la personne a cliqué sur le bouton, elle veut une réponse même s’il n’y a rien
+    void ChercherMaj(bool demande)
+    {
+        string dit = "ajour";
         try
         {
             var m = MiseAJour.Chercher(MiseAJour.Api, MiseAJour.Source, Programme.Version);
-            if (m != null) BeginInvoke((Action)(() => Proposer(m)));
+            if (m != null) { BeginInvoke((Action)(() => { maj = m; if (prete || !page) Proposer(); })); return; }
         }
-        catch (Exception) { } // hors ligne ou GitHub indisponible : on verra au prochain démarrage
+        catch (Exception) { dit = "horsligne"; } // au démarrage, on ne dit rien : on verra la prochaine fois
+        if (demande) BeginInvoke((Action)(() => Page(dit)));
     }
-    async void Proposer(MiseAJour m)
+    void Proposer()
     {
-        if (MessageBox.Show(this, "La version " + m.Version + " est disponible (tu as la " + Programme.Version + ").\n\nL’installer maintenant ? Le logiciel se relance tout seul et tes réglages sont gardés."
-            + (serveur.Sources > 0 ? "\n\nAttention : ton overlay est affiché en ce moment, il se figera quelques secondes." : ""), "Mise à jour", MessageBoxButtons.YesNo, MessageBoxIcon.Information) != DialogResult.Yes) return;
-        Text = Programme.Nom + " (mise à jour en cours…)";
-        try { await System.Threading.Tasks.Task.Run(() => m.Installer(Application.ExecutablePath)); }
+        if (page) Page("maj|" + maj.Version + "|" + (serveur.Sources > 0 ? 1 : 0));
+        else if (MessageBox.Show(this, "La version " + maj.Version + " est disponible (tu as la " + Programme.Version + ").\n\nL’installer maintenant ? Le logiciel se relance tout seul et tes réglages sont gardés.", "Mise à jour", MessageBoxButtons.YesNo, MessageBoxIcon.Information) == DialogResult.Yes) Installer();
+    }
+    async void Installer()
+    {
+        try { await System.Threading.Tasks.Task.Run(() => maj.Installer(Application.ExecutablePath)); }
         catch (Exception x)
         {
-            Text = Programme.Nom;
+            if (page) Page("rate");
             MessageBox.Show(this, "La mise à jour n’a pas pu s’installer :\n" + x.Message + "\n\nLa page de téléchargement va s’ouvrir.", "Mise à jour", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             Process.Start(MiseAJour.Source + "latest"); return;
         }

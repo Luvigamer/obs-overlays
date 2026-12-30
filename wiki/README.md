@@ -15,6 +15,7 @@ Tout ce que fait le logiciel, et comment s'en servir.
 | [Écrans d'attente](Ecrans-d-attente.md) | Début, pause, fin, compte à rebours et subathon |
 | [Zones](Zones.md) | Cacher une partie de l'écran |
 | [Téléphone](Telephone.md) | Piloter l'overlay depuis un téléphone Android |
+| [Contrôle à distance](A-distance.md) | Laisser quelqu'un piloter ton overlay depuis son PC |
 | [Dépannage](Depannage.md) | Quand quelque chose ne marche pas |
 
 ## Le plus court chemin
@@ -34,7 +35,7 @@ Tout ce que fait le logiciel, et comment s'en servir.
 | **Style** | Thème, couleur, effets, profils |
 | **Écrans** | Début, pause, fin, compte à rebours |
 | **OBS** | Liens à coller |
-| **Téléphone** | Télécommande Android |
+| **Contrôle** | Télécommande Android, et contrôle depuis un autre PC |
 | **Application** (icône en haut à droite) | Démarrage avec Windows, désinstallation (version Windows) |
 
 Tout s'enregistre tout seul et s'applique en direct dans OBS.

@@ -2,9 +2,9 @@
 // Lancer : double-clic sur le lanceur, ou node serveur.mjs
 import http from 'node:http';
 import { spawn } from 'node:child_process';
-import { createHash, createHmac, createPublicKey, generateKeyPairSync, pbkdf2Sync, randomBytes, randomInt, randomUUID, sign, timingSafeEqual, verify } from 'node:crypto';
+import { createHash, createHmac, createPrivateKey, createPublicKey, generateKeyPairSync, pbkdf2Sync, randomBytes, randomInt, randomUUID, sign, timingSafeEqual, verify } from 'node:crypto';
 import dgram from 'node:dgram';
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { BlockList } from 'node:net';
 import { homedir, networkInterfaces } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -78,7 +78,8 @@ function enregistrer(o, tel) { ecrire(FILE, o); cfg = o; send({ cfg, tel }); dir
 const TEL_PORT = PORT + 1, TEL_FILE = join(dirname(FILE), 'telephone.json');
 let tel = { actif: false, tels: [] }, code = null, telErreur = '';
 if (existsSync(TEL_FILE)) try { tel = JSON.parse(readFileSync(TEL_FILE, 'utf8')); } catch { console.log('Liste des téléphones illisible : il faudra les associer à nouveau.'); }
-const enLigne = new Map(); // connexion → téléphone
+const enLigne = new Map(); // connexion → téléphone, ou PC à distance (« loin »)
+const loin = { actif: false, erreur: '', box: '', ip: '' }; let invitation = null;
 const maison = new BlockList(); // seulement les adresses d’un réseau local, jamais internet
 [['10.0.0.0', 8], ['172.16.0.0', 12], ['192.168.0.0', 16], ['169.254.0.0', 16], ['127.0.0.0', 8]].forEach(x => maison.addSubnet(...x));
 const empreinte = () => createHash('sha256').update(Buffer.from(tel.cert, 'base64')).digest('hex');
@@ -110,7 +111,7 @@ function etat() {
 }
 const direEtat = () => enLigne.forEach((_, s) => s.write(JSON.stringify({ etat: etat() }) + '\n'));
 
-function telephone(s) {
+function telephone(s, distant) {
   const defi = randomBytes(32).toString('base64'), trop = setTimeout(() => s.destroy(), 15000);
   let moi = null, tampon = '', n = 0, seconde = 0;
   const dire = o => s.write(JSON.stringify(o) + '\n'), fin = ko => s.end(JSON.stringify({ ko }) + '\n');
@@ -119,25 +120,32 @@ function telephone(s) {
     t.vu = Date.now(); ecrire(TEL_FILE, tel); enLigne.set(s, t); dire({ etat: etat() }); direTel();
   };
   const associer = ({ cle, nom, preuve }) => {
-    if (!code || Date.now() > code.fin) return fin('code');
-    const k = pbkdf2Sync(code.texte, defi, 200000, 32, 'sha256'), hm = qui => createHmac('sha256', k).update([qui, defi, empreinte(), cle, nom].join('|')).digest();
+    const c = distant ? invitation : code;
+    if (!c || Date.now() > c.fin) return fin('code');
+    // Un code court est ralenti exprès ; une invitation a 160 bits de hasard, impossible à deviner
+    const k = distant ? c.texte : pbkdf2Sync(c.texte, defi, 200000, 32, 'sha256'), hm = qui => createHmac('sha256', k).update([qui, defi, empreinte(), cle, nom].join('|')).digest();
     const attendu = hm('tel'), recu = Buffer.from(String(preuve), 'base64');
-    if (recu.length !== 32 || !timingSafeEqual(attendu, recu)) { if (++code.essais >= 5) code = null; direTel(); return fin('code'); }
+    if (recu.length !== 32 || !timingSafeEqual(attendu, recu)) { if (!distant && ++code.essais >= 5) code = null; direTel(); return fin('code'); }
     // Clé publique P-256, seul format accepté
     const spki = Buffer.from(String(cle), 'base64');
     if (spki.length !== 91 || !spki.toString('hex').startsWith('3059301306072a8648ce3d020106082a8648ce3d03010703420004') || !texte(40)(nom)) return fin('refuse');
-    code = null; const t = { id: randomBytes(16).toString('hex'), nom, cle };
-    tel.tels.push(t); dire({ id: t.id, preuve: hm('pc').toString('base64') }); entrer(t);
+    if (distant) invitation = null; else code = null;
+    const t = { id: randomBytes(16).toString('hex'), nom, cle, ...(distant && { loin: true, ok: false }) };
+    tel.tels.push(t); dire({ id: t.id, preuve: hm('pc').toString('base64') });
+    if (!distant) return entrer(t);
+    ecrire(TEL_FILE, tel); direTel(); fin('attente'); // la personne devant ce PC doit encore accepter
   };
   const ligne = m => {
+    if (!(distant ? porteLoin : porte)) return s.destroy(); // la porte s’est refermée avant qu’il se présente
     if (moi) {
       const t = Math.floor(Date.now() / 1000); if (t !== seconde) { seconde = t; n = 0; }
       if (++n > 20) return s.destroy();
       return dire(m.do === 'ping' || commande(m.do, m.v) ? { fait: m.do } : { ko: 'refuse' });
     }
     if (m.cle) return associer(m);
-    const t = tel.tels.find(x => x.id === m.id);
+    const t = tel.tels.find(x => x.id === m.id && !!x.loin === !!distant);
     if (!t || !verify('sha256', Buffer.from(['overlay-telephone', defi, empreinte()].join('|')), createPublicKey({ key: Buffer.from(t.cle, 'base64'), format: 'der', type: 'spki' }), Buffer.from(String(m.sig), 'base64'))) return fin('inconnu');
+    if (distant && !t.ok) return fin('attente');
     entrer(t);
   };
   s.setEncoding('utf8'); s.on('error', () => {});
@@ -163,10 +171,10 @@ function certificat() {
   tel.cert = der(48, corps, algo, der(3, [0], sign('sha256', corps, privateKey))).toString('base64');
 }
 let porte = null, reperage = null;
-function fermerTel() { porte?.close(); reperage?.close(); porte = reperage = code = null; enLigne.forEach((_, s) => s.destroy()); }
+function fermerTel() { porte?.close(); reperage?.close(); porte = reperage = code = null; enLigne.forEach((t, s) => { if (!t.loin) s.destroy(); }); }
 function ouvrirTel() {
   if (!tel.cert) { certificat(); ecrire(TEL_FILE, tel); }
-  porte = tls.createServer({ key: tel.cle, cert: `-----BEGIN CERTIFICATE-----\n${tel.cert}\n-----END CERTIFICATE-----`, minVersion: 'TLSv1.2', handshakeTimeout: 10000 }, telephone);
+  porte = tls.createServer({ key: tel.cle, cert: `-----BEGIN CERTIFICATE-----\n${tel.cert}\n-----END CERTIFICATE-----`, minVersion: 'TLSv1.2', handshakeTimeout: 10000 }, s => telephone(s, false));
   porte.maxConnections = 20;
   porte.prependListener('connection', s => { if (!maison.check(s.remoteAddress || '0.0.0.0')) s.destroy(); });
   // L’appli demande « qui est là ? » sur le Wi-Fi. La réponse ne dit rien de plus que « moi »
@@ -178,20 +186,112 @@ function ouvrirTel() {
     porte.listen(TEL_PORT, '0.0.0.0', () => { telErreur = ''; ok(); });
   });
 }
+const LETTRES = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ'; // sans 0, 1, I ni O, qui se confondent
 // Appelé par l’éditeur, donc seulement depuis ce PC
 async function reglerTel(m) {
   if (m.do === 'activer' && typeof m.on === 'boolean') { if (porte) fermerTel(); tel.actif = m.on; ecrire(TEL_FILE, tel); if (m.on) await ouvrirTel(); }
-  else if (m.do === 'code' && porte && tel.tels.length < 10) {
-    const lettres = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ'; // sans 0, 1, I ni O, qui se confondent
-    code = { texte: Array.from({ length: 10 }, () => lettres[randomInt(32)]).join(''), fin: Date.now() + 120000, essais: 0 };
+  else if (m.do === 'code' && porte && tel.tels.filter(t => !t.loin).length < 10) {
+    code = { texte: Array.from({ length: 10 }, () => LETTRES[randomInt(32)]).join(''), fin: Date.now() + 120000, essais: 0 };
   }
   else if (m.do === 'retirer') { tel.tels = tel.tels.filter(t => t.id !== m.id); ecrire(TEL_FILE, tel); enLigne.forEach((t, s) => { if (t.id === m.id) s.destroy(); }); }
+  else if (m.do === 'loin' && typeof m.on === 'boolean') { await fermerLoin(); if (m.on) await ouvrirLoin(); }
+  else if (m.do === 'inviter' && loin.actif && tel.tels.filter(t => t.loin).length < 5) invitation = { texte: Array.from({ length: 32 }, () => LETTRES[randomInt(32)]).join(''), fin: Date.now() + 600000 };
+  else if (m.do === 'accepter') { const t = tel.tels.find(x => x.id === m.id && x.loin); if (t) { t.ok = true; ecrire(TEL_FILE, tel); } }
   if (code && Date.now() > code.fin) code = null;
+  if (invitation && Date.now() > invitation.fin) invitation = null;
   return {
     actif: !!porte, erreur: telErreur, code: code?.texte, reste: code && Math.ceil((code.fin - Date.now()) / 1000),
     adresses: Object.values(networkInterfaces()).flat().filter(a => a.family === 'IPv4' && !a.internal && maison.check(a.address)).map(a => a.address),
-    tels: tel.tels.map(({ id, nom, vu }) => ({ id, nom, vu, la: [...enLigne.values()].some(t => t.id === id) }))
+    tels: liste(false),
+    loin: { ...loin, port: LOIN_PORT, empreinte: loin.actif ? empreinte() : '', invitation: invitation?.texte, reste: invitation && Math.ceil((invitation.fin - Date.now()) / 1000), gens: liste(true) }
   };
+}
+const liste = distant => tel.tels.filter(t => !!t.loin === distant).map(({ id, nom, vu, ok }) => ({ id, nom, vu, ok, la: [...enLigne.values()].some(t => t.id === id) }));
+
+/* ---------- À distance : un autre PC, par internet. Même chose dans app/Distance.cs ----------
+   Même protocole que le téléphone, sur un autre port, fermé à chaque arrêt du logiciel. En plus :
+   - l’invitation contient l’empreinte du certificat : personne ne peut se mettre au milieu ;
+   - son secret a 160 bits, sert une fois et dure 10 minutes ;
+   - la personne devant ce PC accepte chaque nouvel arrivant. */
+const LOIN_PORT = PORT + 2;
+let porteLoin = null, boite = null;
+async function ouvrirLoin() {
+  if (!tel.cert) { certificat(); ecrire(TEL_FILE, tel); }
+  const s = tls.createServer({ key: tel.cle, cert: `-----BEGIN CERTIFICATE-----\n${tel.cert}\n-----END CERTIFICATE-----`, minVersion: 'TLSv1.2', handshakeTimeout: 10000 }, x => telephone(x, true)), parIp = new Map();
+  s.maxConnections = 20;
+  s.prependListener('connection', x => { // une seule adresse ne peut pas prendre toutes les places
+    const ip = x.remoteAddress, n = (parIp.get(ip) || 0) + 1; parIp.set(ip, n); if (n > 4) x.destroy();
+    x.on('close', () => { const r = parIp.get(ip) - 1; if (r) parIp.set(ip, r); else parIp.delete(ip); });
+  });
+  await new Promise(ok => {
+    s.once('error', e => { loin.erreur = e.code === 'EADDRINUSE' ? `Le port ${LOIN_PORT} est pris par un autre logiciel.` : e.message; ok(); });
+    s.listen(LOIN_PORT, '0.0.0.0', () => { porteLoin = s; Object.assign(loin, { actif: true, erreur: '', box: 'cherche', ip: '' }); ok(); });
+  });
+  if (porteLoin) upnp().then(b => { if (porteLoin !== s) return b?.fermer(); boite = b; loin.box = b ? 'ok' : 'non'; loin.ip = b?.ip || ''; direTel(); });
+}
+async function fermerLoin() {
+  porteLoin?.close(); porteLoin = invitation = null; loin.actif = false; loin.erreur = '';
+  enLigne.forEach((t, s) => { if (t.loin) s.destroy(); });
+  const b = boite; boite = null; await b?.fermer();
+}
+// Demande à la box d’ouvrir le port, puis de le refermer (UPnP). null : elle refuse, il faut le faire à la main
+async function upnp() {
+  try {
+    const url = process.env.OVERLAY_BOX || await new Promise((ok, ko) => {
+      const u = dgram.createSocket('udp4').on('error', ko), fin = setTimeout(() => { u.close(); ko(new Error('pas de réponse')); }, 4000);
+      u.on('message', (m, de) => { const l = /^location:\s*(http:\/\/([\d.]+)\S*)/im.exec(m); if (l && l[2] === de.address && maison.check(l[2])) { clearTimeout(fin); u.close(); ok(l[1]); } });
+      for (const st of ['InternetGatewayDevice:1', 'InternetGatewayDevice:2']) u.send(`M-SEARCH * HTTP/1.1\r\nHOST: 239.255.255.250:1900\r\nMAN: "ssdp:discover"\r\nMX: 2\r\nST: urn:schemas-upnp-org:device:${st}\r\n\r\n`, 1900, '239.255.255.250');
+    });
+    const lire = async (u, o) => { const r = await fetch(u, { ...o, redirect: 'error', signal: AbortSignal.timeout(5000) }), t = await r.text(); if (!r.ok) throw new Error(t); return t; };
+    const s = /<serviceType>(urn:schemas-upnp-org:service:WAN(?:IP|PPP)Connection:\d)<\/serviceType>[\s\S]*?<controlURL>\s*([^<\s]+)/.exec(await lire(url)), but = new URL(s[2], url);
+    if (but.host !== new URL(url).host) return null;
+    const dire = (a, corps = '') => lire(but, { method: 'POST', headers: { 'content-type': 'text/xml; charset="utf-8"', soapaction: `"${s[1]}#${a}"` }, body: `<?xml version="1.0"?><s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/" s:encodingStyle="http://schemas.xmlsoap.org/soap/encoding/"><s:Body><u:${a} xmlns:u="${s[1]}">${corps}</u:${a}></s:Body></s:Envelope>` });
+    const moi = await new Promise((ok, ko) => { const u = dgram.createSocket('udp4').on('error', ko); u.connect(1900, but.hostname, () => { ok(u.address().address); u.close(); }); });
+    const qui = `<NewRemoteHost></NewRemoteHost><NewExternalPort>${LOIN_PORT}</NewExternalPort><NewProtocol>TCP</NewProtocol>`;
+    const ouvrir = d => dire('AddPortMapping', `${qui}<NewInternalPort>${LOIN_PORT}</NewInternalPort><NewInternalClient>${moi}</NewInternalClient><NewEnabled>1</NewEnabled><NewPortMappingDescription>Overlay Twitch</NewPortMappingDescription><NewLeaseDuration>${d}</NewLeaseDuration>`);
+    await ouvrir(43200).catch(() => ouvrir(0)); // refermé tout seul après 12 h, si la box sait le faire
+    const ip = /<NewExternalIPAddress>([\d.]+)</.exec(await dire('GetExternalIPAddress'))?.[1] || '';
+    return { ip, fermer: () => dire('DeletePortMapping', qui).catch(() => {}) };
+  } catch { return null; }
+}
+for (const x of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.once(x, async () => { await fermerLoin(); process.exit(0); });
+
+/* ---------- Contrôler l’overlay de quelqu’un d’autre ---------- */
+const VERS_FILE = join(dirname(FILE), 'distance.json');
+let vers = null, prise = null, relance = 0, vue = { phase: '', etat: null };
+if (existsSync(VERS_FILE)) try { vers = JSON.parse(readFileSync(VERS_FILE, 'utf8')); } catch {} // illisible : il faudra une nouvelle invitation
+const montrer = (phase, etat = null) => { vue = { phase, etat }; send({ distance: 1 }); };
+function quitter(phase = '') { clearTimeout(relance); const p = prise; prise = vers = null; p?.destroy(); if (existsSync(VERS_FILE)) rmSync(VERS_FILE); montrer(phase); }
+function relier() {
+  clearTimeout(relance); let t = '', signe;
+  const v = vers, s = prise = tls.connect({ host: v.hote, port: v.port, rejectUnauthorized: false, minVersion: 'TLSv1.2', timeout: 40000 }); // certificat vérifié juste après, par son empreinte
+  const dire = o => s.write(JSON.stringify(o) + '\n'), cle = createPrivateKey({ key: Buffer.from(v.cle, 'base64'), format: 'der', type: 'pkcs8' }), pub = createPublicKey(cle).export({ type: 'spki', format: 'der' }).toString('base64');
+  let hm;
+  s.on('error', () => {}); s.on('timeout', () => s.destroy());
+  s.on('secureConnect', () => {
+    if (createHash('sha256').update(s.getPeerCertificate().raw).digest('hex') !== v.empreinte) return s.destroy();
+    signe = setInterval(() => dire({ do: 'ping' }), 15000); s.setEncoding('utf8');
+    s.on('data', d => { t += d; if (t.length > 65536) return s.destroy(); const l = t.split('\n'); t = l.pop(); try { l.forEach(x => { if (prise === s) recu(JSON.parse(x)); }); } catch { s.destroy(); } });
+  });
+  s.on('close', () => { clearInterval(signe); if (prise !== s) return; if (vue.phase !== 'attente') montrer('coupe'); relance = setTimeout(relier, 3000); });
+  const recu = m => {
+    if (m.defi && v.id) return dire({ id: v.id, sig: sign('sha256', Buffer.from(['overlay-telephone', m.defi, v.empreinte].join('|')), cle).toString('base64') });
+    if (m.defi) { hm = qui => createHmac('sha256', v.secret).update([qui, m.defi, v.empreinte, pub, v.nom].join('|')).digest('base64'); return dire({ cle: pub, nom: v.nom, preuve: hm('tel') }); }
+    if (m.id) { if (!hm || m.preuve !== hm('pc')) return quitter('code'); v.id = m.id; delete v.secret; return ecrire(VERS_FILE, v); }
+    if (m.ko === 'attente') return montrer('attente');
+    if (m.ko && vue.phase !== 'relie') return quitter(m.ko);
+    if (m.etat) montrer('relie', m.etat);
+  };
+}
+function distance(m) {
+  const l = m.do === 'rejoindre' && /^overlay~([\w.-]{1,100}):(\d{1,5})~([a-f0-9]{64})~([2-9A-HJ-NP-Z]{32})$/.exec(String(m.lien).trim());
+  if (l && texte(40)(m.nom) && +l[2] < 65536) {
+    quitter(); vers = { hote: l[1], port: +l[2], empreinte: l[3], secret: l[4], nom: m.nom.trim(), cle: generateKeyPairSync('ec', { namedCurve: 'P-256' }).privateKey.export({ type: 'pkcs8', format: 'der' }).toString('base64') };
+    montrer('cherche'); relier();
+  } else if (m.do === 'rejoindre') return { ...vue, erreur: 'lien' };
+  else if (m.do === 'quitter') quitter();
+  else if (m.do === 'commande' && vue.phase === 'relie') prise.write(JSON.stringify({ do: m.quoi, v: m.v }) + '\n');
+  return vue;
 }
 
 const read = (q, max) => new Promise((ok, ko) => {
@@ -210,13 +310,13 @@ const server = http.createServer(async (q, r) => {
   if (q.method === 'GET' && path === '/') {
     const data = JSON.stringify({ cfg }).replace(/</g, '\\u003c');
     const html = page().replace('<script>', () => `<script type="application/json" id="local">${data}</script>\n<script>`);
-    return r.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-frame-options': 'DENY' }).end(html);
+    return r.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-frame-options': 'SAMEORIGIN' }).end(html);
   }
   const img = q.method === 'GET' && path.startsWith('/pochette/') && pochettes.get(path.slice(10));
   if (img) return r.writeHead(200, { 'content-type': 'image/jpeg', 'cache-control': 'no-store' }).end(img);
   const nom = q.method === 'GET' && /^\/fichier\/([a-f0-9]{32}\.(\w+))$/.exec(path);
   if (nom && TYPES[nom[2]] && existsSync(join(FICHIERS, nom[1]))) return r.writeHead(200, { 'content-type': TYPES[nom[2]], 'x-content-type-options': 'nosniff', 'cache-control': 'max-age=31536000' }).end(readFileSync(join(FICHIERS, nom[1])));
-  if (q.method !== 'POST' || !['/reglages', '/action', '/fichier', '/telephone'].includes(path)) return end(404);
+  if (q.method !== 'POST' || !['/reglages', '/action', '/fichier', '/telephone', '/distance'].includes(path)) return end(404);
   if (q.headers.origin !== HOME) return end(403);
   try {
     const body = await read(q, path === '/fichier' ? 16e6 : 2e6);
@@ -227,6 +327,7 @@ const server = http.createServer(async (q, r) => {
       mkdirSync(FICHIERS, { recursive: true }); writeFileSync(join(FICHIERS, n), b);
       return end(200, '/fichier/' + n);
     }
+    if (path === '/distance') return end(200, JSON.stringify(distance(body)));
     if (path === '/telephone') return end(200, JSON.stringify(await reglerTel(body)));
     if (path === '/action') send({ action: body }); else enregistrer(body);
     end(204);
@@ -261,5 +362,5 @@ server.listen(PORT, '127.0.0.1', () => {
   // « localhost » peut aussi désigner ::1 ; absent sur certains PC, sans gravité
   http.createServer().on('request', (q, r) => server.emit('request', q, r)).on('upgrade', (q, s, h) => server.emit('upgrade', q, s, h)).on('error', () => {}).listen(PORT, '::1');
   console.log(`\n  Overlay Twitch tourne sur ce PC.\n\n  Régler l’overlay :  ${HOME}\n  Lien horizontal :   ${HOME}/?overlay=1\n  Lien vertical :     ${HOME}/?overlay=1&vertical=1\n\n  Laisse cette fenêtre ouverte pendant le live. La fermer arrête l’overlay.\n`);
-  openPage(); ecouterMusique(); if (tel.actif) ouvrirTel();
+  openPage(); ecouterMusique(); if (tel.actif) ouvrirTel(); if (vers?.id) relier();
 });

@@ -18,7 +18,7 @@ using System.Web.Script.Serialization;
 
 public partial class Serveur
 {
-    class Appareil { public string id, nom, cle; public long vu; }
+    class Appareil { public string id, nom, cle; public long vu; public bool loin, ok; } // loin : un autre PC, par internet (Distance.cs)
     class Registre { public bool actif; public string certificat; public List<Appareil> tels = new List<Appareil>(); }
     class Ligne
     {
@@ -81,7 +81,7 @@ public partial class Serveur
         {
             PreparerCertificat();
             var l = new TcpListener(IPAddress.Any, PortTel) { ExclusiveAddressUse = true }; l.Start(); porte = l;
-            Fond(() => { for (;;) { TcpClient c; try { c = l.AcceptTcpClient(); } catch (Exception) { return; } Fond(() => Accueillir(c)); } });
+            Fond(() => { for (;;) { TcpClient c; try { c = l.AcceptTcpClient(); } catch (Exception) { return; } Fond(() => Accueillir(c, false)); } });
             // L’appli demande « qui est là ? » sur le Wi-Fi. La réponse ne dit rien de plus que « moi »
             var u = new UdpClient(PortTel); reperage = u;
             u.Client.IOControl(-1744830452, new byte[4], null); // Windows ferme sinon la prise quand un téléphone est déjà reparti
@@ -102,18 +102,18 @@ public partial class Serveur
     void FermerTel()
     {
         if (porte != null) porte.Stop(); var u = reperage; porte = null; reperage = null; code = null; if (u != null) u.Close();
-        Couper(t => true);
+        Couper(t => !t.loin);
     }
     void Couper(Func<Appareil, bool> qui) { Ligne[] l; lock (verrouTel) l = enLigne.Where(x => qui(x.Qui)).ToArray(); foreach (var x in l) x.Prise.Close(); }
     static void Fond(ThreadStart f) { new Thread(f) { IsBackground = true }.Start(); }
 
     /* ---------- Un téléphone se présente ---------- */
-    void Accueillir(TcpClient c)
+    void Accueillir(TcpClient c, bool loin)
     {
         Ligne moi = null;
-        if (Interlocked.Increment(ref ouvertes) <= 20) try
+        if (loin ? Place(c, 1) : Interlocked.Increment(ref ouvertes) <= 20) try
         {
-            if (!Maison(((IPEndPoint)c.Client.RemoteEndPoint).Address)) return;
+            if (!loin && !Maison(((IPEndPoint)c.Client.RemoteEndPoint).Address)) return;
             c.NoDelay = true; c.SendTimeout = 4000; c.ReceiveTimeout = 60000; // l’appli donne signe de vie toutes les 15 s
             using (var trop = new Timer(x => { if (moi == null) c.Close(); }, null, 15000, Timeout.Infinite))
             using (var f = new SslStream(c.GetStream()))
@@ -131,9 +131,10 @@ public partial class Serveur
                         if (m == null) return;
                         if (moi == null)
                         {
-                            string refus = Val(m, "cle") != null ? Associer(ligne, m, defi) : Reconnaitre(ligne, m, defi);
+                            if ((loin ? porteLoin : porte) == null) return; // la porte s’est refermée avant qu’il se présente
+                            string refus = Val(m, "cle") != null ? Associer(ligne, m, defi, loin) : Reconnaitre(ligne, m, defi, loin);
                             if (refus != null) { ligne.Dire(D("ko", refus)); return; }
-                            ligne.Qui.vu = Maintenant(); moi = ligne; lock (verrouTel) { if (!tel.tels.Contains(ligne.Qui)) return; enLigne.Add(ligne); } GarderTel();
+                            ligne.Qui.vu = Maintenant(); moi = ligne; lock (verrouTel) { if (!tel.tels.Contains(ligne.Qui) || (loin ? porteLoin : porte) == null) return; enLigne.Add(ligne); } GarderTel();
                             ligne.Dire(D("etat", Etat())); DireTel(); continue;
                         }
                         long s = Maintenant() / 1000; if (s != seconde) { seconde = s; n = 0; }
@@ -146,19 +147,23 @@ public partial class Serveur
             }
         }
         catch (Exception) { } // connexion coupée ou message abîmé : on raccroche
-        finally { Interlocked.Decrement(ref ouvertes); if (moi != null) { lock (verrouTel) enLigne.Remove(moi); DireTel(); } c.Close(); }
-        else { Interlocked.Decrement(ref ouvertes); c.Close(); }
+        finally { if (loin) Place(c, -1); else Interlocked.Decrement(ref ouvertes); if (moi != null) { lock (verrouTel) enLigne.Remove(moi); DireTel(); } c.Close(); }
+        else { if (loin) Place(c, -1); else Interlocked.Decrement(ref ouvertes); c.Close(); }
     }
+    static string Hexa(string b64) { return BitConverter.ToString(Convert.FromBase64String(b64)).Replace("-", "").ToLowerInvariant(); }
+    // 32 signes, sans 0, 1, I ni O, qui se confondent
+    static string Lettres(int n) { return string.Concat(Convert.FromBase64String(Hasard(n)).Select(b => "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"[b & 31])); }
     static string Hasard(int n) { var b = new byte[n]; using (var r = RandomNumberGenerator.Create()) r.GetBytes(b); return Convert.ToBase64String(b); }
 
     const string EnteteP256 = "3059301306072A8648CE3D020106082A8648CE3D03010703420004";
-    string Reconnaitre(Ligne l, Dictionary<string, object> m, string defi)
+    string Reconnaitre(Ligne l, Dictionary<string, object> m, string defi, bool loin)
     {
-        Appareil t; lock (verrouTel) t = tel.tels.FirstOrDefault(x => x.id == Val(m, "id") as string);
+        Appareil t; lock (verrouTel) t = tel.tels.FirstOrDefault(x => x.id == Val(m, "id") as string && x.loin == loin);
         if (t == null || !(Val(m, "sig") is string)) return "inconnu";
         var cle = Convert.FromBase64String(t.cle); var p = new ECParameters { Curve = ECCurve.NamedCurves.nistP256, Q = new ECPoint { X = cle.Skip(27).Take(32).ToArray(), Y = cle.Skip(59).ToArray() } };
         using (var ec = ECDsa.Create(p))
             if (!ec.VerifyData(Encoding.UTF8.GetBytes("overlay-telephone|" + defi + "|" + empreinte), Signature(Convert.FromBase64String((string)Val(m, "sig"))), HashAlgorithmName.SHA256)) return "inconnu";
+        if (loin && !t.ok) return "attente";
         l.Qui = t; return null;
     }
     // Android signe au format DER (deux nombres précédés de leur taille), Windows attend les deux nombres de 32 octets collés
@@ -183,24 +188,27 @@ public partial class Serveur
         if (e == 0) { e = BCryptDeriveKeyPBKDF2(h, code, code.Length, sel, sel.Length, 200000, cle, 32, 0); BCryptCloseAlgorithmProvider(h, 0); }
         if (e != 0) throw new CryptographicException(e); return cle;
     }
-    string Associer(Ligne l, Dictionary<string, object> m, string defi)
+    string Associer(Ligne l, Dictionary<string, object> m, string defi, bool loin)
     {
         string cle = Val(m, "cle") as string, nom = Val(m, "nom") as string, c; byte[] recu;
-        lock (verrouTel) c = code != null && DateTime.UtcNow < codeFin ? code : null;
+        lock (verrouTel) c = loin ? (invitation != null && DateTime.UtcNow < invitationFin ? invitation : null) : code != null && DateTime.UtcNow < codeFin ? code : null;
         if (c == null) return "code";
-        var k = Pbkdf2(Encoding.UTF8.GetBytes(c), Encoding.UTF8.GetBytes(defi));
+        // Un code court est ralenti exprès ; une invitation a 160 bits de hasard, impossible à deviner
+        var k = loin ? Encoding.UTF8.GetBytes(c) : Pbkdf2(Encoding.UTF8.GetBytes(c), Encoding.UTF8.GetBytes(defi));
         Func<string, byte[]> hm = qui => { using (var h = new HMACSHA256(k)) return h.ComputeHash(Encoding.UTF8.GetBytes(string.Join("|", qui, defi, empreinte, cle, nom))); };
         try { recu = Convert.FromBase64String(Val(m, "preuve") as string ?? ""); } catch (FormatException) { recu = new byte[0]; }
         var attendu = hm("tel"); int ecart = recu.Length ^ 32; for (int i = 0; i < 32 && i < recu.Length; i++) ecart |= recu[i] ^ attendu[i]; // durée constante
         lock (verrouTel)
         {
-            if (code != c) return "code"; // déjà utilisé par un autre
-            if (ecart != 0) { if (++codeEssais >= 5) code = null; DireTel(); return "code"; }
+            if ((loin ? invitation : code) != c) return "code"; // déjà utilisé par un autre
+            if (ecart != 0) { if (!loin && ++codeEssais >= 5) code = null; DireTel(); return "code"; }
             var spki = Convert.FromBase64String(cle);
             if (spki.Length != 91 || !BitConverter.ToString(spki, 0, 27).Replace("-", "").Equals(EnteteP256) || !Texte(nom, 40)) return "refuse";
-            code = null; l.Qui = new Appareil { id = Guid.NewGuid().ToString("N"), nom = nom, cle = cle }; tel.tels.Add(l.Qui);
+            if (loin) invitation = null; else code = null;
+            l.Qui = new Appareil { id = Hexa(Hasard(16)), nom = nom, cle = cle, loin = loin }; tel.tels.Add(l.Qui);
         }
-        l.Dire(D("id", l.Qui.id, "preuve", Convert.ToBase64String(hm("pc")))); return null;
+        l.Dire(D("id", l.Qui.id, "preuve", Convert.ToBase64String(hm("pc")))); if (!loin) return null;
+        GarderTel(); DireTel(); return "attente"; // la personne devant ce PC doit encore accepter
     }
 
     /* ---------- Ce qu’un téléphone associé peut faire, et rien d’autre ---------- */
@@ -249,6 +257,8 @@ public partial class Serveur
         foreach (var x in l) { var y = x; ThreadPool.QueueUserWorkItem(z => { try { lock (y) y.Dire(D("etat", Etat())); } catch (Exception) { y.Prise.Close(); } }); }
     }
 
+    object[] Liste(bool loin) { return tel.tels.Where(t => t.loin == loin).Select(t => (object)D("id", t.id, "nom", t.nom, "vu", t.vu, "ok", t.ok, "la", enLigne.Any(l => l.Qui.id == t.id))).ToArray(); }
+
     /* ---------- Appelé par l’éditeur, donc seulement depuis ce PC ---------- */
     string ReglerTel(Dictionary<string, object> m)
     {
@@ -256,16 +266,20 @@ public partial class Serveur
         lock (verrouTel)
         {
             if (quoi == "activer" && Val(m, "on") is bool) { FermerTel(); tel.actif = (bool)Val(m, "on"); GarderTel(); if (tel.actif) OuvrirTel(); }
-            else if (quoi == "code" && porte != null && tel.tels.Count < 10)
+            else if (quoi == "code" && porte != null && tel.tels.Count(t => !t.loin) < 10)
             {
-                const string lettres = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"; // 32 signes, sans 0, 1, I ni O, qui se confondent
-                code = string.Concat(Convert.FromBase64String(Hasard(10)).Select(b => lettres[b & 31])); codeFin = DateTime.UtcNow.AddMinutes(2); codeEssais = 0;
+                code = Lettres(10); codeFin = DateTime.UtcNow.AddMinutes(2); codeEssais = 0;
             }
             else if (quoi == "retirer") { tel.tels.RemoveAll(t => t.id == id); GarderTel(); Couper(t => t.id == id); }
+            else if (quoi == "loin" && Val(m, "on") is bool) { FermerLoin(); if ((bool)Val(m, "on")) OuvrirLoin(); }
+            else if (quoi == "inviter" && porteLoin != null && tel.tels.Count(t => t.loin) < 5) { invitation = Lettres(32); invitationFin = DateTime.UtcNow.AddMinutes(10); }
+            else if (quoi == "accepter") { foreach (var t in tel.tels.Where(t => t.id == id && t.loin)) t.ok = true; GarderTel(); }
             if (code != null && DateTime.UtcNow > codeFin) code = null;
+            if (invitation != null && DateTime.UtcNow > invitationFin) invitation = null;
             return Json(D("actif", porte != null, "erreur", telErreur, "code", code, "reste", code == null ? null : (object)(int)Math.Ceiling((codeFin - DateTime.UtcNow).TotalSeconds),
                 "adresses", NetworkInterface.GetAllNetworkInterfaces().Where(n => n.OperationalStatus == OperationalStatus.Up && n.NetworkInterfaceType != NetworkInterfaceType.Loopback).SelectMany(n => n.GetIPProperties().UnicastAddresses).Select(a => a.Address).Where(Maison).Select(a => a.ToString()).ToArray(),
-                "tels", tel.tels.Select(t => D("id", t.id, "nom", t.nom, "vu", t.vu, "la", enLigne.Any(l => l.Qui.id == t.id))).ToArray()));
+                "tels", Liste(false), "loin", D("actif", porteLoin != null, "erreur", loinErreur, "box", loinBox, "ip", loinIp, "port", PortLoin, "empreinte", porteLoin == null ? "" : empreinte,
+                    "invitation", invitation, "reste", invitation == null ? null : (object)(int)Math.Ceiling((invitationFin - DateTime.UtcNow).TotalSeconds), "gens", Liste(true))));
         }
     }
 }

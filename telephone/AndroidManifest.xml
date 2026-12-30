@@ -1,6 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="io.github.luvigamer.overlaytwitch">
-    <!-- Rien d’autre : ni caméra, ni contacts, ni stockage, ni position -->
+    <!-- Rien d’autre : ni contacts, ni stockage, ni position. La caméra sert au QR code et n’est demandée qu’à ce moment -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <!-- Pour se mettre à jour depuis GitHub, avec l’accord de la personne à chaque fois -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />

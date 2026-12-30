@@ -1,4 +1,4 @@
-﻿// Même rôle que serveur.mjs, pour l’application Windows : la page et les réglages restent sur ce PC. La télécommande est dans Telephone.cs.
+﻿// Même rôle que serveur.mjs, pour l’application Windows : la page et les réglages restent sur ce PC. La télécommande est dans Telephone.cs, le contrôle par internet dans Distance.cs.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -58,9 +58,9 @@ public partial class Serveur
                 }
             }) { IsBackground = true }.Start();
         }
-        ChargerTel();
+        ChargerTel(); ChargerDistance();
     }
-    public void Arreter() { foreach (var l in ecoutes) l.Stop(); FermerTel(); }
+    public void Arreter() { foreach (var l in ecoutes) l.Stop(); FermerTel(); FermerLoin(); }
 
     static Dictionary<string, object> Objet(string t)
     {
@@ -85,7 +85,7 @@ public partial class Serveur
             string data = "{\"cfg\":" + cfg + ",\"app\":\"" + version + "\",\"auto\":" + (AvecWindows != null && AvecWindows(null) ? "true" : "false") + "}";
             int i = page.IndexOf("<script>", StringComparison.Ordinal);
             string html = page.Substring(0, i) + "<script type=\"application/json\" id=\"local\">" + data.Replace("<", "\\u003c") + "</script>\n" + page.Substring(i);
-            Repondre(f, "200 OK", html, "Content-Type: text/html; charset=utf-8\r\nX-Frame-Options: DENY\r\n"); return;
+            Repondre(f, "200 OK", html, "Content-Type: text/html; charset=utf-8\r\nX-Frame-Options: SAMEORIGIN\r\n"); return;
         }
         byte[] img = null;
         if (q.Methode == "GET" && chemin.StartsWith("/pochette/")) lock (pochettes) pochettes.TryGetValue(chemin.Substring(10), out img);
@@ -95,10 +95,11 @@ public partial class Serveur
         {
             Repondre(f, "200 OK", File.ReadAllBytes(Path.Combine(Fichiers, nom.Groups[1].Value)), "Content-Type: " + Types[nom.Groups[2].Value] + "\r\nX-Content-Type-Options: nosniff\r\n"); return;
         }
-        if (q.Methode != "POST" || (chemin != "/fichier" && chemin != "/demarrage" && chemin != "/reglages" && chemin != "/action" && chemin != "/telephone" && chemin != "/desinstaller")) { Repondre(f, "404 Not Found"); return; }
+        if (q.Methode != "POST" || (chemin != "/fichier" && chemin != "/demarrage" && chemin != "/reglages" && chemin != "/action" && chemin != "/telephone" && chemin != "/distance" && chemin != "/desinstaller")) { Repondre(f, "404 Not Found"); return; }
         if (!ici) { Repondre(f, "403 Forbidden"); return; }
         string corps = Encoding.UTF8.GetString(q.Corps);
         if (!EstObjet(corps)) { Repondre(f, "400 Bad Request"); return; }
+        if (chemin == "/distance") { Repondre(f, "200 OK", Distance(Objet(corps)), "Content-Type: application/json; charset=utf-8\r\n"); return; }
         if (chemin == "/telephone") { Repondre(f, "200 OK", ReglerTel(Objet(corps)), "Content-Type: application/json; charset=utf-8\r\n"); return; }
         if (chemin == "/action") Envoyer("{\"action\":" + corps + "}");
         else if (chemin == "/fichier")

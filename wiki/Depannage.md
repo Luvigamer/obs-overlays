@@ -14,7 +14,7 @@
 | **La mise à jour ne s'installe pas** | Télécharge la nouvelle version à la main et remplace le fichier. Tes réglages restent. |
 | **La musique n'est pas détectée** | Lance un morceau. Sur Mac et Linux, choisis [une autre source](Musique.md). |
 | **La mauvaise musique s'affiche** | Choisis le bon **Logiciel** dans Blocs > Musique. |
-| **« PC introuvable » sur le téléphone** | Même Wi-Fi des deux côtés, pas un réseau invité, et accepte la demande du pare-feu Windows. Sinon, tape l'adresse affichée dans l'onglet Téléphone. |
+| **« PC introuvable » sur le téléphone** | Même Wi-Fi des deux côtés, pas un réseau invité, et accepte la demande du pare-feu Windows. Sinon, tape l'adresse affichée dans l'onglet Contrôle. |
 | **Code refusé sur le téléphone** | Il dure 2 minutes et s'annule après 5 erreurs : demande un nouveau code. |
 | **TikTok Studio refuse le lien** | Remplace `localhost` par `127.0.0.1`. |
 | **L'overlay est tout petit dans TikTok Studio** | Étire la source sur tout l'écran. |

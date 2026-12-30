@@ -1,11 +1,14 @@
 package io.github.luvigamer.overlaytwitch;
 
+import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.app.Dialog;
 import android.app.KeyguardManager;
 import android.content.ClipData;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
 import android.content.pm.ShortcutInfo;
 import android.content.pm.ShortcutManager;
 import android.content.res.ColorStateList;
@@ -39,16 +42,20 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.Consumer;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /** Le seul écran : association avec le PC, puis grille de raccourcis. */
 public final class Ecran extends Activity implements Liaison.Ecoute {
-    private static final int TEXTE = 0xffececee, DOUX = 0xffa9a9b0, TUILE = 0xff2a2a2c, ACTIF = 0xff2d4a6b, BLEU = 0xff2f74c0, CLAIR = 0xff6aa9ee;
+    private static final int TEXTE = 0xffececee, DOUX = 0xffa9a9b0, TUILE = 0xff202022, ACTIF = 0xff3a3a3e, PLEIN = 0xffececee, CLAIR = 0xff6aa9ee;
 
     /** Un raccourci : ce qu’il envoie au PC, et son apparence. « v » vide pour un texte : demandé à chaque appui. */
     private static final class Raccourci {
@@ -68,7 +75,7 @@ public final class Ecran extends Activity implements Liaison.Ecoute {
     private JSONObject etat; // null : pas relié
     private String phrase = "", aLancer;
     private boolean modifie, verrouille;
-    private FrameLayout racine;
+    private FrameLayout racine; private Dialog scan;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -77,11 +84,11 @@ public final class Ecran extends Activity implements Liaison.Ecoute {
         try { JSONArray a = new JSONArray(prefs.getString("raccourcis", "[]")); for (int i = 0; i < a.length(); i++) liste.add(Raccourci.de(a.getJSONObject(i))); }
         catch (JSONException e) { liste.clear(); }
         racine = new FrameLayout(this); racine.setFitsSystemWindows(true); racine.setFilterTouchesWhenObscured(true); // aucune autre appli ne peut se glisser par-dessus
-        setContentView(racine); lire(getIntent()); dessiner();
+        setContentView(racine); lire(getIntent()); dessiner(); Maj.chercher(this, false);
     }
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); lire(i); if (etat != null) lancerDepuisAccueil(); }
     @Override protected void onResume() { super.onResume(); if (!verrouille) liaison.demarrer(); }
-    @Override protected void onStop() { super.onStop(); liaison.arreter(); etat = null; dessiner(); }
+    @Override protected void onStop() { super.onStop(); if (scan != null) scan.dismiss(); liaison.arreter(); etat = null; dessiner(); }
     @Override protected void onDestroy() { liaison.fin(); super.onDestroy(); }
     @Override public void onConfigurationChanged(Configuration c) { super.onConfigurationChanged(c); if (liaison.associee()) dessiner(); }
 
@@ -109,7 +116,10 @@ public final class Ecran extends Activity implements Liaison.Ecoute {
         Intent i = getSystemService(KeyguardManager.class).createConfirmDeviceCredentialIntent("Overlay Twitch", "Confirme que c’est toi pour te relier au PC");
         if (i != null) startActivityForResult(i, 1);
     }
-    @Override protected void onActivityResult(int code, int resultat, Intent i) { if (code == 1) { verrouille = resultat != RESULT_OK; dessinerEtat(); } }
+    @Override protected void onActivityResult(int code, int resultat, Intent i) {
+        if (code == 1) { verrouille = resultat != RESULT_OK; dessinerEtat(); }
+        if (code == Maj.REGLAGE && getPackageManager().canRequestPackageInstalls()) Maj.installer(this);
+    }
 
     /* ---------- Raccourcis ---------- */
     private static List<Raccourci> depart() {
@@ -221,17 +231,21 @@ public final class Ecran extends Activity implements Liaison.Ecoute {
     private View association() {
         LinearLayout c = colonne(); c.setPadding(dp(24), dp(32), dp(24), dp(24));
         c.addView(texte("Relier ton PC", 22, TEXTE)); c.addView(espace(16));
-        c.addView(texte("1. Sur le PC, ouvre Overlay Twitch, onglet Téléphone.\n2. Coche «\u00a0Autoriser mes téléphones\u00a0», puis «\u00a0Associer un téléphone\u00a0».\n3. Tape ici le code affiché.", 15, DOUX)); c.addView(espace(20));
+        c.addView(texte("1. Sur le PC, ouvre Overlay Twitch, onglet Contrôle.\n2. Coche «\u00a0Autoriser mes téléphones\u00a0», puis «\u00a0Associer un téléphone\u00a0».\n3. Scanne le QR code affiché, ou tape le code.", 15, DOUX)); c.addView(espace(20));
+        if (getPackageManager().hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY)) {
+            Button q = bouton("Scanner le QR code", PLEIN); q.setOnClickListener(v -> { if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) scanner(); else requestPermissions(new String[]{Manifest.permission.CAMERA}, 2); });
+            c.addView(q, new LinearLayout.LayoutParams(-1, dp(52))); c.addView(espace(24));
+        }
         EditText code = champ("Code", 13), ip = champ("Adresse du PC (facultatif)", 15);
         code.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS | InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD); code.setTextSize(22); code.setLetterSpacing(.1f); // ni suggestions ni historique du clavier
         ip.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
         c.addView(code); c.addView(espace(8)); c.addView(ip); c.addView(espace(16));
-        Button b = bouton("Associer", BLEU);
+        Button b = bouton("Associer", TUILE);
         b.setOnClickListener(v -> {
             String t = code.getText().toString().toUpperCase(Locale.ROOT).replaceAll("[^A-Z0-9]", ""), a = ip.getText().toString().trim();
             if (t.length() != 10) { code.setError("10 lettres et chiffres"); return; }
             if (!a.isEmpty() && !a.matches("\\d{1,3}(\\.\\d{1,3}){3}")) { ip.setError("Comme 192.168.1.20"); return; }
-            liaison.associer(t, a);
+            liaison.associer(t, a.isEmpty() ? Collections.emptyList() : Collections.singletonList(a));
         });
         c.addView(b, new LinearLayout.LayoutParams(-1, dp(48))); c.addView(espace(16));
         ligne = texte("", 14, TEXTE); ligne.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE); c.addView(ligne);
@@ -239,11 +253,28 @@ public final class Ecran extends Activity implements Liaison.Ecoute {
         ScrollView s = new ScrollView(this); s.addView(c); return s;
     }
 
+    @Override public void onRequestPermissionsResult(int n, String[] p, int[] r) {
+        if (n == 2 && r.length > 0) { if (r[0] == PackageManager.PERMISSION_GRANTED) scanner(); else dire("Sans la caméra, tape le code affiché sur le PC"); }
+    }
+    private static final Pattern QR = Pattern.compile("OVERLAY-TWITCH:([2-9A-HJ-NP-Z]{10})((?::\\d{1,3}(?:\\.\\d{1,3}){3}){0,5})");
+    private void scanner() {
+        Dialog d = scan = new Dialog(this, R.style.Theme); LinearLayout c = colonne(); c.setGravity(Gravity.CENTER); c.setFitsSystemWindows(true);
+        TextView aide = texte("Vise le QR code affiché sur le PC", 16, TEXTE); aide.setGravity(Gravity.CENTER); aide.setPadding(dp(24), dp(20), dp(24), dp(20)); aide.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE); c.addView(aide);
+        FrameLayout f = new FrameLayout(this); c.addView(f, new LinearLayout.LayoutParams(-1, 0, 1));
+        f.addView(new Lecteur(this, t -> {
+            Matcher m = QR.matcher(t); if (!m.matches()) { aide.setText("Ce n’est pas le QR code d’Overlay Twitch"); return; }
+            racine.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS); d.dismiss();
+            liaison.associer(m.group(1), m.group(2).isEmpty() ? Collections.emptyList() : Arrays.asList(m.group(2).substring(1).split(":")));
+        }, () -> { d.dismiss(); dire("La caméra ne répond pas. Tape le code affiché sur le PC."); }), new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER));
+        Button b = bouton("Annuler", TUILE); b.setOnClickListener(v -> d.dismiss()); LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, dp(52)); p.setMargins(dp(24), dp(20), dp(24), dp(20)); c.addView(b, p);
+        d.setContentView(c); d.show();
+    }
+
     private View grille() {
         LinearLayout c = colonne();
         LinearLayout haut = new LinearLayout(this); haut.setGravity(Gravity.CENTER_VERTICAL); haut.setPadding(dp(16), dp(8), dp(8), dp(8));
         ligne = texte("", 14, TEXTE); ligne.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE); haut.addView(ligne, new LinearLayout.LayoutParams(0, -2, 1));
-        Button m = bouton(modifie ? "Terminé" : "Modifier", modifie ? BLEU : TUILE); m.setOnClickListener(v -> { modifie = !modifie; dessiner(); });
+        Button m = bouton(modifie ? "Terminé" : "Modifier", modifie ? PLEIN : TUILE); m.setOnClickListener(v -> { modifie = !modifie; dessiner(); });
         haut.addView(m, new LinearLayout.LayoutParams(-2, dp(48))); c.addView(haut);
         int large = getResources().getConfiguration().screenWidthDp, n = Math.max(2, large / 116);
         GridLayout g = new GridLayout(this); g.setColumnCount(n); g.setPadding(dp(8), 0, dp(8), dp(16));
@@ -253,6 +284,7 @@ public final class Ecran extends Activity implements Liaison.Ecoute {
         ScrollView s = new ScrollView(this); LinearLayout dedans = colonne(); s.addView(dedans); dedans.addView(g);
         if (modifie) {
             TextView aide = texte("Touche un raccourci pour le changer. Appuie longtemps pour le déplacer.", 13, DOUX); aide.setPadding(dp(16), 0, dp(16), dp(16)); dedans.addView(aide);
+            Button u = bouton("Chercher une mise à jour", TUILE); u.setOnClickListener(v -> Maj.chercher(this, true)); LinearLayout.LayoutParams q = new LinearLayout.LayoutParams(-2, dp(48)); q.setMargins(dp(12), 0, 0, dp(12)); dedans.addView(u, q);
             Button o = bouton("Oublier ce PC", TUILE); o.setTextColor(0xfff09b99); LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, dp(48)); p.setMargins(dp(12), 0, 0, dp(24)); dedans.addView(o, p);
             o.setOnClickListener(v -> boite("Oublier ce PC ?").setMessage("Tes raccourcis restent. Il faudra un nouveau code pour te relier.").setNegativeButton("Annuler", null).setPositiveButton("Oublier", (d, x) -> { liaison.oublier(); oublie(""); }).show());
         }
@@ -275,7 +307,7 @@ public final class Ecran extends Activity implements Liaison.Ecoute {
     }
     private View carreau(String nom, int icone, int couleur, boolean on) {
         LinearLayout t = colonne(); t.setGravity(Gravity.CENTER); t.setPadding(dp(6), dp(10), dp(6), dp(10)); t.setFocusable(true); t.setContentDescription(nom);
-        t.setBackground(fond(on ? ACTIF : TUILE, on ? CLAIR : 0)); t.setMinimumHeight(dp(92));
+        t.setBackground(fond(on ? ACTIF : TUILE, on ? DOUX : 0)); t.setMinimumHeight(dp(92));
         ImageView i = new ImageView(this); i.setImageResource(icone); i.setImageTintList(ColorStateList.valueOf(couleur)); t.addView(i, new LinearLayout.LayoutParams(dp(28), dp(28)));
         TextView n = texte(nom, 13, TEXTE); n.setGravity(Gravity.CENTER); n.setMaxLines(2); n.setEllipsize(TextUtils.TruncateAt.END); n.setPadding(0, dp(8), 0, 0); t.addView(n);
         return t;
@@ -294,11 +326,11 @@ public final class Ecran extends Activity implements Liaison.Ecoute {
     private View marge(View v) { FrameLayout f = new FrameLayout(this); f.setPadding(dp(20), dp(8), dp(20), 0); f.addView(v); return f; }
     private TextView texte(String s, int taille, int couleur) { TextView t = new TextView(this); t.setText(s); t.setTextSize(taille); t.setTextColor(couleur); t.setLineSpacing(0, 1.2f); return t; }
     private RippleDrawable fond(int couleur, int bord) {
-        GradientDrawable d = new GradientDrawable(); d.setColor(couleur); d.setCornerRadius(dp(4)); if (bord != 0) d.setStroke(dp(1), bord);
+        GradientDrawable d = new GradientDrawable(); d.setColor(couleur); d.setCornerRadius(dp(14)); if (bord != 0) d.setStroke(dp(1), bord);
         return new RippleDrawable(ColorStateList.valueOf(0x33ffffff), d, null);
     }
     private Button bouton(String s, int couleur) {
-        Button b = new Button(this); b.setText(s); b.setAllCaps(false); b.setTextSize(15); b.setTextColor(Color.WHITE); b.setBackground(fond(couleur, 0)); b.setStateListAnimator(null); b.setMinWidth(0); b.setPadding(dp(16), 0, dp(16), 0); return b;
+        Button b = new Button(this); b.setText(s); b.setAllCaps(false); b.setTextSize(15); b.setTextColor(couleur == PLEIN ? 0xff161617 : Color.WHITE); b.setBackground(fond(couleur, 0)); b.setStateListAnimator(null); b.setMinWidth(0); b.setPadding(dp(16), 0, dp(16), 0); return b;
     }
     private EditText champ(String indice, int max) { EditText t = new EditText(this); t.setHint(indice); t.setContentDescription(null); t.setFilters(new InputFilter[]{new InputFilter.LengthFilter(max)}); return t; }
 }
