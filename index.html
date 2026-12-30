@@ -3224,6 +3224,7 @@ function listenLocal() {
     else if (m.cfg && secretsOf(m.cfg) !== secretsOf(LOCAL.cfg || DEF)) location.reload(); // un compte a changé
     else if (m.cfg && m.cfg.rev !== cfg.rev) applyLive(m.cfg);
   };
+  ws.onopen = () => { if (listenLocal.deja && MODE === 'edit') { telUI(); versUI(); } listenLocal.deja = true; }; // reconnecté : des nouvelles ont pu passer entre-temps
   ws.onclose = () => { sources = 0; if (TELE) { TELE = false; revoir(); } if (MODE === 'edit') obsUI(); setTimeout(listenLocal, 2000); };
 }
 // Changement fait sur le téléphone : l’éditeur le reprend, sinon son prochain enregistrement l’effacerait
