@@ -2836,9 +2836,9 @@ function marques() {
   $$('.gl').forEach(g => {
     const b = g.querySelector('[aria-current=true],[aria-pressed=true]'), m = g.querySelector('.mq'); if (!m) return;
     m.hidden = !b || !b.offsetWidth; if (m.hidden) { m.x = null; return; }
-    const x = b.offsetLeft;
+    const x = b.offsetLeft, l = e => parseFloat(getComputedStyle(e).width); // largeurs exactes, sans l’effet d’appui
     m.classList.toggle('vif', m.x != null); if (x !== m.x) m.classList.toggle('g', x < m.x);
-    m.x = x; m.style.left = x + 'px'; m.style.right = g.clientWidth - x - b.offsetWidth + 'px';
+    m.x = x; m.style.left = x + 'px'; m.style.right = l(g) - x - l(b) + 'px';
   });
 }
 const UIPUTS = [];
