@@ -13,7 +13,7 @@ Tout ce que fait le logiciel, et comment s'en servir.
 | [Chat, sondages et tirages](Chat-sondages-tirages.md) | Afficher le chat et faire participer les viewers |
 | [Musique](Musique.md) | Afficher le morceau en cours |
 | [Écrans d'attente](Ecrans-d-attente.md) | Début, pause, fin, compte à rebours et subathon |
-| [Zones floutées](Zones-floutees.md) | Cacher une partie de l'écran |
+| [Zones](Zones.md) | Cacher une partie de l'écran |
 | [Téléphone](Telephone.md) | Piloter l'overlay depuis un téléphone Android |
 | [Dépannage](Depannage.md) | Quand quelque chose ne marche pas |
 
@@ -23,22 +23,18 @@ Tout ce que fait le logiciel, et comment s'en servir.
 2. Onglet **Connexion** : écris le nom de ta chaîne.
 3. Onglet **OBS** : copie le lien et colle-le dans une source **Navigateur** de [OBS](OBS-et-TikTok.md).
 4. Onglet **Blocs** : clique sur un modèle, puis déplace les blocs.
-5. Clique sur les boutons **Tester**, sous l'aperçu, pour voir chaque alerte.
+5. Clique sur les boutons sous l'aperçu pour voir chaque alerte.
 
 ## Les onglets
 
 | Onglet | Contenu |
 |---|---|
 | **Connexion** | Compte de chaque format : Twitch, Kick ou un autre site |
-| **Blocs** | Ce qui est affiché, objectif, modèles |
+| **Blocs** | Ce qui est affiché, modèles. Clique sur un bloc pour le régler : alertes, chat, musique, objectif, sondage et tirage |
 | **Style** | Thème, couleur, effets, profils |
-| **Alertes** | Texte, image et son de chaque alerte |
-| **Chat** | Chat, sondage, tirage au sort |
-| **Musique** | Source et présentation du morceau |
-| **Flou** | Zones cachées |
 | **Écrans** | Début, pause, fin, compte à rebours |
 | **OBS** | Liens à coller |
 | **Téléphone** | Télécommande Android |
-| **Application** | Démarrage avec Windows, désinstallation (version Windows) |
+| **Application** (icône en haut à droite) | Démarrage avec Windows, désinstallation (version Windows) |
 
 Tout s'enregistre tout seul et s'applique en direct dans OBS.

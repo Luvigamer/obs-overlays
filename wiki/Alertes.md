@@ -2,7 +2,7 @@
 
 [Retour au guide](README.md)
 
-Dans l'onglet **Alertes**, déplie un type pour l'afficher ou non et changer son texte, son image (ou GIF) et son son.
+Dans **Blocs** > **Alertes**, déplie un type pour l'afficher ou non et changer son texte, son image (ou GIF) et son son.
 
 | Alerte | Quand | Infos à mettre dans le texte |
 |---|---|---|
@@ -31,4 +31,4 @@ Images et sons viennent d'une adresse web ou de ton PC : PNG, JPG, GIF, WebP, MP
 
 ## Essayer
 
-Les boutons **Tester**, sous l'aperçu, jouent chaque alerte, aussi dans OBS. Évite pendant un vrai live : tes viewers les voient.
+Les boutons sous l'aperçu, jouent chaque alerte, aussi dans OBS. Évite pendant un vrai live : tes viewers les voient.

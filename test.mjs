@@ -306,7 +306,7 @@ const T = {
     const old = { channel: 'ma_chaine', sound: false, hold: 3, alert: { x: 100, y: 50, s: 1 }, chat: { x: 11, y: 22, w: 500, h: 400, s: 1 }, types: { sub: false }, blurs: [{ x: 1, y: 2, w: 100, h: 90 }] };
     const p = await (await context())(HOME + '?overlay=1#' + enc(old));
     assert.deepEqual(await p.js(`['left','top','width'].map(k => document.querySelector('#chat').style[k])`), ['11px', '22px', '500px']);
-    assert.equal(await p.js(`document.querySelectorAll('.widget.blur').length`), 1);
+    assert.deepEqual(await p.js(`(z => { const c = z.querySelector('.c'), s = getComputedStyle(c); return [z.style.left, c.offsetWidth, c.offsetHeight, s.backgroundColor, s.opacity]; })(document.querySelector('.widget.zone'))`), ['1px', 100, 90, 'rgb(30, 30, 32)', '1'], 'ancienne zone floutée : toujours opaque');
     assert.equal(await p.js(`getComputedStyle(document.querySelector('.panel')).display`), 'none');
     await irc(p, '@msg-id=resub;display-name=Zoé;msg-param-sub-plan=1000;msg-param-cumulative-months=4 :tmi.twitch.tv USERNOTICE #ma_chaine');
     await sleep(700);
@@ -366,7 +366,7 @@ const T = {
     await p.click('#undo'); assert.equal((await cfgOf(p)).chat.on, true);
     await p.click('#profs .nm'); c = await cfgOf(p); assert.equal(c.style.theme, 'papier'); assert.equal(c.channel, 'ma_chaine');
     for (const b of await p.js(`[...document.querySelectorAll('[data-add]:not(#addPlus *)')].map(b => b.dataset.add)`)) { await p.click(`[data-add=${b}]`); assert.equal(await p.js(`document.querySelector('#form-item').hidden`), false); }
-    assert.equal((await cfgOf(p)).items.length, 7);
+    assert.equal((await cfgOf(p)).items.length, 8);
   },
   async 'alertes, seuils et objectif'() {
     const p = await (await context())(HOME + '?overlay=1#' + enc({ channel: 'ma_chaine', hold: 3, sound: false, min: { raid: 10 }, text: { giftN: 'régale {nb} personnes' }, goal: { on: true }, target: { kind: 'subs', title: 'Subs', from: 5, to: 20 } }));
@@ -505,7 +505,18 @@ const T = {
     const bad = { ...JSON.parse(out), token: 'VOLE', channel: 'autre', hold: 'abc', blurs: [{ x: 'a' }], items: [{ type: 'constructor' }, null], style: { theme: 'inconnu', accent: 'url(x)' } };
     await p.js(`{ const d = new DataTransfer(); d.items.add(new File([${JSON.stringify(JSON.stringify(bad))}], 's.json')); const i = document.querySelector('#importFile'); i.files = d.files; i.dispatchEvent(new Event('change')); }`);
     await sleep(500); const c = await cfgOf(p);
-    assert.deepEqual([c.token, c.channel, c.hold, c.blurs.length, c.items.length, c.style.theme, c.style.accent], ['JETON', 'ma_chaine', 6, 0, 0, 'ilot', '#9147ff']);
+    assert.deepEqual([c.token, c.channel, c.hold, c.items.length, c.style.theme, c.style.accent], ['JETON', 'ma_chaine', 6, 0, 'ilot', '#9147ff']);
+  },
+  async 'éditeur : onglets et pages des blocs'() {
+    const p = await (await context())(HOME, { 'ovl.cfg.v1': { channel: 'ma_chaine' } }), page = () => p.js(`document.querySelector('[data-panel]:not([hidden])').dataset.panel`);
+    const marque = () => p.until(`(m => { const a = m.getBoundingClientRect(), b = document.querySelector('.tabs [aria-current=true]').getBoundingClientRect(); return Math.abs(a.left - b.left) < 1 && Math.abs(a.right - b.right) < 1; })(document.querySelector('.tabs .mq'))`, 'marque sous l’onglet choisi');
+    await p.js(`localStorage.setItem('ovl.tab', 'bloc'); location.reload()`); await sleep(900); assert.equal(await page(), 'blocs', 'aucun bloc choisi : retour à la liste');
+    for (const t of ['obs', 'connexion', 'ecrans', 'blocs']) { await p.click(`[data-tab=${t}]`); assert.equal(await page(), t); await marque(); }
+    const pages = await p.js(`[...document.querySelectorAll('.nm[data-go]')].map(b => b.dataset.go)`); assert.equal(pages.length, 5);
+    for (const g of pages) { await p.click(`[data-go=${g}]`); assert.equal(await page(), g); await marque(); await p.click(`[data-panel=${g}] .ret`); assert.equal(await page(), 'blocs'); }
+    await p.click('[data-add=zone]'); await p.type('[data-i=tr]', '40'); assert.equal(await p.js(`getComputedStyle(document.querySelector('.widget.zone .c')).opacity`), '0.6'); assert.equal((await cfgOf(p)).items[0].tr, 40); await p.click('#delItem');
+    await p.click('#addText'); assert.equal(await page(), 'bloc'); await p.click('#delItem'); assert.equal(await page(), 'blocs'); assert.equal((await cfgOf(p)).items.length, 0);
+    const vu = s => p.js(`!document.querySelector('[data-site=${s}]').hidden`); assert.deepEqual([await vu('twitch'), await vu('kick'), await vu('site')], [true, false, false], 'seulement les sites choisis');
   },
   async 'glisser, aimanter, formats'() {
     const p = await (await context())(HOME, { 'ovl.cfg.v1': { channel: 'ma_chaine' } });
@@ -518,7 +529,7 @@ const T = {
     await drag('#music', -400 * kk, 300 * kk); let c = await cfgOf(p);
     assert.ok(Math.abs(c.music.x - 960) <= 2 && Math.abs(c.music.y - 336) <= 2, JSON.stringify(c.music));
     await drag('#music', (700 - 960 + 6) * kk, 0); c = await cfgOf(p); assert.equal(c.music.x, 700, 'aimanté au centre');
-    assert.equal(await p.js(`document.querySelector('[data-tab=musique]').getAttribute('aria-current')`), 'true');
+    assert.equal(await p.js(`document.querySelector('[data-panel=musique]').hidden || document.querySelector('[data-tab=blocs]').ariaCurrent`), 'true', 'cliquer un bloc ouvre sa page');
     await p.click('[data-ori=v]'); await p.click('#copyFmt'); await sleep(100); c = await cfgOf(p);
     assert.ok(c.vert.music.x >= 0 && c.vert.music.x <= 560 && !('source' in c.vert.music)); assert.equal(c.music.x, 700, 'l’horizontal ne bouge pas');
   },

@@ -2,7 +2,7 @@
 
 [Retour au guide](README.md)
 
-<img src="../docs/editeur.png" alt="L'éditeur : aperçu au centre, réglages à droite">
+<img src="../docs/editeur.png" alt="L'éditeur : aperçu à gauche, réglages à droite">
 
 ## Placer un bloc
 
@@ -10,7 +10,8 @@
 - **Agrandir** : tire le coin blanc.
 - **Au pixel près** : flèches du clavier, 10 pixels à la fois avec Maj.
 - **Annuler / rétablir** : Ctrl+Z et Ctrl+Y.
-- **Afficher ou masquer** : la case devant son nom, dans l'onglet **Blocs**.
+- **Afficher ou masquer** : l'interrupteur à côté de son nom, dans l'onglet **Blocs**.
+- **Régler** : clique dessus, dans la liste ou dans l'aperçu.
 
 **Image de fond**, au-dessus de l'aperçu, met une capture de ton jeu derrière les blocs pour mieux les placer. Elle n'apparaît pas dans OBS.
 
@@ -30,6 +31,7 @@ Alertes, chat, musique, objectif et sondage. L'**objectif** compte les followers
 | **Compteur** | Un nombre à faire monter, comme tes morts dans un jeu |
 | **Bandeau défilant** | Un texte qui traverse l'écran |
 | **Cadre webcam** | Un cadre vide à poser autour de ta caméra |
+| **Zone** | Un rectangle de couleur, plus ou moins transparent, pour [cacher quelque chose](Zones.md) |
 | **Combo d'emotes** | Apparaît quand la même emote revient dans 3 messages de suite |
 
 Un format relié à Kick ou à un autre site a [des blocs en plus](Kick-et-autres-sites.md#cadeaux-et-classements).

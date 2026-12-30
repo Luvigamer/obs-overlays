@@ -27,7 +27,7 @@ La télécommande Android parle à ton PC sur ton Wi-Fi, en chiffré, et seuleme
 
 ## Tout supprimer
 
-Désinstalle le logiciel depuis l'onglet **Application** : tes réglages et tes connexions sont supprimés avec lui. Tu peux aussi retirer l'accès dans les réglages de ton compte Twitch ou Spotify.
+Désinstalle le logiciel depuis l'icône **Application**, en haut à droite : tes réglages et tes connexions sont supprimés avec lui. Tu peux aussi retirer l'accès dans les réglages de ton compte Twitch ou Spotify.
 
 ## Une question
 

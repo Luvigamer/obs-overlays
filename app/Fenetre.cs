@@ -19,13 +19,13 @@ using Windows.ApplicationModel;
 [assembly: AssemblyDescription("Overlay de stream pour OBS et TikTok Studio")]
 [assembly: AssemblyCompany("Luvigamer")]
 [assembly: AssemblyCopyright("Licence MIT, github.com/Luvigamer/obs-overlays")]
-[assembly: AssemblyVersion("2.6.0.0")]
-[assembly: AssemblyFileVersion("2.6.0.0")]
+[assembly: AssemblyVersion("2.7.0.0")]
+[assembly: AssemblyFileVersion("2.7.0.0")]
 
 public static class Programme
 {
     public const int Port = 17171; // fixe : il est dans le lien collé dans OBS
-    public const string Version = "2.6.0";
+    public const string Version = "2.7.0";
     public static readonly string Nom = Boutique.Nom ?? "Overlay Twitch";
     public static readonly string Dossier = Boutique.Dossier ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Nom);
 
@@ -149,14 +149,14 @@ public class Fenetre : Form
 {
     [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr h, int a, ref int v, int t);
     readonly Serveur serveur; readonly string home, profil;
-    readonly WebView2 web = new WebView2 { Dock = DockStyle.Fill, DefaultBackgroundColor = Color.FromArgb(27, 27, 28) };
-    readonly Button retour = new Button { Dock = DockStyle.Top, Text = "← Retour à " + Programme.Nom, Visible = false, FlatStyle = FlatStyle.Flat, ForeColor = Color.White, BackColor = Color.FromArgb(42, 42, 44), TextAlign = ContentAlignment.MiddleLeft };
+    readonly WebView2 web = new WebView2 { Dock = DockStyle.Fill, DefaultBackgroundColor = Color.FromArgb(14, 14, 15) };
+    readonly Button retour = new Button { Dock = DockStyle.Top, Text = "← Retour à " + Programme.Nom, Visible = false, FlatStyle = FlatStyle.Flat, ForeColor = Color.White, BackColor = Color.FromArgb(22, 22, 23), TextAlign = ContentAlignment.MiddleLeft };
     public bool ADesinstaller, MisAJour;
 
     public Fenetre(Serveur serveur, string home, string profil)
     {
         this.serveur = serveur; this.home = home; this.profil = profil;
-        Text = Programme.Nom; BackColor = Color.FromArgb(27, 27, 28); StartPosition = FormStartPosition.CenterScreen;
+        Text = Programme.Nom; BackColor = Color.FromArgb(14, 14, 15); StartPosition = FormStartPosition.CenterScreen;
         try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
         float z; using (var g = CreateGraphics()) z = g.DpiX / 96;
         var ecran = Screen.PrimaryScreen.WorkingArea;

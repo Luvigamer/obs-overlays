@@ -16,15 +16,15 @@ Avec **Ce PC**, le logiciel lit ce que Windows affiche dans ses commandes de lec
 ### Spotify
 
 1. Sur [developer.spotify.com/dashboard](https://developer.spotify.com/dashboard), crée une application avec **Web API** coché.
-2. **URL de redirection** : colle celle affichée dans l'onglet Musique.
+2. **URL de redirection** : colle celle affichée dans Blocs > Musique.
 3. Dans **User Management**, ajoute le compte Spotify que tu écoutes, sinon Spotify répond « accès refusé ».
-4. Copie l'ID client dans l'onglet Musique, puis connecte-toi.
+4. Copie l'ID client dans Blocs > Musique, puis connecte-toi.
 
 ### Last.fm
 
 1. Crée un compte sur [last.fm](https://www.last.fm), puis une [clé d'API](https://www.last.fm/api/account/create) gratuite.
 2. Relie ton lecteur à Last.fm, avec l'application Last.fm Scrobbler ou l'extension Web Scrobbler.
-3. Copie ton pseudo et la clé dans l'onglet Musique.
+3. Copie ton pseudo et la clé dans Blocs > Musique.
 
 Cette source n'a pas de barre de progression, et un petit délai est normal.
 

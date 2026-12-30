@@ -13,7 +13,7 @@ L'appli Android est une télécommande pour l'overlay. Il faut Android 8 ou plus
 
 <img src="../docs/telephone.png" width="340" alt="L'onglet Téléphone, avec un code d'association">
 
-1. Sur le PC, onglet **Téléphone**, coche **Autoriser mes téléphones**. Si Windows demande l'autorisation, clique sur **Autoriser**.
+1. Sur le PC, onglet **Téléphone**, active **Autoriser mes téléphones**. Si Windows demande l'autorisation, clique sur **Autoriser**.
 2. Clique sur **Associer un téléphone**.
 3. Tape le code dans l'appli. Il marche une seule fois, pendant 2 minutes. Ne le montre pas en live.
 

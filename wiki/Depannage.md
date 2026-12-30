@@ -6,14 +6,14 @@
 |---|---|
 | **Rien ne s'affiche dans OBS** | Le logiciel doit être ouvert. Vérifie que la source est en haut de la liste, puis clique sur **Actualiser** dans ses propriétés. |
 | **« Réglage non enregistré »** | Le logiciel s'est fermé : relance-le. |
-| **Le chat ne s'affiche pas** | Vérifie le nom de ta chaîne dans l'onglet Connexion, et la case **Chat** dans l'onglet Blocs. |
+| **Le chat ne s'affiche pas** | Vérifie le nom de ta chaîne dans l'onglet Connexion, et l'interrupteur **Chat** dans l'onglet Blocs. |
 | **Pas d'alerte de follow** | Il faut relier ton [compte Twitch](Connexions.md#ton-compte-twitch). |
 | **Pas d'alerte de raid ou de bits** | Regarde le **minimum** de cette alerte. |
 | **« Chaîne Kick introuvable »** | Vérifie le nom : c'est celui de l'adresse de ta page kick.com. |
 | **« Rien ne répond à cette adresse »** | L'outil de ton autre site doit être lancé, et l'adresse identique. |
 | **La mise à jour ne s'installe pas** | Télécharge la nouvelle version à la main et remplace le fichier. Tes réglages restent. |
 | **La musique n'est pas détectée** | Lance un morceau. Sur Mac et Linux, choisis [une autre source](Musique.md). |
-| **La mauvaise musique s'affiche** | Choisis le bon **Logiciel** dans l'onglet Musique. |
+| **La mauvaise musique s'affiche** | Choisis le bon **Logiciel** dans Blocs > Musique. |
 | **« PC introuvable » sur le téléphone** | Même Wi-Fi des deux côtés, pas un réseau invité, et accepte la demande du pare-feu Windows. Sinon, tape l'adresse affichée dans l'onglet Téléphone. |
 | **Code refusé sur le téléphone** | Il dure 2 minutes et s'annule après 5 erreurs : demande un nouveau code. |
 | **TikTok Studio refuse le lien** | Remplace `localhost` par `127.0.0.1`. |

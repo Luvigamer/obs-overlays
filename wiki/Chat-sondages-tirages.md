@@ -14,7 +14,7 @@ Un message supprimé par un modo disparaît aussi de l'overlay.
 
 ## Sondage
 
-Dans l'onglet **Chat**, écris la question puis 2 à 5 choix, séparés par `|` :
+Dans **Blocs** > **Sondage et tirage**, écris la question puis 2 à 5 choix, séparés par `|` :
 
 ```
 Quel jeu ce soir ? | Minecraft | Roblox

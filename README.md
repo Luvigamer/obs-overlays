@@ -77,11 +77,11 @@ Pour PC 64 bits (x64). Les réglages s'affichent dans ton navigateur.
 
 ## L'éditeur
 
-<img src="docs/editeur.png" alt="L'éditeur : blocs à gauche dans l'aperçu, réglages à droite">
+<img src="docs/editeur.png" alt="L'éditeur : onglets en haut, aperçu à gauche, réglages à droite">
 
 | | |
 |---|---|
-| **Blocs** | Alertes, chat, musique, objectif, sondage, serveur Discord, réseaux sociaux, derniers événements, compteur, bandeau défilant, cadre webcam, combo d'emotes, textes, images, zones floutées |
+| **Blocs** | Alertes, chat, musique, objectif, sondage, serveur Discord, réseaux sociaux, derniers événements, compteur, bandeau défilant, cadre webcam, combo d'emotes, textes, images, zones de couleur plus ou moins transparentes |
 | **Alertes** | Follow, sub, Prime, réabo, subs offerts, raid, bits, points de chaîne, shoutout. Texte, image ou GIF et son pour chacune |
 | **Kick et autres sites** | Kicks et cadeaux, classements, bocal à cadeaux, cadeau souhaité, bilan du live, 3 modèles verticaux |
 | **Musique** | Détection sur Windows, ou Spotify, Last.fm et Tuna. Carte, vinyle, fine ou texte seul |
@@ -101,7 +101,7 @@ Pour Android 8 ou plus récent, sur le même Wi-Fi que le PC. Tout est expliqué
 <img src="docs/telephone.png" width="300" alt="L'onglet Téléphone du logiciel, avec un code d'association">
 
 1. Télécharge [Overlay-Twitch-Android.apk](https://github.com/Luvigamer/obs-overlays/releases/latest/download/Overlay-Twitch-Android.apk) sur le téléphone et ouvre-le. Android demande d'autoriser l'installation, car l'appli ne vient pas du Play Store.
-2. Sur le PC, onglet **Téléphone** : coche **Autoriser mes téléphones**, puis clique sur **Associer un téléphone**.
+2. Sur le PC, onglet **Téléphone** : active **Autoriser mes téléphones**, puis clique sur **Associer un téléphone**.
 3. Tape le code dans l'appli.
 
 Touche **Modifier** pour ajouter, renommer, déplacer ou supprimer un raccourci, ou le mettre sur l'écran d'accueil.
@@ -149,7 +149,7 @@ Discord ne permet pas de l'intégrer ici. Ajoute une deuxième source Navigateur
 Ce dossier contient tes connexions (Twitch, Spotify…) : ne le partage pas.
 
 **Comment désinstaller ?**
-Sur Windows : onglet **Application**, puis **Désinstaller**. Sur Mac et Linux : supprime le programme et le dossier ci-dessus.
+Sur Windows : icône **Application** en haut à droite, puis **Désinstaller**. Sur Mac et Linux : supprime le programme et le dossier ci-dessus.
 
 **À quels sites se connecte-t-il ?**
 Twitch, les services d'emotes et Google Fonts. GitHub, sur Windows, pour savoir s'il y a une mise à jour. Kick, Spotify, Last.fm et Discord seulement si tu t'en sers.
@@ -183,7 +183,7 @@ node test.mjs       # tester (demande Chrome)
 - Windows : `powershell -ExecutionPolicy Bypass -File app\construire.ps1`
 - Mac et Linux : `node app/construire.mjs` (Node 26)
 - Android : `node telephone/construire.mjs`, avec les outils Android et Java indiqués dans le fichier. GitHub ne fabrique pas l'APK, car la clé de signature reste privée : copie `sortie/Overlay-Twitch-Android.apk` dans `telephone/`, il sera joint à la version suivante.
-- Nouvelle version : envoyer une étiquette comme `v2.6.0`. GitHub teste, fabrique les programmes et publie la version.
+- Nouvelle version : envoyer une étiquette comme `v2.7.0`. GitHub teste, fabrique les programmes et publie la version.
 
 `index.html` marche aussi seul, hébergé sur un site, sans la détection de musique ni les fichiers du PC.
 

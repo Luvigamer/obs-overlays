@@ -82,7 +82,7 @@ En vertical, les modèles **Complet**, **Cadeaux** et **Léger** placent tout d'
 
 Dans un texte, tu peux écrire `{pieces}` `{dernier_cadeau}` `{top_cadeau}`, et sur un autre site `{jaime}` `{partages}` `{top_jaime}`.
 
-**Subathon :** onglet **Écrans**, **Min / 100 pièces ou Kicks** ajoute du temps au compte à rebours.
+**Subathon :** onglet **Écrans**, **100 pièces** ajoute des minutes au compte à rebours tous les 100 Kicks ou pièces.
 
 ## Essayer sans être en live
 

@@ -9,7 +9,7 @@ Les fichiers sont sur la page des [versions](https://github.com/Luvigamer/obs-ov
 1. Télécharge `Overlay-Twitch-Windows.exe` et lance-le.
 2. Si Windows affiche « Windows a protégé votre ordinateur », clique sur **Informations complémentaires**, puis **Exécuter quand même**. Le logiciel n'est pas signé, car un certificat est payant.
 
-Pour l'ouvrir avec le PC : onglet **Application**, puis **Lancer avec Windows**.
+Pour l'ouvrir avec le PC : icône **Application** en haut à droite, puis **Lancer avec Windows**.
 
 **Smart App Control** peut bloquer complètement le logiciel. Dans ce cas, [télécharge le code](https://github.com/Luvigamer/obs-overlays/archive/refs/heads/main.zip), décompresse-le et lance `Overlay Twitch.bat` : mêmes fonctions, dans ton navigateur.
 
@@ -54,5 +54,5 @@ Ce dossier contient ta connexion Twitch : ne le partage pas. Pour partager ton o
 
 ## Désinstaller
 
-- **Windows :** onglet **Application**, puis **Désinstaller**. Tes réglages et tes connexions sont supprimés, puis le dossier du programme s'ouvre pour que tu le mettes à la corbeille. Il reste seulement `Composants` dans le dossier ci-dessus : trois fichiers de Microsoft, sans rien de personnel, que tu peux effacer aussi.
+- **Windows :** icône **Application** en haut à droite, puis **Désinstaller**. Tes réglages et tes connexions sont supprimés, puis le dossier du programme s'ouvre pour que tu le mettes à la corbeille. Il reste seulement `Composants` dans le dossier ci-dessus : trois fichiers de Microsoft, sans rien de personnel, que tu peux effacer aussi.
 - **Mac et Linux :** supprime le programme et le dossier ci-dessus.

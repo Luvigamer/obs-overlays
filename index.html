@@ -8,139 +8,188 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <style>
 :root{
-  --fond:#1b1b1c; --barre:#2a2a2c; --champ:#19191a; --trait:#3b3b3e; --survol:#38383b;
-  --tx:#e4e4e6; --mut:#a2a2a8; --acc:#2f74c0; --ok:#4cae6e; --ko:#e0605e; --wait:#d9a441;
+  --fond:#0e0e0f; --carte:#161617; --trait:#262628; --bord:#363639; --survol:#202022;
+  --tx:#f0f0f1; --mut:#a0a0a5; --plein:#ececee; --creux:#3a3a3e; --ok:#34d399; --ko:#f87171; --wait:#fbbf24;
+  --rebond:cubic-bezier(.34,1.56,.64,1); --doux:cubic-bezier(.22,1,.36,1);
   font-family:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,sans-serif;
+  interpolate-size:allow-keywords;
 }
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-html,.panel,.rail,.deck,textarea{scrollbar-width:thin;scrollbar-color:#55555a transparent}
+html,.panel,textarea{scrollbar-width:thin;scrollbar-color:#3f3f43 transparent}
 html,body{margin:0;height:100%}
-body{background:var(--fond);color:var(--tx);font-size:13px;line-height:1.4}
+body{background:var(--fond);color:var(--tx);font-size:14px;line-height:1.45}
 body.edit{user-select:none}
+body.edit::before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(60rem circle at 30% -20rem,rgba(255,255,255,.07),transparent)}
 input,textarea,code{user-select:text}
 button,input,select,textarea{font:inherit;color:inherit}
-:focus-visible{outline:1px solid #6aa9ee;outline-offset:1px}
-.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+button,summary,.chk,select,input:is([type=checkbox],[type=color],[type=range]){cursor:pointer}
+button:disabled{cursor:default}
+:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;transition:scale .28s var(--rebond),translate .28s var(--rebond),color .16s}
 
-/* ---------- Fenêtre : outils à gauche, aperçu au centre, réglages à droite, état en bas ---------- */
-.app{display:grid;grid-template:minmax(0,1fr) 26px / 158px minmax(0,1fr) 328px;height:100vh}
-.rail{grid-area:1/1;background:var(--barre);border-right:1px solid #111;padding:8px 0;display:flex;flex-direction:column;overflow-y:auto}
+/* ---------- Fenêtre : onglets en haut, aperçu à gauche, réglages à droite ---------- */
+.app{display:grid;grid-template:60px minmax(0,1fr) / minmax(0,1fr) 392px;height:100vh}
+.rail{grid-area:1/1/2/3;display:flex;align-items:center;gap:12px;padding:0 16px;min-width:0}
 .rail h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-.rail button{display:flex;align-items:center;gap:10px;height:32px;flex:none;text-align:left;background:none;border:0;border-left:2px solid transparent;padding:0 12px;color:var(--mut)}
-.rail button:hover{color:var(--tx)}
-.rail button[aria-current=true]{background:var(--survol);border-left-color:var(--acc);color:#fff}
-.rail .bas{margin-top:auto}
-.regie{grid-area:1/2;display:grid;grid-template-rows:40px minmax(0,1fr) auto;min-width:0;min-height:0}
-.panel{grid-area:1/3;overflow-y:auto;background:var(--barre);border-left:1px solid #111;padding:0 14px 24px}
-.etat{grid-area:2/1/3/4;display:flex;background:var(--barre);border-top:1px solid #111;color:var(--mut);font-size:12px;overflow:hidden}
-.etat button{display:flex;align-items:center;gap:7px;border:0;border-right:1px solid var(--trait);background:none;padding:0 12px;white-space:nowrap}
-.etat button:hover{color:var(--tx)}
+.rail .fin{margin-left:auto;display:flex;align-items:center;gap:8px}
+.regie{grid-area:2/1;display:grid;grid-template-rows:44px minmax(0,1fr) auto;min-width:0;min-height:0;padding:0 0 14px 16px}
+.panel{grid-area:2/2;overflow-y:auto;overflow-x:hidden;margin:0 16px 16px;background:var(--carte);border:1px solid var(--trait);border-radius:18px;padding:0 18px 22px}
 
-.panel h2,.panel h3{font-size:13px;font-weight:600;margin:0 -14px;padding:0 14px}
-.panel h2{position:sticky;top:0;z-index:2;height:40px;line-height:40px;background:var(--barre);border-bottom:1px solid #111;margin-bottom:12px}
-.panel h3{border-top:1px solid #111;padding-top:12px;margin-top:16px;margin-bottom:10px}
-.panel p{margin:0 0 10px;color:var(--mut);font-size:12px}
-.panel label{display:grid;grid-template-columns:104px minmax(0,1fr);gap:0 10px;align-items:center;min-height:26px;margin-bottom:6px;color:var(--mut)}
-.panel :is(input[type=text],input[type=password],input[type=number],input[type=url],select,textarea){display:block;width:100%;min-width:0;height:26px;margin:0;padding:0 7px;background:var(--champ);border:1px solid var(--trait);border-radius:3px;color:var(--tx)}
-.panel select{padding:0 4px}
-.panel textarea{height:auto;min-height:48px;padding:5px 7px;resize:vertical}
+/* Verre : discret, un reflet en haut et une lueur sous la souris */
+.verre{position:relative;isolation:isolate;background:rgba(255,255,255,.045);border-radius:16px;backdrop-filter:blur(16px) saturate(170%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.13),inset 0 0 0 1px rgba(255,255,255,.055),0 8px 24px rgba(0,0,0,.22)}
+.verre::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .3s;background:radial-gradient(130px circle at var(--mx,50%) var(--my,50%),rgba(255,255,255,.11),transparent)}
+.verre:hover::before{opacity:1}
+
+/* Groupes de boutons : la marque glisse et s’étire d’un choix à l’autre */
+.gl{position:relative;isolation:isolate;display:flex}
+.gl>button{display:flex;align-items:center;justify-content:center;gap:8px;border:0;background:none;color:var(--mut);white-space:nowrap;transition:color .16s,scale .28s var(--rebond)}
+.gl>button:hover,.gl>button:is([aria-current=true],[aria-pressed=true]){color:var(--tx)}
+.mq{position:absolute;z-index:-1;top:4px;bottom:4px;border-radius:12px;background:rgba(255,255,255,.13);box-shadow:inset 0 1px 0 rgba(255,255,255,.26),inset 0 0 0 1px rgba(255,255,255,.07),0 2px 10px rgba(0,0,0,.28)}
+.mq.vif{transition:left .5s var(--doux),right .24s var(--doux)}
+.mq.vif.g{transition:left .24s var(--doux),right .5s var(--doux)}
+.tabs{padding:4px;min-width:0}
+.tabs>button{height:36px;padding:0 14px;border-radius:12px;font-weight:500}
+.tabs>button:hover .i{scale:1.14}
+.tabs>button[aria-current=true] .i{animation:rebond .42s var(--rebond)}
+.tabs span:not(.dot){display:contents}
+.tabs .dot:not(.on,.wait,.off){display:none}
+.seg{padding:3px;border-radius:12px;background:rgba(255,255,255,.045);width:max-content}
+.seg .mq{top:3px;bottom:3px;border-radius:9px}
+.seg>button{height:28px;padding:0 12px;border-radius:9px;font-size:13px}
+@keyframes rebond{from{scale:.7}}
+
+/* ---------- Réglages ---------- */
+.panel>section{animation:entre .26s var(--doux) both}
+.panel[data-sens=avance]>section{--dx:22px} .panel[data-sens=recule]>section{--dx:-22px}
+@keyframes entre{from{opacity:0;translate:var(--dx,0) 0}}
+.panel h2,.panel h3{font-weight:600;margin:0}
+.panel h2{display:flex;align-items:center;gap:8px;position:sticky;top:0;z-index:2;height:58px;margin:0 -18px 4px;padding:0 18px;font-size:18px;letter-spacing:-.01em;background:linear-gradient(var(--carte) 78%,transparent)}
+.panel h3{font-size:14px;margin:26px 0 10px}
+.panel h2+h3{margin-top:6px}
+#obsLinks label{min-height:0;margin-top:14px}
+.panel p{margin:0 0 12px;color:var(--mut);font-size:13px}
+.ret{display:grid;place-items:center;width:32px;height:32px;margin-left:-8px;border:0;border-radius:10px;background:none;color:var(--mut);transition:background-color .16s,color .16s,scale .28s var(--rebond)}
+.ret:hover{background:var(--survol);color:var(--tx)} .ret:hover .i{translate:-2px 0}
+.panel label{display:grid;grid-template-columns:116px minmax(0,1fr);gap:0 12px;align-items:center;min-height:36px;margin-bottom:8px;color:var(--mut);font-size:13px}
+.panel :where(input[type=text],input[type=password],input[type=number],input[type=url],select,textarea){display:block;width:100%;min-width:0;height:36px;margin:0;padding:0 11px;background:var(--fond);border:1px solid var(--bord);border-radius:10px;color:var(--tx);font-size:14px;transition:border-color .16s,box-shadow .16s}
+.panel select{padding:0 7px}
+.panel textarea{height:auto;min-height:62px;padding:8px 11px;resize:vertical}
 .panel label:has(textarea){align-items:start}
-.panel :is(input,select,textarea):hover{border-color:#55555a}
-.panel :is(input,select,textarea):focus{border-color:#6aa9ee;outline:0}
-input::placeholder,textarea::placeholder{color:#8c8c92}
+.panel :is(input,select,textarea):hover{border-color:#4c4c50}
+.panel :is(input:not([type=checkbox],[type=range]),select,textarea):focus{border-color:#8a8a90;box-shadow:0 0 0 3px rgba(255,255,255,.08);outline:0}
+input::placeholder,textarea::placeholder{color:#838388}
 .panel :is(input,select,textarea){color-scheme:dark}
-.panel .chk{display:flex;gap:8px;color:var(--tx);min-height:24px;margin-bottom:2px}
-input[type=checkbox]{accent-color:var(--acc);width:14px;height:14px;flex:none;margin:0}
-input[type=color]{width:44px;height:26px;padding:2px;border:1px solid var(--trait);border-radius:3px;background:var(--champ)}
-.panel .rng{grid-template-columns:104px minmax(0,1fr) 44px}
+
+/* Interrupteurs */
+.panel .chk{display:flex;flex-direction:row-reverse;justify-content:space-between;gap:12px;color:var(--tx);font-size:14px;min-height:36px;margin-bottom:2px}
+.panel input[type=checkbox]{appearance:none;position:relative;flex:none;width:38px;height:22px;margin:0;border-radius:11px;background:var(--creux);box-shadow:inset 0 1px 2px rgba(0,0,0,.3);transition:background-color .22s}
+.panel input[type=checkbox]::before{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:8px;background:#b9b9be;transition:background-color .22s,left .32s var(--rebond),width .2s var(--doux)}
+.panel input[type=checkbox]:checked{background:var(--plein)}
+.panel input[type=checkbox]:checked::before{left:19px;background:#19191a}
+.panel :is(.chk,li):active>input[type=checkbox]::before,.panel input[type=checkbox]:active::before{width:21px}
+.panel :is(.chk,li):active>input[type=checkbox]:checked::before,.panel input[type=checkbox]:checked:active::before{left:14px}
+
+input[type=color]{width:52px;height:36px;padding:4px;border:1px solid var(--bord);border-radius:10px;background:var(--fond)}
+input[type=color]::-webkit-color-swatch-wrapper{padding:0} input[type=color]::-webkit-color-swatch{border:0;border-radius:6px}
+.panel .rng{grid-template-columns:116px minmax(0,1fr) 52px}
 .rng output{order:3;color:var(--tx);text-align:right;font-variant-numeric:tabular-nums}
-input[type=range]{appearance:none;width:100%;height:16px;margin:0;background:none}
-input[type=range]::-webkit-slider-runnable-track{height:3px;border-radius:2px;background:#56565b}
-input[type=range]::-webkit-slider-thumb{appearance:none;width:11px;height:11px;margin-top:-4px;border-radius:50%;background:#d0d0d4}
-input[type=range]:is(:hover,:focus)::-webkit-slider-thumb{background:#fff}
-input[type=range]::-moz-range-track{height:3px;background:#56565b}
-input[type=range]::-moz-range-thumb{width:11px;height:11px;border:0;background:#d0d0d4}
+input[type=range]{appearance:none;width:100%;height:22px;margin:0;background:none}
+input[type=range]::-webkit-slider-runnable-track{height:5px;border-radius:3px;background:linear-gradient(90deg,#c9c9cd var(--p,0%),var(--creux) var(--p,0%))}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:16px;height:16px;margin-top:-5.5px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.45);transition:scale .28s var(--rebond),box-shadow .2s}
+input[type=range]:hover::-webkit-slider-thumb{scale:1.12}
+input[type=range]:active::-webkit-slider-thumb{scale:1.25;box-shadow:0 0 0 6px rgba(255,255,255,.14)}
+input[type=range]::-moz-range-track{height:5px;border-radius:3px;background:linear-gradient(90deg,#c9c9cd var(--p,0%),var(--creux) var(--p,0%))}
+input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radius:50%;background:#fff}
 .duo{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
-.duo label{grid-template-columns:auto minmax(0,1fr)}
-.row{display:flex;align-items:center;gap:6px;margin:8px 0;flex-wrap:wrap}
-.dot{width:7px;height:7px;border-radius:50%;background:#6a6a70;flex:none}
-.dot.on{background:var(--ok)} .dot.wait{background:var(--wait)} .dot.off{background:var(--ko)}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:26px;padding:0 11px;border:1px solid #4a4a4e;border-radius:3px;background:#3a3a3d;color:var(--tx);white-space:nowrap}
-.btn:hover{background:#454549}
-.btn:active{background:#303033}
-.btn:disabled{opacity:.4}
-.btn.primary{background:var(--acc);border-color:var(--acc);color:#fff}
-.btn.primary:hover{background:#3a82d0}
+.trio{grid-template-columns:1fr 1fr 1fr}
+.duo label{grid-template-columns:minmax(0,1fr);gap:4px;align-content:end}
+.row{display:flex;align-items:center;gap:8px;margin:10px 0;flex-wrap:wrap}
+.dot{width:8px;height:8px;border-radius:50%;background:#66666b;flex:none;transition:background-color .25s}
+.dot.on{background:var(--ok);box-shadow:0 0 0 3px rgba(52,211,153,.16)} .dot.wait{background:var(--wait)} .dot.off{background:var(--ko)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:36px;padding:0 14px;border:1px solid var(--bord);border-radius:10px;background:var(--survol);color:var(--tx);font-size:13px;font-weight:500;white-space:nowrap;transition:background-color .16s,border-color .16s,color .16s,opacity .16s,scale .28s var(--rebond)}
+.btn:hover{background-color:#2a2a2d;border-color:#4c4c50}
+.btn:disabled{opacity:.35}
+.btn.primary{border-color:transparent;font-weight:600;color:#161617;background:var(--plein)}
+.btn.primary:hover{background:#fff}
 .btn.quiet{background:none;border-color:transparent;color:var(--mut)}
 .btn.quiet:hover{background:var(--survol);color:var(--tx)}
-.btn.mini{height:22px;padding:0 8px;font-size:12px}
-.btn.danger{border-color:#8a4342;color:#f09b99}
-.btn.danger:hover{background:#6d3231;color:#fff}
-details{margin:10px 0;color:var(--mut);font-size:12px}
+.btn.mini{height:30px;padding:0 10px;border-radius:9px}
+.btn.danger{border-color:#7f3535;color:#fca5a5}
+.btn.danger:hover{background:#571f22;color:#fff}
+:is(.btn,.ret,.th,.pad,.gl>button):not(:disabled):active{scale:.94;transition-duration:.08s}
+details{margin:12px 0;color:var(--mut);font-size:13px}
 summary{color:var(--tx)}
-.panel ol{padding-left:18px;margin:8px 0;color:var(--mut);font-size:12px}
-.panel ol li{margin-bottom:5px}
-code{background:var(--champ);padding:1px 4px;border-radius:2px;font:12px Consolas,Menlo,monospace;word-break:break-all}
-.telcode{margin:0 0 10px;padding:10px;background:var(--champ);border-radius:3px;font:600 22px Consolas,Menlo,monospace;letter-spacing:2px;text-align:center;user-select:text}
-.linkrow{display:flex;gap:6px;margin-bottom:8px}
+details::details-content{height:0;overflow:clip;opacity:0;transition:height .3s var(--doux),opacity .2s,content-visibility .3s allow-discrete}
+details[open]::details-content{height:auto;opacity:1}
+.panel ol{padding-left:18px;margin:10px 0;color:var(--mut);font-size:13px}
+.panel ol li{margin-bottom:6px}
+.panel ol .btn{display:flex;margin:8px 0}
+code{background:var(--fond);padding:2px 5px;border-radius:5px;font:12px Consolas,Menlo,monospace;word-break:break-all}
+.telcode{margin:0 0 12px;padding:14px;background:var(--fond);border-radius:12px;font:600 26px Consolas,Menlo,monospace;letter-spacing:3px;text-align:center;user-select:text}
+.linkrow{display:flex;gap:8px;margin-bottom:10px}
 .linkrow input{flex:1}
-.list{list-style:none;margin:0 -14px 10px;padding:0}
-.list li{display:flex;align-items:center;gap:6px;height:30px;padding:0 8px 0 14px}
+
+/* Listes et réglages dépliables */
+.list{list-style:none;margin:0 0 12px;padding:0}
+.list,#types,#screens{border:1px solid var(--trait);border-radius:14px;overflow:hidden}
+.list li{display:flex;align-items:center;gap:10px;min-height:46px;padding:0 12px 0 14px;transition:background-color .16s}
+.list li+li,.acc+.acc{border-top:1px solid var(--trait)}
 .list li:hover{background:var(--survol)}
-.list li.sel{background:#2d4a6b}
-.list .chk{margin:0;flex:1;min-width:0}
-.list .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left;background:none;border:0;padding:5px 0}
+.list li.sel{background:#29292c}
+.list .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left;background:none;border:0;padding:12px 0}
+.list .nm[data-go]{display:flex;align-items:center;gap:12px;outline-offset:-4px}
+.list .nm .i{color:var(--mut)}
+.list li:has(input:checked) .nm .i{color:var(--tx)}
+.list .nm[data-go]::after,.acc summary::after{content:"";width:6px;height:6px;border:solid var(--mut);border-width:0 1.5px 1.5px 0;transform:rotate(-45deg);flex:none;transition:transform .28s var(--rebond),translate .28s var(--rebond),opacity .16s}
+.list .nm[data-go]::after{opacity:.5;margin-left:-4px} .list li:hover .nm[data-go]::after{opacity:1;translate:3px 0}
 .list small{color:var(--mut)}
-.acc{margin:0 -14px;padding:0 14px;font-size:13px;border-bottom:1px solid #222224}
-.acc summary{display:flex;align-items:center;gap:9px;height:30px;list-style:none}
+.acc{margin:0;padding:0 14px;font-size:14px}
+.acc summary{display:flex;align-items:center;gap:12px;height:46px;margin:0 -14px;padding:0 16px 0 14px;list-style:none;outline-offset:-4px;transition:background-color .16s}
+.acc summary:hover{background:var(--survol)}
 .acc summary::-webkit-details-marker{display:none}
-.acc[open]{background:#252527;padding-bottom:10px}
-.acc summary::after{content:"";width:5px;height:5px;border:solid var(--mut);border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin:0 3px 3px auto;flex:none}
-.acc[open] summary::after{transform:rotate(225deg);margin-bottom:-3px}
+.acc summary::after{margin-left:auto}
+.acc label:not(.chk){grid-template-columns:100px minmax(0,1fr)}
+.acc[open] summary::after{transform:rotate(45deg)}
 .acc .off{color:var(--mut);font-size:12px}
-.chips{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 10px}
-.themes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
-.th{padding:14px 8px 6px;border:1px solid var(--trait);border-radius:3px;background:#48484c;color:var(--tx);font-size:12px}
-.th:hover{border-color:#77777d}
-.th[aria-pressed=true]{border-color:#6aa9ee;box-shadow:0 0 0 1px #6aa9ee}
-.th span{display:block;margin-bottom:10px;padding:6px 4px;font-family:var(--w-font);background:var(--w-bg);color:var(--w-fg);border-radius:calc(var(--w-r)*.4);box-shadow:var(--w-line);font-size:13px;font-weight:600}
-#toast{position:fixed;left:50%;bottom:38px;transform:translateX(-50%);opacity:0;background:#f2f2f3;color:#1b1b1c;padding:7px 12px;border-radius:3px;pointer-events:none;transition:opacity .15s;z-index:99;max-width:90vw}
-#toast.show{opacity:1}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.themes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:16px}
+.th{padding:16px 8px 8px;border:1px solid var(--trait);border-radius:14px;background:#333336;color:var(--tx);font-size:12px;transition:border-color .16s,box-shadow .2s,scale .28s var(--rebond)}
+.th:hover{border-color:#6a6a6f} .th:hover span{translate:0 -2px}
+.th[aria-pressed=true]{border-color:#fff;box-shadow:0 0 0 1px #fff}
+.th span{display:block;margin-bottom:12px;padding:7px 3px;font-family:var(--w-font);background:var(--w-bg);color:var(--w-fg);border-radius:calc(var(--w-r)*.4);box-shadow:var(--w-line);font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;transition:translate .28s var(--rebond)}
+#toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);translate:0 14px;scale:.94;opacity:0;padding:11px 18px;border-radius:14px;font-weight:500;pointer-events:none;transition:opacity .18s,translate .34s var(--rebond),scale .34s var(--rebond);z-index:99;max-width:90vw;background:rgba(44,44,47,.88);backdrop-filter:blur(16px) saturate(170%);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),inset 0 0 0 1px rgba(255,255,255,.07),0 14px 40px rgba(0,0,0,.45)}
+#toast.show{opacity:1;translate:0 0;scale:1}
 
-.top{display:flex;align-items:center;gap:8px;padding:0 10px;background:var(--barre);border-bottom:1px solid #111;min-width:0}
-.top .sep{width:1px;height:18px;background:var(--trait)}
-.seg{display:flex;border:1px solid #4a4a4e;border-radius:3px;overflow:hidden}
-.seg button{border:0;border-left:1px solid #4a4a4e;background:none;height:24px;padding:0 10px;color:var(--mut);white-space:nowrap}
-.seg button:first-child{border-left:0}
-.seg button:hover{color:var(--tx)}
-.seg button[aria-pressed=true]{background:#505055;color:#fff}
+/* ---------- Aperçu ---------- */
+.top{display:flex;align-items:center;gap:8px;min-width:0}
 .top .end{margin-left:auto}
-.ib{width:28px;padding:0}
-#main{display:grid;place-items:center;padding:20px;min-width:0;min-height:0;overflow:hidden}
-#stageWrap{position:relative;overflow:hidden;box-shadow:0 0 0 1px #000}
-#stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;overflow:hidden;font-family:var(--w-font);background:#46484b center/cover no-repeat}
-.deck{display:flex;flex-wrap:wrap;align-items:center;gap:2px;padding:6px 10px;background:var(--barre);border-top:1px solid #111;color:var(--mut)}
-.pad{display:flex;align-items:center;gap:5px;height:26px;padding:0 5px;border:1px solid transparent;border-radius:3px;background:none;color:var(--tx)}
-.pad .i{color:var(--c,var(--mut))}
-.pad:hover{background:var(--survol)}
-.pad.on{background:#505055}
+.ib{width:34px;height:34px;padding:0}
+#undo:not(:disabled):hover .i{translate:-2px 0} #redo:not(:disabled):hover .i{translate:2px 0}
+#main{display:grid;place-items:center;padding:12px 0;min-width:0;min-height:0;overflow:hidden}
+#stageWrap{position:relative;overflow:hidden;border-radius:14px;box-shadow:0 0 0 1px rgba(255,255,255,.09)}
+#stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;overflow:hidden;font-family:var(--w-font);background:#48484b center/cover no-repeat}
+.deck{display:flex;flex-wrap:wrap;justify-content:center;gap:2px;justify-self:center;max-width:100%;padding:5px;border-radius:18px}
+.pad{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:58px;padding:7px 6px 6px;border:0;border-radius:13px;background:none;color:var(--mut);font-size:11px;line-height:1.2;white-space:nowrap;transition:background-color .16s,color .16s,scale .28s var(--rebond)}
+.pad .i{color:var(--c,var(--tx))}
+.pad:hover{background:rgba(255,255,255,.07);color:var(--tx)} .pad:hover .i{scale:1.18;translate:0 -2px}
+.pad.on{background:rgba(255,255,255,.1);color:var(--tx)} .pad.on .i{animation:bat .9s ease-in-out infinite}
 
-@media (max-width:1180px){.app{grid-template-columns:44px minmax(0,1fr) 300px} .rail button{padding:0 12px;font-size:0;gap:0} .tl{display:none} .top{gap:5px} .top>*{flex:none} .top .seg button,.top .btn:not(.ib){padding:0 7px} .top .sep{display:none}}
+@media (max-width:1180px){.app{grid-template-columns:minmax(0,1fr) 348px} .rail{gap:8px;padding:0 12px} .tabs>button{padding:0 11px;gap:6px} .tabs>button .i{display:none} .regie{padding-left:12px} .panel{margin:0 12px 12px} .pad{min-width:40px;padding:7px 4px 6px;font-size:10.5px} .th span{font-size:11px}}
 @media (max-width:820px){
   .app{display:block;height:auto}
-  .regie{height:62vh}
-  .rail{flex-direction:row;padding:0;overflow-x:auto;border:0}
-  .rail .bas{margin:0}
-  .top,.deck{overflow-x:auto;flex-wrap:nowrap} .top>*,.deck>*{flex:none}
-  .panel{overflow:visible;border:0} .etat{display:none}
+  .rail{height:60px} .tabs{overflow-x:auto;scrollbar-width:none} .tabs>button{flex:none} .rail .fin{display:none}
+  .regie{height:62vh;padding:0 12px} .top{overflow-x:auto} .top>*{flex:none} .deck{flex-wrap:nowrap;overflow-x:auto;justify-content:start} .pad{flex:none}
+  .panel{overflow:visible;margin:14px 12px}
 }
+@media (prefers-reduced-motion:reduce){body.edit :is(.rail,.panel,.top,.deck,#toast,.rail *,.panel *,.top *,.deck *),body.edit .panel :is(*,::before,::after,::details-content){animation:none!important;transition:none!important}}
 
 /* ---------- Mode overlay (OBS) ---------- */
 body.overlay{background:transparent;overflow:hidden}
-body.overlay :is(.rail,.panel,.top,.deck,.etat){display:none}
+body.overlay :is(.rail,.panel,.top,.deck){display:none}
 body.overlay{user-select:none}
-body.overlay :is(.app,.regie){display:block;height:100vh}
+body.overlay :is(.app,.regie){display:block;height:100vh;padding:0}
 body.overlay #main{position:fixed;inset:0;padding:0;display:block}
 body.overlay #stageWrap{position:absolute;left:0;top:0;box-shadow:none;border-radius:0;overflow:visible}
 body.overlay #stage{background:none;overflow:visible}
@@ -168,15 +217,15 @@ body.overlay .rz,body.overlay .guide{display:none!important}
 /* ---------- Blocs ---------- */
 .widget{position:absolute;z-index:3}
 .widget.off{display:none}
-.widget.blur{z-index:1}
+.widget.zone{z-index:1}
 .ghost,.tag,.rz,.guide{display:none}
 body.edit .widget{outline:2px solid rgba(255,255,255,.22);outline-offset:3px;cursor:move;touch-action:none}
 body.edit .widget:hover{outline-color:rgba(255,255,255,.7)}
-body.edit .widget.sel{outline:3px solid #5b9fe8}
-body.edit .widget:is(:hover,.sel)>.tag,body.test .tag{display:block;position:absolute;left:-5px;top:-42px;padding:0 10px;background:#5b9fe8;color:#fff;font:500 22px/34px "Segoe UI",system-ui,sans-serif;white-space:nowrap}
-body.edit .widget:not(.sel):hover>.tag{background:#55555a}
+body.edit .widget.sel{outline:4px solid #fff}
+body.edit .widget:is(:hover,.sel)>.tag,body.test .tag{display:block;position:absolute;left:-5px;top:-42px;padding:0 10px;background:#fff;color:#161617;font:600 22px/34px "Segoe UI",system-ui,sans-serif;white-space:nowrap}
+body.edit .widget:not(.sel):hover>.tag{background:#55555a;color:#fff}
 body.edit .low>.tag,body.test .low>.tag{top:auto!important;bottom:-42px}
-body.edit .sel>.rz{display:block;position:absolute;right:-13px;bottom:-13px;width:20px;height:20px;background:#fff;border:3px solid #5b9fe8;cursor:nwse-resize;z-index:2}
+body.edit .sel>.rz{display:block;position:absolute;right:-13px;bottom:-13px;width:20px;height:20px;background:#fff;border:3px solid #161617;cursor:nwse-resize;z-index:2}
 body.edit .ghost,body.test .ghost{display:block;position:absolute;inset:0;border-radius:var(--w-r);background:rgba(0,0,0,.18)}
 .guide{position:absolute;background:#e24c9a;z-index:9;pointer-events:none}
 #gx{top:0;width:3px;height:100%} #gy{left:0;height:3px;width:100%}
@@ -214,10 +263,6 @@ body.edit #chat{background:rgba(0,0,0,.14)}
 .emote{height:1.55em;vertical-align:middle;margin:-.25em .06em}
 @keyframes pop{from{opacity:0;transform:translateY(16px) scale(.96)}}
 
-.widget.blur{border-radius:22px;background:linear-gradient(135deg,#2a2c35,#1a1b20)}
-.bv{position:absolute;inset:0;border-radius:inherit;overflow:hidden;display:none}
-.widget.blur.live .bv{display:block}
-.bv video{position:absolute;width:var(--sw,1920px);height:var(--sh,1080px);max-width:none;object-fit:fill;filter:blur(var(--fx,18px))}
 
 #music{height:112px}
 #music .card{position:absolute;inset:0;display:flex;align-items:center;gap:18px;padding:12px;opacity:0;transform:translateY(-14px) scale(.96);transition:opacity .4s ease,transform .55s cubic-bezier(.3,1.3,.5,1)}
@@ -274,6 +319,7 @@ body.edit .item.image.bad{background:rgba(255,89,100,.35)}
 .banner .p{border-radius:0;padding:.45em 0;box-shadow:var(--w-line);white-space:nowrap;display:flex;width:max-content;min-width:200%;animation:defile var(--t,30s) linear infinite}
 .banner span{flex:none;width:50%;min-width:max-content;padding-right:3em;font-weight:600}
 @keyframes defile{to{transform:translateX(-50%)}}
+.zone .c{width:100%;height:100%;border-radius:22px}
 .cam .c{width:100%;height:100%;border-radius:min(28px,var(--w-r));box-shadow:0 0 0 6px var(--accent),var(--w-sh)}
 .cam .nm2{position:absolute;left:50%;bottom:0;transform:translate(-50%,50%);padding:.25em .9em;background:var(--accent);color:var(--on-accent);border-radius:min(.5em,var(--w-r));font-weight:650;white-space:nowrap}
 .cam .nm2:empty{display:none}
@@ -347,20 +393,21 @@ body.test .widget{outline:2px dashed rgba(255,255,255,.4);outline-offset:4px}
 <body>
 <div class="app">
 
-  <nav class="rail" aria-label="Réglages">
+  <header class="rail">
     <h1>Overlay Twitch</h1>
-    <button data-tab="connexion" title="Connexion">Connexion</button>
-    <button data-tab="blocs" title="Blocs">Blocs</button>
-    <button data-tab="style" title="Style">Style</button>
-    <button data-tab="alertes" title="Alertes">Alertes</button>
-    <button data-tab="chat" title="Chat">Chat</button>
-    <button data-tab="musique" title="Musique">Musique</button>
-    <button data-tab="flou" title="Flou">Flou</button>
-    <button data-tab="ecrans" title="Écrans">Écrans</button>
-    <button data-tab="obs" title="OBS">OBS</button>
-    <button data-tab="telephone" title="Téléphone" hidden>Téléphone</button>
-    <button data-tab="application" title="Application" class="bas" hidden>Application</button>
-  </nav>
+    <nav class="tabs gl verre" aria-label="Réglages">
+      <button data-tab="connexion">Connexion<span class="pas-kick pas-site"><span class="dot" id="d-irc"></span></span><span class="pas-twitch"><span class="dot" data-dot="site"></span></span></button>
+      <button data-tab="blocs">Blocs</button>
+      <button data-tab="style">Style</button>
+      <button data-tab="ecrans">Écrans</button>
+      <button data-tab="obs">OBS</button>
+      <button data-tab="telephone" hidden>Téléphone</button>
+    </nav>
+    <div class="fin">
+      <button class="btn" id="obsPill"><span class="dot"></span><span>Relier à OBS</span></button>
+      <button class="btn quiet ib" data-tab="application" title="Application" aria-label="Application" hidden></button>
+    </div>
+  </header>
 
   <aside class="panel">
 
@@ -373,6 +420,7 @@ body.test .widget{outline:2px dashed rgba(255,255,255,.4);outline-offset:4px}
       <div class="row pas-twitch"><span class="dot" id="d-site"></span><span id="s-site">Pas encore relié</span></div>
       <div class="row pas-twitch"><button class="btn mini" id="siteRetry">Réessayer</button></div>
 
+      <div data-site="twitch">
       <h3>Twitch</h3>
       <p>Le nom de ta chaîne suffit pour le chat, les subs, les raids et les bits.</p>
       <label>Chaîne Twitch
@@ -393,31 +441,38 @@ body.test .widget{outline:2px dashed rgba(255,255,255,.4);outline-offset:4px}
           <input type="text" data-b="clientId" placeholder="coller le Client ID" autocomplete="off" spellcheck="false">
         </label>
         <ol>
-          <li>Va sur <code>dev.twitch.tv/console</code> et clique sur « Enregistrer votre application ».</li>
-          <li>URL de redirection OAuth : <code class="redirect"></code> <button class="btn mini copyRedirect">Copier</button></li>
-          <li>Type de client : Public. Catégorie : Broadcaster Suite ou Other.</li>
-          <li>Copie l’ID client ici, puis clique sur « Se connecter avec Twitch » avec le compte de ta chaîne.</li>
+          <li>Va sur <code>dev.twitch.tv/console</code> et clique sur « Enregistrer votre application ».</li>
+          <li>URL de redirection OAuth : <code class="redirect"></code> <button class="btn mini copyRedirect">Copier</button></li>
+          <li>Type de client : Public. Catégorie : Broadcaster Suite ou Other.</li>
+          <li>Copie l’ID client ici, puis clique sur « Se connecter avec Twitch » avec le compte de ta chaîne.</li>
         </ol>
       </details>
 
+      </div>
+
+      <div data-site="kick">
       <h3>Kick</h3>
-      <p>Le nom de ta chaîne suffit : chat, subs, raids, points de chaîne, Kicks et compteurs.</p>
+      <p>Le nom de ta chaîne suffit : chat, subs, raids, points de chaîne, Kicks et compteurs.</p>
       <label>Chaîne Kick <input id="kick" type="text" data-b="kick" placeholder="ton_pseudo" autocomplete="off" spellcheck="false"></label>
 
+      </div>
+
+      <div data-site="site">
       <h3>Autre site</h3>
       <p>Pour un outil qui envoie les événements de ton live à une adresse WebSocket. Le guide donne la forme des messages.</p>
       <label>Adresse <input id="siteUrl" type="text" data-b="site.url" placeholder="ws://localhost:1234" autocomplete="off" spellcheck="false"></label>
+      </div>
     </section>
 
     <section data-panel="blocs" hidden>
       <h2>Blocs</h2>
-      <p>Glisse les blocs dans l’aperçu. Coin blanc : taille. Flèches : 1 px, avec Maj : 10 px.</p>
+      <p>Clique sur un bloc pour le régler, glisse-le dans l’aperçu pour le placer.</p>
       <ul class="list">
-        <li data-pick="alert"><label class="chk"><input type="checkbox" data-b="@alert.on"> Alertes</label><button class="btn mini quiet" data-go="alertes">Régler</button></li>
-        <li data-pick="chat"><label class="chk"><input type="checkbox" data-b="@chat.on"> Chat</label><button class="btn mini quiet" data-go="chat">Régler</button></li>
-        <li data-pick="music"><label class="chk"><input type="checkbox" data-b="@music.on"> Musique</label><button class="btn mini quiet" data-go="musique">Régler</button></li>
-        <li data-pick="goal"><label class="chk"><input type="checkbox" data-b="@goal.on"> Objectif</label><button class="btn mini quiet" data-go="goal">Régler</button></li>
-        <li data-pick="poll"><label class="chk"><input type="checkbox" data-b="@poll.on"> Sondage du chat</label><button class="btn mini quiet" data-go="chat">Régler</button></li>
+        <li data-pick="alert"><button class="nm" data-go="alertes">Alertes</button><input type="checkbox" data-b="@alert.on" aria-label="Afficher : Alertes"></li>
+        <li data-pick="chat"><button class="nm" data-go="chat">Chat</button><input type="checkbox" data-b="@chat.on" aria-label="Afficher : Chat"></li>
+        <li data-pick="music"><button class="nm" data-go="musique">Musique</button><input type="checkbox" data-b="@music.on" aria-label="Afficher : Musique"></li>
+        <li data-pick="goal"><button class="nm" data-go="objectif">Objectif</button><input type="checkbox" data-b="@goal.on" aria-label="Afficher : Objectif"></li>
+        <li data-pick="poll"><button class="nm" data-go="sondage">Sondage et tirage</button><input type="checkbox" data-b="@poll.on" aria-label="Afficher : Sondage et tirage"></li>
       </ul>
       <ul class="list" id="items" hidden></ul>
       <h3>Ajouter</h3>
@@ -431,10 +486,24 @@ body.test .widget{outline:2px dashed rgba(255,255,255,.4);outline-offset:4px}
       </div>
       <label class="chk en-vertical"><input type="checkbox" id="zonesOn"> Montrer ce que TikTok recouvre (environ)</label>
 
+      <div id="models">
+        <h3>Modèles</h3>
+        <p>Place les blocs d’un coup. Ctrl+Z revient en arrière.</p>
+        <div class="row" id="presets"></div>
+      </div>
+      <h3>Disposition</h3>
+      <div class="row">
+        <button class="btn" id="copyFmt">Copier l’autre format</button>
+        <button class="btn" id="reset">Réinitialiser</button>
+      </div>
+    </section>
+
+    <section data-panel="bloc" hidden>
       <div id="form-item" hidden>
-        <h3 id="itemName"></h3>
+        <h2><button class="ret" title="Retour aux blocs" aria-label="Retour aux blocs"></button><span id="itemName"></span></h2>
         <p data-for="social">Une ligne par réseau, elles tournent toutes les 6 secondes.</p>
         <p data-for="cam">Cadre vide à poser autour de ta webcam.</p>
+        <p data-for="zone">Cache une partie de l’écran, comme un code ou une adresse. À 0 %, on ne voit rien au travers.</p>
         <p data-for="combo">Apparaît quand la même emote revient dans 3 messages de suite.</p>
         <p data-for="cta">Une ligne par message, elles tournent toutes les 6 secondes.</p>
         <p data-for="serie">Apparaît pendant qu’une personne envoie le même cadeau plusieurs fois de suite.</p>
@@ -446,7 +515,7 @@ body.test .widget{outline:2px dashed rgba(255,255,255,.4);outline-offset:4px}
         <label class="rng" data-for="topgift toplike"><span>Places</span><output data-u=""></output><input data-i="n" type="range" min="1" max="10" step="1"></label>
         <label data-for="text social banner cam count cta">Texte <textarea data-i="text" rows="2" spellcheck="false"></textarea></label>
         <div data-for="text social banner">
-          <p style="margin-bottom:8px">Insérer une info en direct :</p>
+          <p style="margin-bottom:8px">Insérer une info en direct :</p>
           <div class="chips" id="chips"></div>
         </div>
         <label data-for="discord">Invitation <input data-i="url" type="text" placeholder="discord.gg/…" spellcheck="false"></label>
@@ -454,18 +523,23 @@ body.test .widget{outline:2px dashed rgba(255,255,255,.4);outline-offset:4px}
         <div class="row pc" data-for="image"><button class="btn mini" data-pc="image">Choisir sur le PC</button></div>
         <div data-for="count">
           <label>Commande <input data-i="cmd" type="text" maxlength="20" spellcheck="false"></label>
-          <p>Toi et tes modos : <code>!commande</code> ajoute 1, <code>!commande -1</code> retire, <code>!commande =0</code> remet à zéro.</p>
+          <p>Toi et tes modos : <code>!commande</code> ajoute 1, <code>!commande -1</code> retire, <code>!commande =0</code> remet à zéro.</p>
           <div class="row"><button class="btn mini" data-count="-1">−1</button><button class="btn mini" data-count="+1">+1</button><button class="btn mini" data-count="=0">Remettre à 0</button></div>
         </div>
         <label class="rng" data-for="text discord social banner cam count events combo likes viewers topgift toplike lastgift serie wish join bilan cta bocal hearts"><span>Taille</span><output data-u=" px"></output><input data-i="s" type="range" min="14" max="200" step="1"></label>
-        <label class="rng" data-for="image banner cam bocal hearts"><span>Largeur</span><output data-u=" px"></output><input data-i="w" type="range" min="40" max="1920" step="10"></label>
-        <label class="rng" data-for="cam bocal hearts"><span>Hauteur</span><output data-u=" px"></output><input data-i="h" type="range" min="40" max="1080" step="10"></label>
-        <label data-for="text">Couleur <input data-i="color" type="color"></label>
+        <label class="rng" data-for="image banner cam bocal hearts zone"><span>Largeur</span><output data-u=" px"></output><input data-i="w" type="range" min="40" max="1920" step="10"></label>
+        <label class="rng" data-for="cam bocal hearts zone"><span>Hauteur</span><output data-u=" px"></output><input data-i="h" type="range" min="40" max="1080" step="10"></label>
+        <label class="rng" data-for="zone"><span>Transparence</span><output data-u=" %"></output><input data-i="tr" type="range" min="0" max="100" step="5"></label>
+        <label data-for="text zone">Couleur <input data-i="color" type="color"></label>
         <label class="chk" data-for="text"><input data-i="bg" type="checkbox"> Fond</label>
       </div>
+      <p>Coin blanc : taille. Flèches : 1 px, avec Maj : 10 px.</p>
+      <div class="row"><button class="btn danger" id="delItem">Supprimer ce bloc</button></div>
+    </section>
 
+    <section data-panel="objectif" hidden>
       <div id="form-goal">
-        <h3>Objectif</h3>
+        <h2><button class="ret" title="Retour aux blocs" aria-label="Retour aux blocs"></button>Objectif</h2>
         <div class="pas-kick pas-site">
         <label>Compter
           <select data-b="target.kind">
@@ -499,17 +573,6 @@ body.test .widget{outline:2px dashed rgba(255,255,255,.4);outline-offset:4px}
         </div>
         <label class="rng"><span>Taille</span><output data-u=" %"></output><input data-b="@goal.s" data-pct type="range" min="40" max="250" step="5"></label>
       </div>
-
-      <div id="models">
-        <h3>Modèles</h3>
-        <p>Place les blocs d’un coup. « Annuler » revient en arrière.</p>
-        <div class="row" id="presets"></div>
-      </div>
-      <h3>Disposition</h3>
-      <div class="row">
-        <button class="btn" id="copyFmt">Copier l’autre format</button>
-        <button class="btn" id="reset">Réinitialiser</button>
-      </div>
     </section>
 
     <section data-panel="style" hidden>
@@ -534,7 +597,7 @@ body.test .widget{outline:2px dashed rgba(255,255,255,.4);outline-offset:4px}
     </section>
 
     <section data-panel="alertes" hidden>
-      <h2>Alertes</h2>
+      <h2><button class="ret" title="Retour aux blocs" aria-label="Retour aux blocs"></button>Alertes</h2>
       <div id="types"></div>
       <h3>Général</h3>
       <label class="rng"><span>Durée</span><output data-u=" s"></output><input data-b="hold" type="range" min="3" max="15" step="1"></label>
@@ -550,9 +613,9 @@ body.test .widget{outline:2px dashed rgba(255,255,255,.4);outline-offset:4px}
     </section>
 
     <section data-panel="chat" hidden>
-      <h2>Chat</h2>
+      <h2><button class="ret" title="Retour aux blocs" aria-label="Retour aux blocs"></button>Chat</h2>
       <label class="rng"><span>Taille du texte</span><output data-u=" %"></output><input data-b="@chat.s" data-pct type="range" min="60" max="180" step="5"></label>
-      <label class="rng"><span title="0 : les messages restent">Disparition</span><output data-u=" s"></output><input data-b="fade" type="range" min="0" max="120" step="5"></label>
+      <label class="rng"><span title="0 : les messages restent">Disparition</span><output data-u=" s"></output><input data-b="fade" type="range" min="0" max="120" step="5"></label>
       <label class="chk"><input data-b="chatOpt.emotes" type="checkbox"> Emotes 7TV, BTTV et FFZ</label>
       <label class="chk"><input data-b="chatOpt.roles" type="checkbox"> Rôles (modo, VIP, sub)</label>
       <label class="chk pas-twitch pas-kick"><input data-b="chatOpt.avatars" type="checkbox"> Photos de profil</label>
@@ -562,9 +625,13 @@ body.test .widget{outline:2px dashed rgba(255,255,255,.4);outline-offset:4px}
       <label>Mots cachés <input data-b="chatOpt.words" type="text" spellcheck="false"></label>
       <div class="row"><button id="clearChat" class="btn">Vider le chat</button></div>
 
+    </section>
+
+    <section data-panel="sondage" hidden>
+      <h2><button class="ret" title="Retour aux blocs" aria-label="Retour aux blocs"></button>Sondage et tirage</h2>
       <h3>Sondage</h3>
-      <p>Vote en tapant 1, 2, 3… dans le chat. Durée : 2 minutes.</p>
-      <label>Question | choix <input id="pollTxt" type="text" placeholder="Quel jeu ce soir ? | Minecraft | Roblox"></label>
+      <p>Vote en tapant 1, 2, 3… dans le chat. Durée : 2 minutes.</p>
+      <label>Question | choix <input id="pollTxt" type="text" placeholder="Quel jeu ce soir ? | Minecraft | Roblox"></label>
       <div class="row">
         <button class="btn" id="pollGo">Lancer</button>
         <button class="btn" id="pollStop">Terminer</button>
@@ -585,7 +652,7 @@ body.test .widget{outline:2px dashed rgba(255,255,255,.4);outline-offset:4px}
     </section>
 
     <section data-panel="musique" hidden>
-      <h2>Musique</h2>
+      <h2><button class="ret" title="Retour aux blocs" aria-label="Retour aux blocs"></button>Musique</h2>
       <label>Source
         <select id="musicSrc" data-b="music.source">
           <option value="pc" id="optPc">Ce PC (Spotify, Deezer, YouTube, VLC…)</option>
@@ -594,10 +661,10 @@ body.test .widget{outline:2px dashed rgba(255,255,255,.4);outline-offset:4px}
           <option value="local">Plugin Tuna</option>
         </select>
       </label>
-      <div class="row" id="s-sp">Aucune lecture</div>
+      <div class="row"><span class="dot" id="d-sp"></span><span id="s-sp">Aucune lecture</span></div>
 
       <div id="src-pc" hidden>
-        <p>Rien à connecter : lit ce que Windows affiche dans ses commandes de lecture.</p>
+        <p>Rien à connecter : lit ce que Windows affiche dans ses commandes de lecture.</p>
         <label>Logiciel <select data-b="musicOpt.app" id="musicApp"><option value="">Celui qui joue</option></select></label>
       </div>
       <div id="src-spotify">
@@ -611,10 +678,10 @@ body.test .widget{outline:2px dashed rgba(255,255,255,.4);outline-offset:4px}
         <details>
           <summary>Comment obtenir le Client ID</summary>
           <ol>
-            <li>Va sur <code>developer.spotify.com/dashboard</code> et crée une application avec « Web API » coché.</li>
-            <li>URL de redirection : <code class="redirect" data-sp></code> <button class="btn mini copyRedirect" data-sp>Copier</button></li>
-            <li>Dans « User Management », ajoute le compte Spotify que tu écoutes, sinon Spotify répond « accès refusé ».</li>
-            <li>Colle l’ID client ici, puis clique sur « Se connecter avec Spotify ».</li>
+            <li>Va sur <code>developer.spotify.com/dashboard</code> et crée une application avec « Web API » coché.</li>
+            <li>URL de redirection : <code class="redirect" data-sp></code> <button class="btn mini copyRedirect" data-sp>Copier</button></li>
+            <li>Dans « User Management », ajoute le compte Spotify que tu écoutes, sinon Spotify répond « accès refusé ».</li>
+            <li>Colle l’ID client ici, puis clique sur « Se connecter avec Spotify ».</li>
           </ol>
         </details>
       </div>
@@ -626,7 +693,7 @@ body.test .widget{outline:2px dashed rgba(255,255,255,.4);outline-offset:4px}
           <summary>Comment faire marcher Deezer, Apple Music et les autres</summary>
           <ol>
             <li>Crée un compte sur last.fm, puis une clé d’API gratuite sur <code>last.fm/api/account/create</code>.</li>
-            <li>Connecte ton lecteur à Last.fm pour qu’il envoie ce que tu écoutes (le « scrobbling ») : l’application Last.fm Scrobbler pour les lecteurs de bureau comme Apple Music, l’extension Web Scrobbler pour Deezer, YouTube Music, Tidal ou un lecteur web.</li>
+            <li>Connecte ton lecteur à Last.fm pour qu’il envoie ce que tu écoutes (le « scrobbling ») : l’application Last.fm Scrobbler pour les lecteurs de bureau comme Apple Music, l’extension Web Scrobbler pour Deezer, YouTube Music, Tidal ou un lecteur web.</li>
             <li>Colle ton pseudo et la clé ici. Cette source n’a pas de barre de progression, et un petit délai est normal.</li>
           </ol>
         </details>
@@ -638,8 +705,8 @@ body.test .widget{outline:2px dashed rgba(255,255,255,.4);outline-offset:4px}
           <summary>Comment faire</summary>
           <ol>
             <li>Installe le plugin Tuna dans OBS (Windows ou Linux).</li>
-            <li>Dans Tuna, active le serveur web local sur le port 1608 et choisis ta source : « Windows Media Control » pour la plupart des lecteurs, ou le script navigateur de Tuna pour Deezer.</li>
-            <li>Tuna ne gère pas Apple Music sur Mac : utilise Last.fm dans ce cas.</li>
+            <li>Dans Tuna, active le serveur web local sur le port 1608 et choisis ta source : « Windows Media Control » pour la plupart des lecteurs, ou le script navigateur de Tuna pour Deezer.</li>
+            <li>Tuna ne gère pas Apple Music sur Mac : utilise Last.fm dans ce cas.</li>
           </ol>
         </details>
       </div>
@@ -647,35 +714,15 @@ body.test .widget{outline:2px dashed rgba(255,255,255,.4);outline-offset:4px}
       <label>Présentation
         <select data-b="musicOpt.look"><option value="carte">Carte</option><option value="vinyle">Vinyle</option><option value="barre">Fine</option><option value="texte">Texte seul</option></select>
       </label>
-      <label class="rng"><span title="0 : toujours affichée">Masquer après</span><output data-u=" s"></output><input data-b="musicOpt.flash" type="range" min="0" max="60" step="5"></label>
+      <label class="rng"><span title="0 : toujours affichée">Masquer après</span><output data-u=" s"></output><input data-b="musicOpt.flash" type="range" min="0" max="60" step="5"></label>
       <label class="chk"><input data-b="musicOpt.tint" type="checkbox"> Couleur de la pochette</label>
-    </section>
-
-    <section data-panel="flou" hidden>
-      <h2>Zones floutées</h2>
-      <p>Sans caméra virtuelle active, la zone reste opaque : rien ne fuite.</p>
-      <ul class="list" id="blurs" hidden></ul>
-      <div class="row"><button id="addBlur" class="btn">Ajouter une zone</button></div>
-      <p id="blurInfo"></p>
-      <label class="rng"><span>Intensité</span><output data-u=" px"></output><input data-b="fx.px" type="range" min="4" max="60" step="1"></label>
-      <label>Caméra virtuelle <input type="text" data-b="fx.cam" placeholder="OBS Virtual Camera" autocomplete="off" spellcheck="false"></label>
-      <details>
-        <summary>Activer le flou dans OBS (une seule fois)</summary>
-        <ol>
-          <li>Dans OBS, clique sur « Configurer la caméra virtuelle » (sous « Démarrer la caméra virtuelle »), choisis le type de sortie « Source » et sélectionne ta capture de jeu, sans l’overlay. Il faut OBS 28 ou plus récent.</li>
-          <li>Clique sur « Démarrer la caméra virtuelle » et laisse-la active pendant le live.</li>
-          <li>Ta capture de jeu doit remplir tout le canevas 1920 × 1080 pour que les zones tombent au bon endroit.</li>
-          <li>Avec le lien de test, la ligne « Flou » en haut à gauche indique si la caméra est bien trouvée.</li>
-        </ol>
-        <p>Ici, les zones restent des aplats gris : le flou ne se voit que dans OBS.</p>
-      </details>
     </section>
 
     <section data-panel="ecrans" hidden>
       <h2>Écrans d’attente</h2>
       <div id="onAir" hidden>
-        <p>Affiché dans OBS en ce moment :</p>
-        <div class="seg" role="group" aria-label="À l’écran dans OBS">
+        <p>Affiché dans OBS en ce moment :</p>
+        <div class="seg gl" role="group" aria-label="À l’écran dans OBS">
           <button data-air="">Live</button><button data-air="debut">Début</button><button data-air="pause">Pause</button><button data-air="fin">Fin</button>
         </div>
         <p style="margin-top:8px">Visible tout de suite par tes viewers.</p>
@@ -689,15 +736,15 @@ body.test .widget{outline:2px dashed rgba(255,255,255,.4);outline-offset:4px}
         <button class="btn" id="cdGo">Lancer</button>
         <button class="btn" id="cdStop">Arrêter</button>
       </div>
-      <p>Subathon : ajoute du temps à chaque soutien (0 pour couper).</p>
-      <div class="duo">
-        <label>Min / sub <input type="number" min="0" max="600" data-b="add.sub"></label>
-        <label>Min / 100 bits <input type="number" min="0" max="600" data-b="add.bits"></label>
-        <label>Min / 100 pièces ou Kicks <input type="number" min="0" max="600" data-b="add.coins"></label>
+      <p>Subathon : minutes ajoutées à chaque soutien (0 pour couper).</p>
+      <div class="duo trio">
+        <label>1 sub <input type="number" min="0" max="600" data-b="add.sub"></label>
+        <label>100 bits <input type="number" min="0" max="600" data-b="add.bits"></label>
+        <label title="Pièces d’un autre site, ou Kicks">100 pièces <input type="number" min="0" max="600" data-b="add.coins"></label>
       </div>
       <details id="screenManual">
         <summary>Ajouter les écrans à la main</summary>
-        <p style="margin-top:8px">Une source « Navigateur » par écran, avec son lien (1920 × 1080, ou 1080 × 1920 si l’aperçu est en vertical) :</p>
+        <p style="margin-top:8px">Une source « Navigateur » par écran, avec son lien (1920 × 1080, ou 1080 × 1920 si l’aperçu est en vertical) :</p>
         <div class="row" id="screenLinks"></div>
       </details>
     </section>
@@ -707,20 +754,20 @@ body.test .widget{outline:2px dashed rgba(255,255,255,.4);outline-offset:4px}
       <div id="obsLocal" hidden>
         <h3>Dans OBS</h3>
         <ol>
-          <li>Ajoute une source « Navigateur » et colle le lien horizontal.</li>
-          <li>Taille : celle de ton écran (1920 × 1080).</li>
+          <li>Ajoute une source « Navigateur » et colle le lien horizontal.</li>
+          <li>Taille : celle de ton écran (1920 × 1080).</li>
         </ol>
         <h3>Dans TikTok Studio</h3>
         <ol>
           <li>Prends une scène verticale, ajoute une source «&nbsp;Lien&nbsp;» et colle le lien vertical.</li>
           <li>Étire-la sur tout l’écran (1080 × 1920).</li>
         </ol>
-        <p>Place l’overlay au-dessus des autres sources. Une seule fois : ensuite, il suit tes réglages en direct. Pour placer les blocs du vertical, clique sur « Vertical » au-dessus de l’aperçu.</p>
+        <p>Place l’overlay au-dessus des autres sources. Une seule fois : ensuite, il suit tes réglages en direct. Pour placer les blocs du vertical, clique sur « Vertical » au-dessus de l’aperçu.</p>
         <div class="row" id="s-vu"></div>
       </div>
       <details id="obsMore" hidden><summary>Liens de test</summary></details>
       <div id="obsWs">
-      <p>Relie cette page à OBS : elle installe l’overlay, puis chaque réglage s’y applique tout de suite. Plus besoin de recopier le lien.</p>
+      <p>Relie cette page à OBS : elle installe l’overlay, puis chaque réglage s’y applique tout de suite. Plus besoin de recopier le lien.</p>
       <div class="row" id="s-obs">Non relié</div>
       <div class="duo">
         <label>Mot de passe <input id="obsPass" type="password" autocomplete="off"></label>
@@ -737,17 +784,17 @@ body.test .widget{outline:2px dashed rgba(255,255,255,.4);outline-offset:4px}
       <details open>
         <summary>Où trouver le mot de passe</summary>
         <ol>
-          <li>Dans OBS (28 ou plus récent), ouvre « Outils », puis « Paramètres du serveur WebSocket ».</li>
-          <li>Coche « Activer le serveur WebSocket », puis clique sur « Afficher les informations de connexion ».</li>
+          <li>Dans OBS (28 ou plus récent), ouvre « Outils », puis « Paramètres du serveur WebSocket ».</li>
+          <li>Coche « Activer le serveur WebSocket », puis clique sur « Afficher les informations de connexion ».</li>
           <li>Copie le mot de passe ici. Il reste dans ce navigateur, sur ce PC.</li>
-          <li>Si le navigateur demande l’accès au réseau local, accepte. Safari ne le permet pas : prends Chrome, Edge ou Firefox.</li>
+          <li>Si le navigateur demande l’accès au réseau local, accepte. Safari ne le permet pas : prends Chrome, Edge ou Firefox.</li>
         </ol>
       </details>
 
       </div>
       <div id="obsLinks">
       <h3 id="obsLinksT">Sans relier OBS</h3>
-      <p id="obsLinksP">Ajoute une source « Navigateur » et colle le lien. Il contient ton jeton Twitch : ne le montre à personne, et recopie-le après chaque changement.</p>
+      <p id="obsLinksP">Ajoute une source « Navigateur » et colle le lien. Il contient ton jeton Twitch : ne le montre à personne, et recopie-le après chaque changement.</p>
       <label style="margin-bottom:4px;white-space:nowrap">Horizontal, 1920 × 1080</label>
       <div class="linkrow">
         <input id="obsLink" type="password" readonly aria-label="Lien OBS horizontal">
@@ -759,9 +806,9 @@ body.test .widget{outline:2px dashed rgba(255,255,255,.4);outline-offset:4px}
         <button id="copyLinkV" class="btn">Copier</button>
       </div>
       <div class="row" id="obsTest">
-        <button id="showLink" class="btn mini quiet">Afficher les liens</button>
-        <button id="copyTest" class="btn mini quiet">Lien de test</button>
-        <button id="copyTestV" class="btn mini quiet">Lien de test vertical</button>
+        <button id="showLink" class="btn mini">Afficher les liens</button>
+        <button id="copyTest" class="btn mini">Lien de test</button>
+        <button id="copyTestV" class="btn mini">Lien de test vertical</button>
       </div>
       <p id="obsTestP">Le lien de test montre les zones, l’état des connexions et lance une démo. Remets ensuite le lien normal.</p>
       </div>
@@ -769,22 +816,22 @@ body.test .widget{outline:2px dashed rgba(255,255,255,.4);outline-offset:4px}
 
     <section data-panel="telephone" hidden>
       <h2>Téléphone</h2>
-      <p>Pilote l’overlay depuis l’appli Android, sur le même Wi-Fi que ce PC.</p>
+      <p>Pilote l’overlay depuis l’appli Android, sur le même Wi‑Fi que ce PC.</p>
       <label class="chk"><input type="checkbox" id="telOn"> Autoriser mes téléphones</label>
       <p id="telErr" role="alert" hidden></p>
       <div id="telPlus" hidden>
         <p>Si Windows demande l’autorisation, clique sur «&nbsp;Autoriser&nbsp;».</p>
         <div class="row"><button class="btn primary" id="telCode">Associer un téléphone</button></div>
         <div id="telSaisie" hidden>
-          <p>Tape ce code dans l’appli :</p>
+          <p>Tape ce code dans l’appli :</p>
           <div class="telcode" id="telTexte"></div>
           <p>Il marche une seule fois, encore <span id="telReste"></span>. Ne le montre pas en live.</p>
         </div>
-        <p>Adresse de ce PC : <code id="telIp"></code></p>
+        <p>Adresse de ce PC : <code id="telIp"></code></p>
         <h3>Téléphones associés</h3>
         <p id="telVide">Aucun pour l’instant.</p>
         <ul class="list" id="tels"></ul>
-        <p>Téléphone perdu ? Retire-le : il est coupé tout de suite.</p>
+        <p>Téléphone perdu ? Retire-le : il est coupé tout de suite.</p>
       </div>
     </section>
 
@@ -801,19 +848,16 @@ body.test .widget{outline:2px dashed rgba(255,255,255,.4);outline-offset:4px}
 
   <main class="regie">
     <div class="top">
-      <div class="seg" role="group" aria-label="Format">
+      <div class="seg gl" role="group" aria-label="Format">
         <button data-ori="h">Horizontal</button><button data-ori="v">Vertical</button>
       </div>
-      <div class="seg" role="group" aria-label="Aperçu">
+      <div class="seg gl" role="group" aria-label="Aperçu">
         <button data-view="">Live</button><button data-view="debut">Début</button><button data-view="pause">Pause</button><button data-view="fin">Fin</button>
       </div>
-      <span class="sep"></span>
-      <button class="btn quiet ib" id="undo" title="Annuler (Ctrl+Z)" aria-label="Annuler" disabled></button>
+      <button class="btn quiet ib end" id="undo" title="Annuler (Ctrl+Z)" aria-label="Annuler" disabled></button>
       <button class="btn quiet ib" id="redo" title="Rétablir (Ctrl+Y)" aria-label="Rétablir" disabled></button>
-      <span class="sep"></span>
       <button class="btn quiet" id="bgBtn" title="Mettre une capture de ton jeu derrière l’aperçu">Image de fond</button>
       <input type="file" id="bgFile" accept="image/*" hidden>
-      <button class="btn end" id="obsPill"><span class="dot"></span><span>Relier à OBS</span></button>
     </div>
 
     <div id="main">
@@ -855,15 +899,9 @@ body.test .widget{outline:2px dashed rgba(255,255,255,.4);outline-offset:4px}
       </div>
     </div>
 
-    <div class="deck" id="deck" role="group" aria-label="Tester"></div>
+    <div class="deck verre" id="deck" role="group" aria-label="Tester une alerte"></div>
   </main>
 
-  <footer class="etat">
-    <button data-tab="connexion" class="pas-kick pas-site"><span class="dot" id="d-irc"></span><span data-st="irc">Chat</span></button>
-    <button data-tab="connexion" class="pas-twitch"><span class="dot" data-dot="site"></span><span data-st="site">Live</span></button>
-    <button data-tab="musique"><span class="dot" id="d-sp"></span><span data-st="sp">Musique</span></button>
-    <button data-tab="obs"><span class="dot" id="d-obs"></span><span data-st="obs">OBS</span></button>
-  </footer>
 </div>
 <input type="file" id="pcFile" hidden>
 <datalist id="cadeaux"></datalist>
@@ -914,8 +952,6 @@ const DEF = {
   musicOpt: { app: '', look: 'carte', flash: 0, tint: true },
   add: { sub: 0, bits: 0, coins: 0 },
   confetti: false,
-  blurs: [],
-  fx: { px: 18, cam: '' },
   vert: {
     compte: 'twitch',
     alert: { x: 280, y: 60, s: 1, on: true },
@@ -923,7 +959,7 @@ const DEF = {
     music: { x: 280, y: 200, s: 1, on: true },
     goal: { x: 280, y: 370, s: 1, on: false },
     poll: { x: 280, y: 520, s: 1, on: true },
-    items: [], blurs: []
+    items: []
   },
   target: { kind: 'followers', title: 'Objectif followers', from: 0, to: 100 },
   butLive: { kind: 'coins', title: 'Objectif cadeaux', from: 0, to: 1000, auto: true },
@@ -954,6 +990,7 @@ const ITEM = {
   count: { type: 'count', text: 'Morts', cmd: 'mort', x: 0, y: 0, s: 34 },
   banner: { type: 'banner', text: 'Bienvenue sur le live !', x: 0, y: 1020, w: 1920, s: 28 },
   cam: { type: 'cam', text: '', x: 0, y: 0, w: 480, h: 270, s: 24 },
+  zone: { type: 'zone', x: 0, y: 0, w: 400, h: 220, color: '#1e1e20', tr: 0 },
   combo: { type: 'combo', x: 0, y: 0, s: 48 },
   likes: { type: 'likes', x: 0, y: 0, s: 40 },
   viewers: { type: 'viewers', x: 0, y: 0, s: 34 },
@@ -968,7 +1005,7 @@ const ITEM = {
   bocal: { type: 'bocal', x: 0, y: 0, w: 260, h: 320, s: 44 },
   hearts: { type: 'hearts', x: 0, y: 0, w: 240, h: 560, s: 48 }
 };
-const ITEM_N = { text: 'Texte', image: 'Image', discord: 'Serveur Discord', social: 'Réseaux sociaux', events: 'Derniers événements', count: 'Compteur', banner: 'Bandeau défilant', cam: 'Cadre webcam', combo: 'Combo d’emotes',
+const ITEM_N = { text: 'Texte', image: 'Image', discord: 'Serveur Discord', social: 'Réseaux sociaux', events: 'Derniers événements', count: 'Compteur', banner: 'Bandeau défilant', cam: 'Cadre webcam', zone: 'Zone', combo: 'Combo d’emotes',
   likes: 'J’aime', viewers: 'Spectateurs', topgift: 'Top cadeaux', toplike: 'Top j’aime', lastgift: 'Dernier cadeau', serie: 'Combo de cadeaux', wish: 'Cadeau souhaité', bilan: 'Bilan du live', cta: 'Appel à l’action', join: 'Arrivées', bocal: 'Bocal à cadeaux', hearts: 'Pluie de cœurs' };
 const SANS_KICK = ['likes', 'toplike', 'hearts', 'join', 'serie']; // Kick n’envoie rien pour eux
 const dispo = t => !BLOCS_PLUS.includes(t) || horsTw() && !(compte() === 'kick' && SANS_KICK.includes(t));
@@ -997,11 +1034,14 @@ function load(raw) {
   if (!isObj(raw)) return;
   raw = copyOf(raw);
   if (isObj(raw.types)) { raw.types.resub ??= raw.types.sub; raw.types.giftN ??= raw.types.gift; } // anciens réglages
-  merge(cfg, raw);
+  for (const R of [raw, raw.vert]) if (isObj(R) && Array.isArray(R.blurs)) { // anciennes zones floutées : des blocs, opaques comme avant
+    const z = R.blurs.filter(b => isObj(b) && [b.x, b.y, b.w, b.h].every(Number.isFinite)).map(b => ({ type: 'zone', x: b.x, y: b.y, w: b.w, h: b.h })); delete R.blurs;
+    if (z.length) R.items = [...z, ...(Array.isArray(R.items) ? R.items : [])];
+  }
+  delete raw.fx; merge(cfg, raw);
   for (const L of [cfg, cfg.vert]) {
     L.items = L.items.filter(i => isObj(i) && Object.keys(ITEM).includes(i.type)).map(i => merge({ ...ITEM[i.type] }, i));
     if (!['twitch', 'kick', 'site'].includes(L.compte)) L.compte = 'twitch';
-    L.blurs = L.blurs.filter(b => isObj(b) && [b.x, b.y, b.w, b.h].every(Number.isFinite));
   }
   if (!Object.keys(SCREENS).includes(cfg.onAir)) cfg.onAir = '';
   if (!Object.keys(THEMES).includes(cfg.style.theme)) cfg.style.theme = DEF.style.theme;
@@ -1088,7 +1128,7 @@ function setSize() {
   ['twitch', 'kick', 'site'].forEach(c => document.body.classList.toggle('c-' + c, compte() === c));
   document.body.classList.toggle('screen', !!VIEW);
   stage.style.width = W + 'px'; stage.style.height = H + 'px';
-  stage.style.setProperty('--sw', W + 'px'); stage.style.setProperty('--sh', H + 'px');
+  stage.style.setProperty('--sh', H + 'px');
 }
 let k = 1;
 function fit() {
@@ -1113,12 +1153,6 @@ function applyLayout() {
       el.style.width = o.w + 'px'; el.style.height = o.h + 'px'; el.style.setProperty('--cs', o.s);
     } else el.style.transform = `scale(${o.s})`;
   }
-  stage.querySelectorAll('.widget.blur').forEach((el, i) => {
-    const b = L.blurs[i]; if (!b) return;
-    at(el, b); el.style.width = b.w + 'px'; el.style.height = b.h + 'px';
-    const v = el.querySelector('video');
-    v.style.left = -b.x + 'px'; v.style.top = -b.y + 'px';
-  });
   stage.querySelectorAll('.widget.item').forEach((el, i) => {
     const it = L.items[i]; if (!it) return;
     at(el, it);
@@ -1126,21 +1160,14 @@ function applyLayout() {
     if (it.h) el.style.height = it.h + 'px';
     if (it.s) el.style.fontSize = it.s + 'px';
     if (it.type === 'text') { el.style.color = it.color; el.classList.toggle('bg', it.bg); }
+    if (it.type === 'zone') { const c = el.querySelector('.c'); c.style.backgroundColor = it.color; c.style.opacity = 1 - it.tr / 100; }
   });
   musicEl.dataset.look = cfg.musicOpt.look;
   if (!cfg.musicOpt.tint) musicEl.style.removeProperty('--tint');
-  stage.style.setProperty('--fx', cfg.fx.px + 'px');
-  blurInfo();
-}
-function blurInfo() {
-  const b = selKey && selKey.startsWith('blur:') ? getObj(selKey) : null;
-  $('#blurInfo').textContent = b
-    ? `Zone choisie : x ${b.x}, y ${b.y}, taille ${b.w} × ${b.h} px`
-    : 'Choisis une zone sur l’aperçu pour voir ses coordonnées.';
 }
 function renderAll() {
-  relier(); applyStyle(); setSize(); fit(); renderBlurs(); renderItems(); renderGoal(); renderScreen(); renderPoll();
-  if (MODE === 'edit') { UIPUTS.forEach(f => f()); $$('[data-ori]').forEach(b => b.setAttribute('aria-pressed', b.dataset.ori === ORI)); $$('[data-view]').forEach(b => b.setAttribute('aria-pressed', b.dataset.view === VIEW)); $$('.th').forEach(b => b.setAttribute('aria-pressed', b.dataset.theme === cfg.style.theme)); showSrc(); }
+  relier(); applyStyle(); setSize(); fit(); renderItems(); renderGoal(); renderScreen(); renderPoll();
+  if (MODE === 'edit') { UIPUTS.forEach(f => f()); $$('[data-ori]').forEach(b => b.setAttribute('aria-pressed', b.dataset.ori === ORI)); $$('[data-view]').forEach(b => b.setAttribute('aria-pressed', b.dataset.view === VIEW)); marques(); $$('.th').forEach(b => b.setAttribute('aria-pressed', b.dataset.theme === cfg.style.theme)); showSrc(); }
 }
 
 /* ================= Textes, objectif, compte à rebours ================= */
@@ -1261,10 +1288,11 @@ const PATHS = {
   musique: 'M9 18V5.500L20 3.500V16M9 18a2.800 2.800 0 1 1-2.800-2.800A2.800 2.800 0 0 1 9 18zM20 16a2.800 2.800 0 1 1-2.800-2.800A2.800 2.800 0 0 1 20 16z',
   connexion: 'M12 11.500a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.500 20.500a7.500 7.500 0 0 1 15 0', blocs: 'M12 3 3 8l9 5 9-5zM3 12.500l9 5 9-5M3 17l9 5 9-5',
   style: 'M12 3s6.500 6.600 6.500 11a6.500 6.500 0 0 1-13 0C5.500 9.600 12 3 12 3z', alertes: 'M6 17v-6a6 6 0 0 1 12 0v6l1.500 1.500h-15zM10 21.500h4',
-  chat: 'M4 4.500h16V16h-9.500L6 20v-4H4z', flou: 'M3 3l18 18M9.500 5.900A9 9 0 0 1 12 5.500c5.500 0 9 6.500 9 6.500a17 17 0 0 1-2.700 3.400M6.300 7.500A16 16 0 0 0 3 12s3.500 6.500 9 6.500a9 9 0 0 0 4.500-1.200',
+  chat: 'M4 4.500h16V16h-9.500L6 20v-4H4z',
   ecrans: 'M3 4.500h18v12H3zM8 20.500h8M12 16.500v4', obs: 'M12 11v2M8.500 8.500a5 5 0 0 0 0 7M15.500 8.500a5 5 0 0 1 0 7M5.600 5.600a9 9 0 0 0 0 12.800M18.400 5.600a9 9 0 0 1 0 12.800',
   telephone: 'M7 2.500h10v19H7zM11 18.500h2',
-  application: 'M4 7h10M18 7h2M4 17h2M10 17h10M16 4.500v5M8 14.500v5', undo: 'M8 4 4 8l4 4M4 8h10a6 6 0 0 1 0 12h-3', redo: 'm16 4 4 4-4 4M20 8H10a6 6 0 0 0 0 12h3'
+  application: 'M4 7h10M18 7h2M4 17h2M10 17h10M16 4.500v5M8 14.500v5', objectif: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8z', sondage: 'M5 20v-9M12 20V4M19 20v-6', retour: 'm14.500 5-7 7 7 7', suppr: 'M5 7h14M10 7V4.500h4V7M7 7l1 13h8l1-13',
+  undo: 'M8 4 4 8l4 4M4 8h10a6 6 0 0 1 0 12h-3', redo: 'm16 4 4 4-4 4M20 8H10a6 6 0 0 0 0 12h3'
 };
 const icon = id => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${PATHS[id] || PATHS.sub}"/></svg>`;
 
@@ -1552,10 +1580,9 @@ function renderPoll() {
 /* ================= Statut ================= */
 function setStatus(id, state, text) {
   const d = $('#d-' + id), s = $('#s-' + id);
-  if (d) d.className = 'dot ' + state;
+  if (d) { d.className = 'dot ' + state; d.title = text || ''; }
   if (s) s.textContent = text;
-  const b = $(`[data-st="${id}"]`); if (b && text) b.textContent = text;
-  const e = $(`[data-dot="${id}"]`); if (e) e.className = 'dot ' + state;
+  const e = $(`[data-dot="${id}"]`); if (e) { e.className = 'dot ' + state; e.title = text || ''; }
   dbgLine(id, state, text);
 }
 
@@ -2292,7 +2319,7 @@ function testChat() {
 
 /* ================= Mode test dans OBS ================= */
 let DBG = null;
-const DBG_LABEL = { site: 'Live', irc: 'Chat', es: 'Follows', sp: 'Musique', fx: 'Flou' };
+const DBG_LABEL = { site: 'Live', irc: 'Chat', es: 'Follows', sp: 'Musique' };
 function dbgLine(id, state, text) {
   if (!DBG) return;
   let l = DBG.querySelector('[data-id="' + id + '"]');
@@ -2314,55 +2341,13 @@ function initDebug() {
 }
 function runDemo() { [0, 1, 2].forEach(testChat); (horsTw() ? ['sub', 'tgift', 'raid'] : ['follow', 'prime', 'raid']).forEach(t => push(TESTS[t](), true)); if (horsTw()) simuler(); }
 
-/* ================= Flou réel (caméra virtuelle OBS) ================= */
-let fxStream = null, fxTimer = null;
-function attachFx() {
-  if (MODE !== 'overlay' || !fxStream) return;
-  stage.querySelectorAll('.widget.blur').forEach(w => {
-    const v = w.querySelector('.bv video'); if (!v) return;
-    if (v.srcObject !== fxStream) v.srcObject = fxStream;
-    v.onplaying = () => { w.classList.add('live'); dbgLine('fx', 'on', 'Flou réel actif'); };
-    v.play().catch(() => {});
-  });
-}
-async function startFx() {
-  if (MODE !== 'overlay' || !lay().blurs.length || fxStream) return;
-  try {
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('caméra indisponible dans cette page');
-    const probe = await navigator.mediaDevices.getUserMedia({ video: true });
-    probe.getTracks().forEach(t => t.stop());
-    const want = (cfg.fx.cam || 'OBS Virtual Camera').toLowerCase();
-    const devs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput');
-    const dev = devs.find(d => d.label.toLowerCase().includes(want));
-    if (!dev) throw new Error('caméra « ' + (cfg.fx.cam || 'OBS Virtual Camera') + ' » introuvable (démarre la caméra virtuelle)');
-    fxStream = await navigator.mediaDevices.getUserMedia({ video: { deviceId: { exact: dev.deviceId }, width: { ideal: SZ().w }, height: { ideal: SZ().h } } });
-    fxStream.getVideoTracks()[0].addEventListener('ended', () => {
-      fxStream = null; stage.querySelectorAll('.widget.blur').forEach(w => w.classList.remove('live'));
-      fxTimer = setTimeout(startFx, 3000);
-    });
-    attachFx();
-  } catch (e) {
-    dbgLine('fx', 'off', 'Flou réel indisponible, zone opaque : ' + (e.message || e.name));
-    clearTimeout(fxTimer); fxTimer = setTimeout(startFx, 5000);
-  }
-}
-
-/* ================= Blocs ajoutés : zones floutées, textes, images ================= */
+/* ================= Blocs ajoutés ================= */
 function makeWidget(cls, key, label, inner) {
   const d = document.createElement('div');
   d.className = 'widget ' + cls; d.dataset.key = key;
   d.innerHTML = `<span class="tag">${label}</span><div class="rz"></div>`;
   d.prepend(inner); stage.append(d);
   return d;
-}
-function renderBlurs() {
-  stage.querySelectorAll('.widget.blur').forEach(e => e.remove());
-  lay().blurs.forEach((b, i) => {
-    const bv = document.createElement('div'); bv.className = 'bv';
-    bv.innerHTML = '<video muted playsinline autoplay></video>';
-    makeWidget('blur', 'blur:' + i, 'Zone floutée', bv);
-  });
-  applyLayout(); attachFx(); startFx(); renderLists();
 }
 const el = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids); return e; };
 const guilds = new Map(); // code d’invitation → infos publiques du serveur
@@ -2413,6 +2398,7 @@ const BLOC = {
   count: it => el('div', 'p', el('span', '', it.text), el('b', '', nb(stats.c[it.cmd]))),
   banner: it => { const t = fill(it.text, VARS).replace(/\s+/g, ' '); const p = el('div', 'p', el('span', '', t), el('span', '', t)); p.style.setProperty('--t', Math.max(15, t.length / 5) + 's'); return p; },
   cam: it => el('div', 'nm2', it.text),
+  zone: () => null, // juste un fond, posé par applyLayout
   likes: () => el('div', 'p', ic('like'), el('b', '', nb(cumul().likes || (DEMO ? 12480 : 0))), el('small', '', 'j’aime')),
   viewers: () => live.viewers == null && !DEMO ? null : el('div', 'p', ic('viewers'), el('b', '', nb(live.viewers ?? 86)), el('small', '', 'en ce moment')),
   topgift: it => podium(it, 'c', 'Top cadeaux', pieces()),
@@ -2491,7 +2477,7 @@ let drag = null, selKey = null;
 function getObj(key) {
   if (!key) return null;
   const [t, i] = key.split(':');
-  return t === 'blur' ? lay().blurs[i] : t === 'item' ? lay().items[i] : lay()[t];
+  return t === 'item' ? lay().items[i] : lay()[t];
 }
 function select(key) {
   selKey = key && getObj(key) ? key : null;
@@ -2499,36 +2485,33 @@ function select(key) {
   $$('.list li').forEach(l => l.classList.toggle('sel', !!selKey && l.dataset.pick === selKey));
   const it = selKey && selKey.startsWith('item:') ? getObj(selKey) : null;
   $('#form-item').hidden = !it;
+  if (!it && $('.panel').dataset.ici === 'bloc') tab('blocs');
   if (it) { $('#itemName').textContent = ITEM_N[it.type]; $$('#form-item [data-for]').forEach(e => e.hidden = !e.dataset.for.split(' ').includes(it.type) || (e.classList.contains('pc') && !LOCAL)); }
   if (it) $$('#form-item [data-i]').forEach(el => { if (!(el.dataset.i in it)) return; if (el.type === 'checkbox') el.checked = it[el.dataset.i]; else el.value = it[el.dataset.i]; out(el); });
-  blurInfo();
 }
 function removeSel() {
   const [t, i] = (selKey || '').split(':');
   if (i === undefined) return;
-  lay()[t + 's'].splice(+i, 1);
-  selKey = null; save(); renderBlurs(); renderItems();
+  lay().items.splice(+i, 1);
+  selKey = null; save(); renderItems();
 }
 function renderLists() {
   if (MODE !== 'edit') return;
-  const fillList = (ul, arr, type, label) => {
-    ul.hidden = !arr.length;
-    ul.replaceChildren(...arr.map((o, i) => {
-      const li = document.createElement('li'), nm = document.createElement('button'), del = document.createElement('button');
-      li.dataset.pick = type + ':' + i;
-      nm.className = 'nm'; nm.textContent = label(o, i); nm.onclick = () => select(li.dataset.pick);
-      del.className = 'btn mini quiet'; del.textContent = 'Supprimer'; del.onclick = () => { selKey = li.dataset.pick; removeSel(); };
-      li.append(nm, del); return li;
-    }));
-  };
-  fillList($('#items'), lay().items, 'item', o => o.type === 'text' ? o.text.trim() || 'Texte vide' : ITEM_N[o.type]);
-  fillList($('#blurs'), lay().blurs, 'blur', (o, i) => 'Zone ' + (i + 1));
+  const ul = $('#items'); ul.hidden = !lay().items.length;
+  ul.replaceChildren(...lay().items.map((o, i) => {
+    const li = document.createElement('li'), nm = document.createElement('button'), del = document.createElement('button');
+    li.dataset.pick = 'item:' + i;
+    nm.className = 'nm'; nm.textContent = o.type === 'text' ? o.text.trim() || 'Texte vide' : ITEM_N[o.type]; nm.onclick = () => { select(li.dataset.pick); tab('bloc'); };
+    del.className = 'btn mini quiet'; del.innerHTML = icon('suppr'); del.title = 'Supprimer'; del.setAttribute('aria-label', 'Supprimer ' + nm.textContent); del.onclick = () => { selKey = li.dataset.pick; removeSel(); };
+    li.append(nm, del); return li;
+  }));
   select(selKey);
 }
 function addItem(it) {
   const { w: W, h: H } = SZ(), L = lay();
   L.items.push({ ...ITEM[it.type], x: Math.round(W / 2 - 200), y: Math.round(H / 2 - 60), ...it });
-  save(); renderItems(); select('item:' + (L.items.length - 1));
+  save(); renderItems(); select('item:' + (L.items.length - 1)); tab('bloc');
+  if (!matchMedia('(prefers-reduced-motion:reduce)').matches) $('.widget.sel').animate({ scale: [.8, 1], opacity: [0, 1] }, { duration: 340, easing: 'cubic-bezier(.34,1.56,.64,1)' });
 }
 function guides(x, y) {
   $('#gx').style.display = x == null ? 'none' : 'block'; $('#gy').style.display = y == null ? 'none' : 'block';
@@ -2544,13 +2527,13 @@ function snapTo(o, el) { // aimante au centre et aux marges de 36 px
   if (y) o.y = Math.round(o.y + y[0]);
   guides(x && x[1], y && y[1]);
 }
-const TAB_OF = { alert: 'alertes', chat: 'chat', music: 'musique', blur: 'flou' };
+const TAB_OF = { alert: 'alertes', chat: 'chat', music: 'musique', goal: 'objectif', poll: 'sondage', item: 'bloc' };
 function setupDrag() {
   stage.addEventListener('pointerdown', e => {
     const w = e.target.closest('.widget'); if (!w) { select(null); return; }
     if (document.activeElement) document.activeElement.blur();
     const key = w.dataset.key;
-    select(key); tab(TAB_OF[key.split(':')[0]] || 'blocs');
+    select(key); tab(TAB_OF[key.split(':')[0]]);
     drag = { w, key, rz: !!e.target.closest('.rz'), sx: e.clientX, sy: e.clientY, o: { ...getObj(key) }, moved: false };
     try { w.setPointerCapture(e.pointerId); } catch {}
     e.preventDefault();
@@ -2566,7 +2549,7 @@ function setupDrag() {
       c.y = Math.max(0, Math.min(H - 40, Math.round(o.y + dy)));
       applyLayout();
       if (!e.altKey) snapTo(c, drag.w); else guides();
-    } else if (drag.key === 'chat' || drag.key.startsWith('blur:') || o.type && o.h) {
+    } else if (drag.key === 'chat' || o.type && o.h) {
       const mn = drag.key === 'chat' ? [260, 160] : [40, 40];
       c.w = Math.max(mn[0], Math.round(o.w + dx)); c.h = Math.max(mn[1], Math.round(o.h + dy));
     } else if (o.type === 'image' || o.type === 'banner') c.w = Math.max(40, Math.round(o.w + dx));
@@ -2649,7 +2632,7 @@ function obsConnect(quiet) {
     if (was) setTimeout(() => { if (OB.auto && !OB.ok) obsConnect(true); }, 5000);
   };
 }
-function airUI() { $$('[data-air]').forEach(b => b.setAttribute('aria-pressed', b.dataset.air === cfg.onAir)); }
+function airUI() { $$('[data-air]').forEach(b => b.setAttribute('aria-pressed', b.dataset.air === cfg.onAir)); marques(); }
 function obsUI() {
   $('#obsGo').hidden = OB.ok; $('#obsBye').hidden = !OB.ok; $('#obsAdd').hidden = !OB.ok; $('#obsScenes').disabled = !OB.ok;
   const h = OB.src.some(s => !s.v && !s.screen), v = OB.src.some(s => s.v && !s.screen);
@@ -2837,12 +2820,26 @@ function renderLog() {
 function out(el) {
   const o = el.parentElement.querySelector('output');
   if (o) o.textContent = el.value + (o.dataset.u || '');
+  if (el.type === 'range') el.style.setProperty('--p', (el.value - el.min) / (el.max - el.min) * 100 + '%');
 }
+const PAGES = Object.values(TAB_OF); // les pages ouvertes depuis l’onglet Blocs
 function tab(name) {
-  const cur = $(`[data-panel="${name}"]`) ? name : 'connexion';
+  const cur = name === 'bloc' && !(selKey || '').startsWith('item:') ? 'blocs' : $(`[data-panel="${name}"]`) ? name : 'connexion';
+  const p = $('.panel'), avant = p.dataset.ici, page = PAGES.includes(cur);
+  if (avant !== cur) { p.dataset.ici = cur; p.dataset.sens = page ? 'avance' : PAGES.includes(avant) ? 'recule' : ''; p.scrollTop = 0; }
   $$('[data-panel]').forEach(p => p.hidden = p.dataset.panel !== cur);
-  $$('[data-tab]').forEach(b => b.setAttribute('aria-current', b.dataset.tab === cur));
-  ls.set('ovl.tab', cur);
+  $$('[data-tab]').forEach(b => b.setAttribute('aria-current', b.dataset.tab === (page ? 'blocs' : cur)));
+  marques(); ls.set('ovl.tab', cur);
+}
+// La marque du bouton choisi glisse : le bord de devant part plus vite que l’autre, elle s’étire comme une goutte
+function marques() {
+  $$('.gl').forEach(g => {
+    const b = g.querySelector('[aria-current=true],[aria-pressed=true]'), m = g.querySelector('.mq'); if (!m) return;
+    m.hidden = !b || !b.offsetWidth; if (m.hidden) { m.x = null; return; }
+    const x = b.offsetLeft;
+    m.classList.toggle('vif', m.x != null); if (x !== m.x) m.classList.toggle('g', x < m.x);
+    m.x = x; m.style.left = x + 'px'; m.style.right = g.clientWidth - x - b.offsetWidth + 'px';
+  });
 }
 const UIPUTS = [];
 // data-b="target.title" : réglage commun. data-b="@goal.s" : réglage du format affiché.
@@ -2887,9 +2884,11 @@ const PRESETS = {
 const soundOpts = first => (first ? `<option value="">${first}</option>` : '') + Object.entries(SOUNDS).map(([id, s]) => `<option value="${id}">${s[0]}</option>`).join('') + '<option value="perso">Mon propre son</option><option value="aucun">Aucun</option>';
 function buildUI() {
   // Touches de test
-  $('#deck').innerHTML = '<span class="tl">Tester</span>' + DECK.map(([id, n, c]) => `<button class="pad${pour(id)}" data-test="${id}" style="--c:${c}">${icon(id)}${n}</button>`).join('')
+  $('#deck').innerHTML = DECK.map(([id, n, c]) => `<button class="pad${pour(id)}" data-test="${id}" style="--c:${c}">${icon(id)}${n}</button>`).join('')
     + `<button class="pad" id="testChat">${icon('message')}Message</button><button class="pad pas-twitch" id="faux">${icon('viewers')}Faux live</button><button class="pad" id="all">${icon('tout')}Tout</button>`;
-  $$('.rail [data-tab]').forEach(b => b.insertAdjacentHTML('afterbegin', icon(b.dataset.tab)));
+  $$('.rail [data-tab],.nm[data-go]').forEach(b => b.insertAdjacentHTML('afterbegin', icon(b.dataset.tab || b.dataset.go)));
+  $$('.ret').forEach(b => { b.innerHTML = icon('retour'); b.onclick = () => tab('blocs'); });
+  $$('.gl').forEach(g => g.insertAdjacentHTML('beforeend', '<i class="mq" hidden></i>'));
   ['undo', 'redo'].forEach(x => $('#' + x).innerHTML = icon(x));
   // Un réglage dépliable par type d’alerte
   $('#types').innerHTML = DECK.map(([id, n, c, vars]) => `<details class="acc${pour(id)}"><summary><span style="display:flex;color:${c}">${icon(id)}</span>${n}<span class="off" data-off="${id}"></span></summary>
@@ -2901,7 +2900,7 @@ function buildUI() {
     <div class="row pc"><button class="btn mini" data-pc="imgs.${id}">Choisir sur le PC</button></div>
     <label>Son <select data-b="snds.${id}">${soundOpts('Par défaut')}</select></label></details>`).join('');
   $('.snd').innerHTML = soundOpts();
-  $('#themes').innerHTML = Object.entries(THEMES).map(([id, t]) => `<button class="th" data-theme="${id}"><span>Lina te suit</span>${t.n}</button>`).join('');
+  $('#themes').innerHTML = Object.entries(THEMES).map(([id, t]) => `<button class="th" data-theme="${id}"><span>+1 sub</span>${t.n}</button>`).join('');
   $('#screens').innerHTML = Object.entries(SCREENS).map(([id, n]) => `<details class="acc"><summary>${n}</summary>
     <label>Titre <input type="text" maxlength="60" data-b="screens.${id}.title"></label>
     <label>Sous-titre <input type="text" maxlength="90" data-b="screens.${id}.sub"></label>
@@ -2914,6 +2913,9 @@ function setupUI() {
   const offs = () => $$('[data-off]').forEach(s => s.textContent = cfg.types[s.dataset.off] === false ? 'masquée' : '');
   $$('[data-b]').forEach(bind); UIPUTS.push(offs); offs();
   $$('[data-tab]').forEach(b => b.onclick = () => tab(b.dataset.tab));
+  UIPUTS.push(() => $$('[data-site]').forEach(e => e.hidden = ![cfg.compte, cfg.vert.compte].includes(e.dataset.site)));
+  const ro = new ResizeObserver(marques); $$('.gl').forEach(g => ro.observe(g));
+  addEventListener('pointermove', e => { const v = e.target.closest?.('.verre'); if (!v) return; const r = v.getBoundingClientRect(); v.style.setProperty('--mx', e.clientX - r.x + 'px'); v.style.setProperty('--my', e.clientY - r.y + 'px'); }, { passive: true });
   tab(cfg.channel || cfg.kick || cfg.site.url ? ls.get('ovl.tab') : 'connexion');
 
   // Connexions
@@ -2933,11 +2935,11 @@ function setupUI() {
 
   // Blocs
   $$('[data-go]').forEach(b => b.onclick = () => {
-    const key = b.closest('li').dataset.pick; select(key);
-    if (b.dataset.go === 'goal') $('#form-goal').scrollIntoView({ block: 'start' }); else tab(b.dataset.go);
+    select(b.closest('li').dataset.pick); tab(b.dataset.go);
   });
   $('#addImage').insertAdjacentHTML('afterend', Object.keys(BLOC).filter(t => !BLOCS_PLUS.includes(t)).map(t => `<button class="btn" data-add="${t}">${ITEM_N[t]}</button>`).join(''));
   $('#addPlus').innerHTML = BLOCS_PLUS.map(t => `<button class="btn${SANS_KICK.includes(t) ? ' pas-kick' : ''}" data-add="${t}">${ITEM_N[t]}</button>`).join('') + '<button class="btn quiet" id="zero">Remettre le live à zéro</button>';
+  $('#delItem').onclick = removeSel;
   $('#zero').onclick = () => { act('zero'); toast('Cadeaux et classements remis à zéro'); };
   $('#zonesOn').checked = ls.get('ovl.zones') === '1';
   $('#zonesOn').onchange = e => { ls.set('ovl.zones', e.target.checked ? '1' : ''); document.body.classList.toggle('zones', e.target.checked); };
@@ -2998,11 +3000,6 @@ function setupUI() {
     const L = lay(), D = ORI === 'v' ? DEF.vert : DEF;
     for (const key in WID) { const { on, s, source, ...pos } = D[key]; Object.assign(L[key], pos); }
     applyLayout(); save();
-  };
-  $('#addBlur').onclick = () => {
-    const { w: W, h: H } = SZ(), L = lay();
-    L.blurs.push({ x: Math.round((W - 400) / 2), y: Math.round((H - 220) / 2), w: 400, h: 220 });
-    save(); renderBlurs(); select('blur:' + (L.blurs.length - 1));
   };
 
   // Style et partage
