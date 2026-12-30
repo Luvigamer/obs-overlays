@@ -92,13 +92,13 @@ input::placeholder,textarea::placeholder{color:#838388}
 .panel :is(input,select,textarea){color-scheme:dark}
 
 /* Interrupteurs */
-.panel .chk{display:flex;flex-direction:row-reverse;justify-content:space-between;gap:12px;color:var(--tx);font-size:14px;min-height:36px;margin-bottom:2px}
-.panel input[type=checkbox]{appearance:none;position:relative;flex:none;width:38px;height:22px;margin:0;border-radius:11px;background:var(--creux);box-shadow:inset 0 1px 2px rgba(0,0,0,.3);transition:background-color .22s}
-.panel input[type=checkbox]::before{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:8px;background:#b9b9be;transition:background-color .22s,left .32s var(--rebond),width .2s var(--doux)}
-.panel input[type=checkbox]:checked{background:var(--plein)}
-.panel input[type=checkbox]:checked::before{left:19px;background:#19191a}
-.panel :is(.chk,li):active>input[type=checkbox]::before,.panel input[type=checkbox]:active::before{width:21px}
-.panel :is(.chk,li):active>input[type=checkbox]:checked::before,.panel input[type=checkbox]:checked:active::before{left:14px}
+:is(.panel,.boite) .chk{display:flex;flex-direction:row-reverse;justify-content:space-between;gap:12px;color:var(--tx);font-size:14px;min-height:36px;margin-bottom:2px}
+:is(.panel,.boite) input[type=checkbox]{appearance:none;position:relative;flex:none;width:38px;height:22px;margin:0;border-radius:11px;background:var(--creux);box-shadow:inset 0 1px 2px rgba(0,0,0,.3);transition:background-color .22s}
+:is(.panel,.boite) input[type=checkbox]::before{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:8px;background:#b9b9be;transition:background-color .22s,left .32s var(--rebond),width .2s var(--doux)}
+:is(.panel,.boite) input[type=checkbox]:checked{background:var(--plein)}
+:is(.panel,.boite) input[type=checkbox]:checked::before{left:19px;background:#19191a}
+:is(.panel,.boite) :is(.chk,li):active>input[type=checkbox]::before,:is(.panel,.boite) input[type=checkbox]:active::before{width:21px}
+:is(.panel,.boite) :is(.chk,li):active>input[type=checkbox]:checked::before,:is(.panel,.boite) input[type=checkbox]:checked:active::before{left:14px}
 
 input[type=color]{width:52px;height:36px;padding:4px;border:1px solid var(--bord);border-radius:10px;background:var(--fond)}
 input[type=color]::-webkit-color-swatch-wrapper{padding:0} input[type=color]::-webkit-color-swatch{border:0;border-radius:6px}
@@ -178,7 +178,7 @@ code{background:var(--fond);padding:2px 5px;border-radius:5px;font:12px Consolas
 .boite[open]{animation:boite .34s var(--rebond)} .boite::backdrop{background:rgba(0,0,0,.55);backdrop-filter:blur(3px)}
 @keyframes boite{from{opacity:0;scale:.94;translate:0 12px}}
 .boite h2{margin:0 0 8px;font-size:18px} .boite p{margin:0 0 10px;color:var(--mut)} .boite b{color:var(--tx)} .boite a{color:var(--tx)}
-.boite .row{justify-content:flex-end;margin:20px 0 0}
+.boite .row{justify-content:flex-end;margin:20px 0 0} .boite .chk{align-items:center;margin:14px 0 0}
 #toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);translate:0 14px;scale:.94;opacity:0;padding:11px 18px;border-radius:14px;font-weight:500;pointer-events:none;transition:opacity .18s,translate .34s var(--rebond),scale .34s var(--rebond);z-index:99;max-width:90vw;background:rgba(44,44,47,.88);backdrop-filter:blur(16px) saturate(170%);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),inset 0 0 0 1px rgba(255,255,255,.07),0 14px 40px rgba(0,0,0,.45)}
 #toast.show{opacity:1;translate:0 0;scale:1}
 
@@ -472,8 +472,10 @@ body.test .widget{outline:2px dashed rgba(255,255,255,.4);outline-offset:4px}
       <label>Horizontal <select data-b="compte"><option value="twitch">Twitch</option><option value="kick">Kick</option><option value="site">Autre site</option></select></label>
       <label>Vertical <select data-b="vert.compte"><option value="twitch">Twitch</option><option value="kick">Kick</option><option value="site">Autre site</option></select></label>
 
-      <div class="row pas-twitch"><span class="dot" id="d-site"></span><span id="s-site">Pas encore relié</span></div>
-      <div class="row pas-twitch"><button class="btn mini" id="siteRetry">Réessayer</button></div>
+      <div class="pas-twitch" id="etatSite">
+        <div class="row"><span class="dot" id="d-site"></span><span id="s-site">Pas encore relié</span></div>
+        <div class="row"><button class="btn mini" id="siteRetry">Réessayer</button></div>
+      </div>
 
       <div data-site="twitch">
       <h3>Twitch</h3>
@@ -538,18 +540,7 @@ body.test .widget{outline:2px dashed rgba(255,255,255,.4);outline-offset:4px}
       <div class="pas-twitch">
         <h3>Cadeaux et classements</h3>
         <div class="row" id="addPlus"></div>
-      </div>
-      <label class="chk en-vertical"><input type="checkbox" id="zonesOn"> Montrer ce que TikTok recouvre (environ)</label>
-
-      <div id="models">
-        <h3>Modèles</h3>
-        <p>Place les blocs d’un coup. Ctrl+Z revient en arrière.</p>
-        <div class="row" id="presets"></div>
-      </div>
-      <h3>Disposition</h3>
-      <div class="row">
-        <button class="btn" id="copyFmt">Copier l’autre format</button>
-        <button class="btn" id="reset">Réinitialiser</button>
+        <div class="row"><button class="btn quiet" id="zero">Remettre le live à zéro</button></div>
       </div>
     </section>
 
@@ -609,7 +600,6 @@ body.test .widget{outline:2px dashed rgba(255,255,255,.4);outline-offset:4px}
         <label data-for="text zone">Couleur <input data-i="color" type="color"></label>
         <label class="chk" data-for="text"><input data-i="bg" type="checkbox"> Fond</label>
       </div>
-      <p>Coin blanc : taille. Flèches : 1 px, avec Maj : 10 px.</p>
       <div class="row"><button class="btn danger" id="delItem">Supprimer ce bloc</button></div>
     </section>
 
@@ -678,6 +668,7 @@ body.test .widget{outline:2px dashed rgba(255,255,255,.4);outline-offset:4px}
       <h3>Général</h3>
       <label class="rng"><span>Durée</span><output data-u=" s"></output><input data-b="hold" type="range" min="3" max="15" step="1"></label>
       <label class="rng"><span>Taille</span><output data-u=" %"></output><input data-b="@alert.s" data-pct type="range" min="50" max="200" step="5"></label>
+      <h3>Son</h3>
       <label class="chk"><input data-b="sound" type="checkbox"> Jouer un son</label>
       <label>Son <select data-b="snd" class="snd"></select></label>
       <label>Son perso (URL) <input data-b="sndUrl" type="text" placeholder="https://…/son.mp3" spellcheck="false"></label>
@@ -695,12 +686,16 @@ body.test .widget{outline:2px dashed rgba(255,255,255,.4);outline-offset:4px}
       <label class="chk"><input data-b="chatOpt.emotes" type="checkbox"> Emotes 7TV, BTTV et FFZ</label>
       <label class="chk"><input data-b="chatOpt.roles" type="checkbox"> Rôles (modo, VIP, sub)</label>
       <label class="chk pas-twitch pas-kick"><input data-b="chatOpt.avatars" type="checkbox"> Photos de profil</label>
+      <div class="row"><button id="clearChat" class="btn">Vider le chat</button></div>
+
+      <h3>Filtres</h3>
       <label class="chk"><input data-b="hideCmd" type="checkbox"> Masquer les !commandes</label>
       <label class="chk"><input data-b="chatOpt.noLinks" type="checkbox"> Masquer les liens</label>
       <label>Bots ignorés <input data-b="chatOpt.bots" type="text" spellcheck="false"></label>
       <label>Mots cachés <input data-b="chatOpt.words" type="text" spellcheck="false"></label>
-      <div class="row"><button id="clearChat" class="btn">Vider le chat</button></div>
 
+      <h3>Commandes du chat (toi et tes modos)</h3>
+      <p><code>!sondage Question | A | B</code><br><code>!finsondage</code><br><code>!rebours 10</code> (minutes, 0 pour arrêter)<br><code>!cadeau Lot</code>, puis <code>!tirage</code><br><code>!so pseudo</code> (présente un autre streamer, Twitch seulement)</p>
     </section>
 
     <section data-panel="sondage" hidden>
@@ -712,7 +707,6 @@ body.test .widget{outline:2px dashed rgba(255,255,255,.4);outline-offset:4px}
         <button class="btn" id="pollGo">Lancer</button>
         <button class="btn" id="pollStop">Terminer</button>
       </div>
-      <label class="rng"><span>Taille</span><output data-u=" %"></output><input data-b="@poll.s" data-pct type="range" min="40" max="250" step="5"></label>
 
       <h3>Tirage au sort</h3>
       <p>Les viewers tapent <code>!participer</code>. S’affiche à la place du sondage.</p>
@@ -723,8 +717,8 @@ body.test .widget{outline:2px dashed rgba(255,255,255,.4);outline-offset:4px}
         <button class="btn quiet" id="giveStop">Fermer</button>
       </div>
 
-      <h3>Commandes du chat (toi et tes modos)</h3>
-      <p><code>!sondage Question | A | B</code><br><code>!finsondage</code><br><code>!rebours 10</code> (minutes, 0 pour arrêter)<br><code>!cadeau Lot</code>, puis <code>!tirage</code><br><code>!so pseudo</code> (présente un autre streamer, Twitch seulement)</p>
+      <h3>Apparence</h3>
+      <label class="rng"><span>Taille</span><output data-u=" %"></output><input data-b="@poll.s" data-pct type="range" min="40" max="250" step="5"></label>
     </section>
 
     <section data-panel="musique" hidden>
@@ -786,6 +780,7 @@ body.test .widget{outline:2px dashed rgba(255,255,255,.4);outline-offset:4px}
           </ol>
         </details>
       </div>
+      <h3>Apparence</h3>
       <label class="rng"><span>Taille</span><output data-u=" %"></output><input data-b="@music.s" data-pct type="range" min="30" max="300" step="5"></label>
       <label>Présentation
         <select data-b="musicOpt.look"><option value="carte">Carte</option><option value="vinyle">Vinyle</option><option value="barre">Fine</option><option value="texte">Texte seul</option></select>
@@ -818,25 +813,30 @@ body.test .widget{outline:2px dashed rgba(255,255,255,.4);outline-offset:4px}
         <button class="btn ib" id="sceneD" title="Déplacer à droite" aria-label="Déplacer à droite">→</button>
         <button class="btn danger" id="sceneSuppr">Supprimer</button>
       </div>
-      <div class="row"><button class="btn primary" id="obsScenes">Créer les scènes dans OBS</button></div>
+      <div id="models">
+        <h3>Modèles</h3>
+        <p>Place les blocs de cet onglet d’un coup. Ctrl+Z revient en arrière.</p>
+        <div class="row" id="presets"></div>
+      </div>
+      <h3>Placement des blocs</h3>
+      <div class="row">
+        <button class="btn" id="copyFmt">Copier l’autre format</button>
+        <button class="btn" id="reset">Réinitialiser</button>
+      </div>
       <h3>Compte à rebours</h3>
-      <p>Démarre avec un fond d’attente, ou avec <code>!rebours 10</code> dans le chat.</p>
+      <p>Démarre avec un fond d’attente, ou avec <code style="white-space:nowrap">!rebours 10</code> dans le chat.</p>
       <div class="row">
         <input type="number" id="cdMin" min="0" max="600" value="10" aria-label="Minutes" style="width:64px"> min
         <button class="btn" id="cdGo">Lancer</button>
         <button class="btn" id="cdStop">Arrêter</button>
       </div>
-      <p>Subathon : minutes ajoutées à chaque soutien (0 pour couper).</p>
+      <h3>Subathon</h3>
+      <p>Minutes ajoutées au compte à rebours à chaque soutien. 0 pour couper.</p>
       <div class="duo trio">
         <label>1 sub <input type="number" min="0" max="600" data-b="add.sub"></label>
         <label>100 bits <input type="number" min="0" max="600" data-b="add.bits"></label>
         <label title="Pièces d’un autre site, ou Kicks">100 pièces <input type="number" min="0" max="600" data-b="add.coins"></label>
       </div>
-      <details id="screenManual">
-        <summary>Ajouter les dispositions à la main</summary>
-        <p style="margin-top:8px">Une source « Navigateur » par disposition, avec son lien (1920 × 1080, ou 1080 × 1920 si l’aperçu est en vertical) :</p>
-        <div class="row" id="screenLinks"></div>
-      </details>
     </section>
 
     <section data-panel="obs" hidden>
@@ -871,6 +871,7 @@ body.test .widget{outline:2px dashed rgba(255,255,255,.4);outline-offset:4px}
         <button class="btn primary" id="addH">Installer l’overlay</button>
         <button class="btn" id="addV">Installer le vertical</button>
       </div>
+      <div class="row"><button class="btn primary" id="obsScenes">Créer les scènes dans OBS</button></div>
       <details open>
         <summary>Où trouver le mot de passe</summary>
         <ol>
@@ -901,6 +902,11 @@ body.test .widget{outline:2px dashed rgba(255,255,255,.4);outline-offset:4px}
         <button id="copyTestV" class="btn mini">Lien de test vertical</button>
       </div>
       <p id="obsTestP">Le lien de test montre les zones, l’état des connexions et lance une démo. Remets ensuite le lien normal.</p>
+      <details id="screenManual">
+        <summary>Ajouter les dispositions à la main</summary>
+        <p style="margin-top:8px">Une source « Navigateur » par disposition, avec son lien (1920 × 1080, ou 1080 × 1920 si l’aperçu est en vertical) :</p>
+        <div class="row" id="screenLinks"></div>
+      </details>
       </div>
     </section>
 
@@ -971,6 +977,7 @@ body.test .widget{outline:2px dashed rgba(255,255,255,.4);outline-offset:4px}
 
   <div id="commun" hidden>
     <details class="place" id="placement"><summary>Placement et groupe</summary>
+      <p>Coin blanc : taille. Flèches : 1 px, avec Maj : 10 px.</p>
       <div class="row"><button class="btn" id="zPlus">Premier plan</button><button class="btn" id="zMoins">Arrière-plan</button></div>
       <div id="grpZone">
         <label>Grouper avec <select id="grpAvec"></select></label>
@@ -1007,6 +1014,7 @@ body.test .widget{outline:2px dashed rgba(255,255,255,.4);outline-offset:4px}
       <button class="btn" id="fondImage"><span>Une image<small>Une capture de ton jeu, par exemple.</small></span></button>
       <button class="btn" id="fondRien"><span>Rien<small>Fond gris, et partage d’écran arrêté.</small></span></button>
     </div>
+    <label class="chk en-vertical"><input type="checkbox" id="zonesOn"> Montrer ce que TikTok recouvre (environ)</label>
     <div class="row"><button class="btn quiet" id="fondNon">Fermer</button></div>
   </dialog>
 
@@ -3469,6 +3477,7 @@ function setupUI() {
   $$('[data-b]').forEach(bind); UIPUTS.push(offs); offs();
   $$('[data-tab]').forEach(b => b.onclick = () => tab(b.dataset.tab));
   UIPUTS.push(() => $$('[data-site]').forEach(e => e.hidden = ![cfg.compte, cfg.vert.compte].includes(e.dataset.site)));
+  UIPUTS.push(() => { if (horsTw()) $(`[data-site=${compte()}]`).append($('#etatSite')); }); // l’état suit le compte du format affiché
   const ro = new ResizeObserver(marques); $$('.gl').forEach(g => ro.observe(g));
   addEventListener('pointermove', e => { const v = e.target.closest?.('.verre'); if (!v) return; const r = v.getBoundingClientRect(); v.style.setProperty('--mx', e.clientX - r.x + 'px'); v.style.setProperty('--my', e.clientY - r.y + 'px'); }, { passive: true });
   tab(cfg.channel || cfg.kick || cfg.site.url ? ls.get('ovl.tab') : 'connexion');
@@ -3493,7 +3502,7 @@ function setupUI() {
     select(b.closest('li').dataset.pick); tab(b.dataset.go);
   });
   $('#addImage').insertAdjacentHTML('afterend', Object.keys(BLOC).filter(t => !BLOCS_PLUS.includes(t)).map(t => `<button class="btn" data-add="${t}">${ITEM_N[t]}</button>`).join(''));
-  $('#addPlus').innerHTML = BLOCS_PLUS.map(t => `<button class="btn${SANS_KICK.includes(t) ? ' pas-kick' : ''}" data-add="${t}">${ITEM_N[t]}</button>`).join('') + '<button class="btn quiet" id="zero">Remettre le live à zéro</button>';
+  $('#addPlus').innerHTML = BLOCS_PLUS.map(t => `<button class="btn${SANS_KICK.includes(t) ? ' pas-kick' : ''}" data-add="${t}">${ITEM_N[t]}</button>`).join('');
   $('#delItem').onclick = removeSel;
   const fait = () => { save(); applyLayout(); select(selKey); UIPUTS.forEach(f => f()); }, G = f => () => { const g = groupeDe(selKey); if (g) { f(g); fait(); } };
   $('#zPlus').onclick = () => empiler(1); $('#zMoins').onclick = () => empiler(-1);

@@ -32,6 +32,8 @@ Le tirage s'affiche à la place du sondage.
 
 ## Toutes les commandes
 
+Les principales sont aussi rappelées dans **Blocs** > **Chat**.
+
 | Commande | Effet | Qui |
 |---|---|---|
 | `!sondage Question \| A \| B` | Lance un sondage | Toi et tes modos |

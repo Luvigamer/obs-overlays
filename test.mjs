@@ -679,6 +679,7 @@ const T = {
     await p.click('[data-add=zone]'); await p.type('[data-i=tr]', '40'); assert.equal(await p.js(`getComputedStyle(document.querySelector('.widget.zone .c')).opacity`), '0.6'); assert.equal((await cfgOf(p)).items[0].tr, 40); await p.click('#delItem');
     await p.click('#addText'); assert.equal(await page(), 'bloc'); await p.click('#delItem'); assert.equal(await page(), 'blocs'); assert.equal((await cfgOf(p)).items.length, 0);
     const vu = s => p.js(`!document.querySelector('[data-site=${s}]').hidden`); assert.deepEqual([await vu('twitch'), await vu('kick'), await vu('site')], [true, false, false], 'seulement les sites choisis');
+    await p.type('[data-b="vert.compte"]', 'kick'); await p.click('[data-ori=v]'); assert.equal(await p.js(`document.querySelector('#etatSite').parentElement.dataset.site`), 'kick', 'l’état de Kick est dans la partie Kick');
   },
   async 'glisser, aimanter, formats'() {
     const p = await (await context())(HOME, { 'ovl.cfg.v1': { channel: 'ma_chaine' } });

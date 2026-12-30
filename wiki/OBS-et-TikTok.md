@@ -28,7 +28,7 @@ Ce lien affiche tes blocs. Le logiciel n'a pas de connexion à TikTok : pour que
 
 ## Les deux en même temps
 
-Les deux liens marchent ensemble. Chaque format garde sa propre disposition : choisis **Horizontal** ou **Vertical** au-dessus de l'aperçu, puis place les blocs. **Blocs > Copier l'autre format** reprend la disposition de l'autre.
+Les deux liens marchent ensemble. Chaque format garde sa propre disposition : choisis **Horizontal** ou **Vertical** au-dessus de l'aperçu, puis place les blocs. **Dispositions > Copier l'autre format** reprend la disposition de l'autre.
 
 ## Vérifier
 

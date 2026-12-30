@@ -13,8 +13,6 @@
 - **Afficher ou masquer** : l'interrupteur à côté de son nom, dans l'onglet **Blocs**.
 - **Régler** : clique dessus, dans la liste ou dans l'aperçu.
 
-**Image de fond**, au-dessus de l'aperçu, met une capture de ton jeu derrière les blocs pour mieux les placer. Elle n'apparaît pas dans OBS.
-
 ## Mode studio
 
 <img src="../docs/studio.png" alt="Le mode studio : la préparation à gauche, l'écran réel à droite">
@@ -38,13 +36,12 @@ Alertes, chat, musique, objectif et sondage. L'**objectif** compte les followers
 | **Derniers événements** | Les derniers soutiens reçus |
 | **Compteur** | Un nombre à faire monter, comme tes morts dans un jeu |
 | **Bandeau défilant** | Un texte qui traverse l'écran |
-| **Cadre webcam** | Un cadre vide à poser autour de ta caméra |
+| **Webcam** | Un cadre, vide ou avec [ta webcam dedans](Webcam-et-telephone.md) |
+| **Écran du téléphone** | L'écran de ton [téléphone Android](Webcam-et-telephone.md#écran-du-téléphone) |
 | **Zone** | Un rectangle de couleur, plus ou moins transparent, pour [cacher quelque chose](Zones.md) |
 | **Combo d'emotes** | Apparaît quand la même emote revient dans 3 messages de suite |
 
 Un format relié à Kick ou à un autre site a [des blocs en plus](Kick-et-autres-sites.md#cadeaux-et-classements).
-
-**Montrer ce que TikTok recouvre**, en vertical, colorie les zones cachées par l'interface de TikTok. C'est approximatif, car ça change selon les téléphones.
 
 ### Infos en direct
 
@@ -64,10 +61,6 @@ Un format relié à Kick ou à un autre site a [des blocs en plus](Kick-et-autre
 ### Compteur
 
 Choisis le nom de sa commande, par exemple `mort`. Toi et tes modos écrivez `!mort` pour ajouter 1, `!mort -1` pour retirer, `!mort =0` pour remettre à zéro.
-
-## Modèles
-
-**Jeu**, **Discussion** et **Minimal** placent tous les blocs d'un coup. Ctrl+Z revient en arrière.
 
 ## Style
 
@@ -89,3 +82,5 @@ En haut de la page de chaque bloc, ouvre **Placement et groupe**.
 ## Fond de l'aperçu
 
 **Fond**, en haut à droite, met derrière l'aperçu ton écran en direct ou une image. Il ne se voit jamais dans OBS.
+
+Au même endroit, **Montrer ce que TikTok recouvre**, en vertical, colorie les zones cachées par l'interface de TikTok. C'est approximatif, car ça change selon les téléphones.

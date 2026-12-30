@@ -13,6 +13,14 @@ Tu peux aussi changer de disposition depuis ton [téléphone](Telephone.md) ou [
 
 Avant la version 2.9, il y avait trois écrans fixes : Début, Pause et Fin. Ceux que tu avais modifiés sont devenus des dispositions.
 
+## Placer les blocs d'un coup
+
+Onglet **Dispositions**, pour la disposition et le format ouverts :
+
+- **Modèles** : **Jeu**, **Discussion** et **Minimal** placent tous les blocs. Ctrl+Z revient en arrière.
+- **Copier l'autre format** reprend la disposition de l'horizontal en vertical, ou l'inverse.
+- **Réinitialiser** remet les blocs de base à leur place d'origine.
+
 ## Fond d'attente
 
 Coche **Fond d'attente plein écran** pour cacher ton jeu, avec un titre, un sous-titre et un compte à rebours. Pratique pour un début de live ou une pause.

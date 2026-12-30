@@ -24,7 +24,7 @@ Tout ce que fait le logiciel, et comment s'en servir.
 1. [Installe](Installation.md) le logiciel et laisse-le ouvert.
 2. Onglet **Connexion** : écris le nom de ta chaîne.
 3. Onglet **OBS** : copie le lien et colle-le dans une source **Navigateur** de [OBS](OBS-et-TikTok.md).
-4. Onglet **Blocs** : clique sur un modèle, puis déplace les blocs.
+4. Onglet **Dispositions** : clique sur un modèle, puis déplace les blocs dans l'aperçu.
 5. Clique sur les boutons sous l'aperçu pour voir chaque alerte.
 
 ## Les onglets
@@ -32,9 +32,9 @@ Tout ce que fait le logiciel, et comment s'en servir.
 | Onglet | Contenu |
 |---|---|
 | **Connexion** | Compte de chaque format : Twitch, Kick ou un autre site |
-| **Blocs** | Ce qui est affiché, modèles. Clique sur un bloc pour le régler : alertes, chat, musique, objectif, sondage et tirage |
+| **Blocs** | Ce qui est affiché. Clique sur un bloc pour le régler : alertes, chat, musique, objectif, sondage et tirage |
 | **Style** | Thème, couleur, effets, profils |
-| **Dispositions** | Tes onglets, compte à rebours |
+| **Dispositions** | Tes onglets, modèles, compte à rebours, subathon |
 | **OBS** | Liens à coller |
 | **Contrôle** | Télécommande Android, et contrôle depuis un autre PC |
 | **Application** (icône en haut à droite) | Démarrage avec Windows, désinstallation (version Windows) |

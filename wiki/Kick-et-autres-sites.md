@@ -78,7 +78,7 @@ Onglet **Blocs**, quand le format affiché ne suit pas Twitch :
 | **J'aime**, **Top j'aime**, **Pluie de cœurs** | Autre site seulement |
 | **Combo de cadeaux**, **Arrivées** | Autre site seulement |
 
-En vertical, les modèles **Complet**, **Cadeaux** et **Léger** placent tout d'un coup.
+En vertical, dans **Dispositions**, les modèles **Complet**, **Cadeaux** et **Léger** placent tout d'un coup.
 
 Dans un texte, tu peux écrire `{pieces}` `{dernier_cadeau}` `{top_cadeau}`, et sur un autre site `{jaime}` `{partages}` `{top_jaime}`.
 
