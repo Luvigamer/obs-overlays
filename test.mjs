@@ -139,7 +139,7 @@ async function context() {
   };
 }
 // Des réglages d’avant la 2.9 : ses trois écrans deviennent des dispositions
-const TROIS = { screens: { debut: { title: 'On arrive' }, pause: { title: 'Je mange' }, fin: { title: 'Salut' } } }, avecTrois = f => writeFileSync(f, JSON.stringify(TROIS));
+const TROIS = { screens: { debut: { title: 'On arrive' }, pause: { title: 'Je mange' }, fin: { title: 'Salut' } } }, avecTrois = (f, plus) => writeFileSync(f, JSON.stringify({ ...TROIS, ...plus }));
 // Un vrai clic au milieu d’un bloc de l’aperçu
 const viser = async (p, sel) => { const [x, y] = await p.js(`(r => [r.x + r.width / 2, r.y + r.height / 2])(document.querySelector('${sel}').getBoundingClientRect())`); for (const type of ['mousePressed', 'mouseReleased']) await p.c('Input.dispatchMouseEvent', { type, x, y, button: 'left', buttons: 1, clickCount: 1 }); await sleep(80); };
 const oui = async p => { await p.until(`document.querySelector('#question').open`, 'question posée'); await p.click('#questionOui'); };
@@ -395,7 +395,7 @@ async function direct() {
 }
 
 async function local(kind) {
-  const port = 18000 + Math.floor(Math.random() * 9000), home = `http://localhost:${port}`, file = join(dir, kind + '-reglages.json'); avecTrois(file);
+  const port = 18000 + Math.floor(Math.random() * 9000), home = `http://localhost:${port}`, file = join(dir, kind + '-reglages.json'); avecTrois(file, kind === 'cs' && { music: { source: 'pc' } }); // choisi d’office au tout premier lancement sous Windows
   const run = () => lancer(kind, port, file);
   let srv = await run();
   try {
@@ -754,7 +754,7 @@ const T = {
     await viser(p, '#music'); await p.type('#grpAvec', 'goal'); await sleep(900);
     let m = await cadre('#music'), g = await cadre('#goal'); assert.ok(Math.abs(m[0] - g[0]) <= 1 && Math.abs(m[2] - g[2]) <= 1 && Math.abs(g[3] - m[1]) <= 2, 'alignés et collés : ' + JSON.stringify([g, m]));
     await viser(p, '#poll'); await p.type('#grpAvec', 'music'); let c = await cfgOf(p); assert.equal(c.groupes.length, 1); assert.equal(new Set([c.music.g, c.goal.g, c.poll.g]).size, 1);
-    await viser(p, '#goal'); await p.click('#grpBas'); await sleep(700); assert.ok((await cadre('#goal'))[1] > (await cadre('#music'))[1]);
+    await sleep(900); await viser(p, '#goal'); await p.click('#grpBas'); // une fois le groupe en place await sleep(700); assert.ok((await cadre('#goal'))[1] > (await cadre('#music'))[1]);
     // À l’écran : le sondage n’occupe de place que pendant le vote
     const o = await (await context())(HOME + '?overlay=1#' + enc({ ...await cfgOf(p), channel: 'ma_chaine' })), haut = () => o.js(`parseFloat(document.querySelector('.groupe').style.height)`);
     await sleep(700); const avant = await haut(); await irc(o, say('Lina', '!sondage Pizza ? | Oui | Non', 'mod')); await o.until(`parseFloat(document.querySelector('.groupe').style.height) > ${avant + 60}`, 'le groupe s’ouvre');
