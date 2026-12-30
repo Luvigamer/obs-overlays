@@ -750,12 +750,13 @@ const T = {
   },
   async 'ordre des blocs et groupes'() {
     const p = await (await context())(HOME, { 'ovl.cfg.v1': { channel: 'ma_chaine', goal: { on: true }, items: [{ type: 'zone', x: 0, y: 0 }] } });
-    const z = s => p.js(`+document.querySelector('${s}').style.zIndex`), cadre = s => p.js(`(r => [r.left, r.top, r.width, r.bottom].map(Math.round))(document.querySelector('${s}').getBoundingClientRect())`);
+    const z = s => p.js(`+document.querySelector('${s}').style.zIndex`), cadre = s => p.js(`(r => [r.left, r.top, r.width, r.bottom].map(Math.round))(document.querySelector('${s}').getBoundingClientRect())`),
+      colle = (a, b) => p.until(`Math.abs(document.querySelector('${a}').getBoundingClientRect().bottom - document.querySelector('${b}').getBoundingClientRect().top) <= 2`, b + ' collé sous ' + a); // les blocs glissent : un délai fixe ne suffit pas sur une machine lente
     assert.ok(await z('.zone') < await z('[data-key=alert]')); await viser(p, '.zone'); await p.click('#zPlus'); assert.ok(await z('.zone') > await z('[data-key=alert]')); await p.click('#zMoins'); assert.ok(await z('.zone') < await z('#music'));
-    await viser(p, '#music'); await p.type('#grpAvec', 'goal'); await sleep(900);
-    let m = await cadre('#music'), g = await cadre('#goal'); assert.ok(Math.abs(m[0] - g[0]) <= 1 && Math.abs(m[2] - g[2]) <= 1 && Math.abs(g[3] - m[1]) <= 2, 'alignés et collés : ' + JSON.stringify([g, m]));
+    await viser(p, '#music'); await p.type('#grpAvec', 'goal'); await colle('#goal', '#music');
+    let m = await cadre('#music'), g = await cadre('#goal'); assert.ok(Math.abs(m[0] - g[0]) <= 1 && Math.abs(m[2] - g[2]) <= 1, 'alignés : ' + JSON.stringify([g, m]));
     await viser(p, '#poll'); await p.type('#grpAvec', 'music'); let c = await cfgOf(p); assert.equal(c.groupes.length, 1); assert.equal(new Set([c.music.g, c.goal.g, c.poll.g]).size, 1);
-    await sleep(900); await viser(p, '#goal'); await p.click('#grpBas'); // une fois le groupe en place await sleep(700); assert.ok((await cadre('#goal'))[1] > (await cadre('#music'))[1]);
+    await colle('#music', '#poll'); await viser(p, '#goal'); await p.click('#grpBas'); await colle('#music', '#goal');
     // À l’écran : le sondage n’occupe de place que pendant le vote
     const o = await (await context())(HOME + '?overlay=1#' + enc({ ...await cfgOf(p), channel: 'ma_chaine' })), haut = () => o.js(`parseFloat(document.querySelector('.groupe').style.height)`);
     await sleep(700); const avant = await haut(); await irc(o, say('Lina', '!sondage Pizza ? | Oui | Non', 'mod')); await o.until(`parseFloat(document.querySelector('.groupe').style.height) > ${avant + 60}`, 'le groupe s’ouvre');
