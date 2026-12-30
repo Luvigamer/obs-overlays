@@ -2265,12 +2265,12 @@ function toast(msg) {
 }
 // Remplace les fenêtres grises de Windows. Rend true si la personne accepte
 function demander({ titre, texte, oui, non = 'Annuler', danger = true }) {
-  const b = $('#question'); if (b.open) b.close();
+  const b = $('#question'); demander.fin?.(false); // une question à la fois : la précédente vaut non
   $('#questionT').textContent = titre; $('#questionP').textContent = texte;
   $('#questionOui').textContent = oui; $('#questionNon').textContent = non; $('#questionOui').className = 'btn ' + (danger ? 'danger' : 'primary');
-  return new Promise(ok => {
-    $('#questionOui').onclick = () => { ok(true); b.close(); }; $('#questionNon').onclick = () => b.close();
-    b.onclose = () => ok(false); // sans effet après un oui ; Échap compte comme un non
+  return new Promise(ok => { // pas d’événement « close » : il arrive en retard et répondrait à la question suivante
+    const fin = demander.fin = r => { demander.fin = null; if (b.open) b.close(); ok(r); };
+    $('#questionOui').onclick = () => fin(true); $('#questionNon').onclick = () => fin(false); b.oncancel = e => { e.preventDefault(); fin(false); };
     b.showModal(); $('#questionNon').focus();
   });
 }

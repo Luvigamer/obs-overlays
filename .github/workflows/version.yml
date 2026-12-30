@@ -41,7 +41,7 @@ jobs:
         run: node app/construire.mjs
       - name: Vérifier que l’appli Android se fabrique (clé d’essai, jamais publiée)
         if: runner.os == 'Linux'
-        run: JAVA_HOME=$JAVA_HOME_17_X64 node telephone/construire.mjs
+        run: JAVA_HOME=$JAVA_HOME_21_X64 node telephone/construire.mjs
       - name: Joindre l’appli Android, déjà signée
         if: runner.os == 'Linux'
         run: cp telephone/Overlay-Twitch-Android.apk sortie/

@@ -1,5 +1,5 @@
 // Fabrique l’appli Android avec les seuls outils de Google et de Java, sans Gradle. Une bibliothèque, ZXing, pour lire le QR code : node telephone/construire.mjs
-// Il faut ANDROID_HOME (build-tools et platforms) et JAVA_HOME (17 ou plus).
+// Il faut ANDROID_HOME (build-tools et platforms) et JAVA_HOME (21 ou plus).
 // Signature : OVERLAY_CLE (fichier .p12) et OVERLAY_CLE_MDP. Sans elles, une clé d’essai est créée : l’APK s’installe, mais ne pourra pas remplacer la version officielle.
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
