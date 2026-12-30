@@ -70,6 +70,7 @@ public final class Ecran extends Activity implements Liaison.Ecoute {
         }
     }
 
+    private static final int ECRAN = 4; // réponse d’Android au partage d’écran ; 1 : déverrouillage, 2 : caméra, 3 : Maj.REGLAGE
     private SharedPreferences prefs;
     private Liaison liaison;
     private final List<Raccourci> liste = new ArrayList<>();
@@ -119,7 +120,7 @@ public final class Ecran extends Activity implements Liaison.Ecoute {
     }
     @Override protected void onActivityResult(int code, int resultat, Intent i) {
         if (code == 1) { verrouille = resultat != RESULT_OK; dessinerEtat(); }
-        if (code == 3 && resultat == RESULT_OK && i != null) { Partage.lancer(this, resultat, i); racine.postDelayed(this::dessiner, 600); }
+        if (code == ECRAN && resultat == RESULT_OK && i != null) { Partage.lancer(this, resultat, i); racine.postDelayed(this::dessiner, 600); }
         if (code == Maj.REGLAGE && getPackageManager().canRequestPackageInstalls()) Maj.installer(this);
     }
 
@@ -279,7 +280,7 @@ public final class Ecran extends Activity implements Liaison.Ecoute {
     private void montrer() {
         if (Partage.actif) { Partage.arreter(this); racine.postDelayed(this::dessiner, 300); return; }
         boite("Montrer ton écran ?").setMessage("Tes viewers verront tout ce qui s’affiche : messages, notifications, mots de passe. Active « Ne pas déranger » avant.\n\nSur le PC, ajoute le bloc « Écran du téléphone ».").setNegativeButton("Annuler", null)
-            .setPositiveButton("Continuer", (d, x) -> startActivityForResult(getSystemService(MediaProjectionManager.class).createScreenCaptureIntent(), 3)).show();
+            .setPositiveButton("Continuer", (d, x) -> startActivityForResult(getSystemService(MediaProjectionManager.class).createScreenCaptureIntent(), ECRAN)).show();
     }
 
     private View grille() {
