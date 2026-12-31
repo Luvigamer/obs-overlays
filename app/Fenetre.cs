@@ -175,7 +175,13 @@ public class Fenetre : Form
             if (Boutique.Nom == null) new Thread(() => { MiseAJour.Nettoyer(Application.ExecutablePath); ChercherMaj(false); }) { IsBackground = true }.Start(); // le Store met à jour la sienne
             try
             {
-                await web.EnsureCoreWebView2Async(await CoreWebView2Environment.CreateAsync(null, profil, new CoreWebView2EnvironmentOptions("--disable-features=WebRtcHideLocalIpsWithMdns")));
+                // Juste après une mise à jour, l’ancien moteur peut encore se fermer : s’il a d’autres options, Windows refuse le nouveau (0x8007139F). On réessaie pendant 20 secondes
+                for (int i = 0; web.CoreWebView2 == null; i++)
+                {
+                    if (i > 0) await System.Threading.Tasks.Task.Delay(500);
+                    try { await web.EnsureCoreWebView2Async(await CoreWebView2Environment.CreateAsync(null, profil, new CoreWebView2EnvironmentOptions("--disable-features=WebRtcHideLocalIpsWithMdns"))); }
+                    catch (COMException x) { if (x.HResult != unchecked((int)0x8007139F) || i >= 40) throw; }
+                }
                 var s = web.CoreWebView2.Settings; s.AreDevToolsEnabled = false; s.IsStatusBarEnabled = false; s.IsZoomControlEnabled = false;
                 web.CoreWebView2.WebMessageReceived += Bouton;
                 // La webcam, seulement pour notre page, et seulement quand un bloc la demande
@@ -189,10 +195,10 @@ public class Fenetre : Form
                 web.CoreWebView2.SourceChanged += (a, b) => { retour.Visible = !web.CoreWebView2.Source.StartsWith(home) && !web.CoreWebView2.Source.StartsWith("about:"); if (retour.Visible) { prete = false; Barre(true); } };
                 web.CoreWebView2.Navigate(home);
             }
-            catch (WebView2RuntimeNotFoundException)
+            catch (Exception x)
             {
                 page = false; if (maj != null) Proposer();
-                MessageBox.Show("Il manque un composant de Microsoft (WebView2) pour afficher la fenêtre.\n\nLes réglages s’ouvrent dans ton navigateur. Garde cette fenêtre ouverte pendant le live.", Programme.Nom);
+                MessageBox.Show((x is WebView2RuntimeNotFoundException ? "Il manque un composant de Microsoft (WebView2) pour afficher la fenêtre." : "La fenêtre n’a pas pu s’afficher :\n" + x.Message) + "\n\nLes réglages s’ouvrent dans ton navigateur. Garde cette fenêtre ouverte pendant le live.", Programme.Nom);
                 Process.Start(home);
             }
         };
